@@ -13,6 +13,11 @@ export async function DELETE(req: NextRequest) {
     if (!session?.user) {
       return NextResponse.json({ success: false, message: 'Unauthorized' }, { status: 401 });
     }
+    // Only back-office staff may touch the media account. A rider or driver session is a
+    // valid session, which is why "signed in" alone was never enough here.
+    if ((session.user as { role?: string }).role !== Roles.SUPER_ADMIN && (session.user as { role?: string }).role !== Roles.ADMIN) {
+      return NextResponse.json({ success: false, message: 'Forbidden' }, { status: 403 });
+    }
     const user = session.user as any;
 
     const { publicId } = await req.json();

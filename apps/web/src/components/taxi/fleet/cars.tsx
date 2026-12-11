@@ -163,7 +163,11 @@ export default function FleetCarsScreen() {
                 />
               </Field>
               <Field label="Default driver">
-                <select className={inputClass} value={form.defaultDriverId} onChange={(event) => setForm({ ...form, defaultDriverId: event.target.value })}>
+                <select
+                  className={inputClass}
+                  value={form.defaultDriverId}
+                  onChange={(event) => setForm({ ...form, defaultDriverId: event.target.value })}
+                >
                   <option value="">No usual driver</option>
                   {(drivers.data?.data ?? []).map((driver: FleetDriverDto) => (
                     <option key={driver.id} value={driver.id}>
@@ -173,10 +177,20 @@ export default function FleetCarsScreen() {
                 </select>
               </Field>
               <Field label="Make">
-                <input className={inputClass} value={form.make} onChange={(event) => setForm({ ...form, make: event.target.value })} placeholder="Toyota" />
+                <input
+                  className={inputClass}
+                  value={form.make}
+                  onChange={(event) => setForm({ ...form, make: event.target.value })}
+                  placeholder="Toyota"
+                />
               </Field>
               <Field label="Model">
-                <input className={inputClass} value={form.model} onChange={(event) => setForm({ ...form, model: event.target.value })} placeholder="Innova" />
+                <input
+                  className={inputClass}
+                  value={form.model}
+                  onChange={(event) => setForm({ ...form, model: event.target.value })}
+                  placeholder="Innova"
+                />
               </Field>
               <Field label="Seats">
                 <input
@@ -212,9 +226,7 @@ export default function FleetCarsScreen() {
       {cars.isLoading && <LoadingState label="Loading the fleet" />}
       {cars.isError && <ErrorState onRetry={() => cars.refetch()} />}
 
-      {cars.isSuccess && rows.length === 0 && (
-        <EmptyState title="No cars yet" body="Add the first company car to start taking counter bookings." />
-      )}
+      {cars.isSuccess && rows.length === 0 && <EmptyState title="No cars yet" body="Add the first company car to start taking counter bookings." />}
 
       {rows.length > 0 && (
         <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">

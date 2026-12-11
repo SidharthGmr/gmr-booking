@@ -14,7 +14,8 @@ const cmsPageRouter = Router();
 const cmsPageController = container.get<CmsPageController>(TYPES.CmsPageController);
 
 // Pages are site content, so only admins write them - editors do not get page access.
-const PAGE_ADMIN_ROLES = [Role.SUPER_ADMIN, Role.ADMIN];
+// Website content is the super admin's alone (sidebar and middleware mirror this).
+const PAGE_ADMIN_ROLES = [Role.SUPER_ADMIN];
 
 /**
  * @swagger

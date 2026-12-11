@@ -1,16 +1,11 @@
 'use client';
 
-import { container } from '@/config/ioc';
-import { TYPES } from '@/config/types';
-import type IUnitOfService from '@/services/interfaces/IUnitOfService';
+import { useMyRides } from '@/hooks/service-hooks/useRideService';
 import { RIDE_STATUS_LABELS, type BookingListItemDto } from '@cms/types';
-import { useQuery } from '@tanstack/react-query';
 import { ArrowRight, CarTaxiFront } from 'lucide-react';
 import Link from 'next/link';
 import { bookingStatusTone, formatDateTime, formatMoney } from '../format';
 import { Badge, Button, Card, CardBody, EmptyState, ErrorState, LoadingState, PageHeader } from '../ui';
-
-const unitOfService = container.get<IUnitOfService>(TYPES.IUnitOfService);
 
 function RideRow({ ride }: { ride: BookingListItemDto }) {
   return (
@@ -40,10 +35,7 @@ function RideRow({ ride }: { ride: BookingListItemDto }) {
 }
 
 export function MyRidesScreen() {
-  const rides = useQuery({
-    queryKey: ['my-rides'],
-    queryFn: async () => (await unitOfService.RideService.getMine({ page: 1, recordPerPage: 50 })).data.data,
-  });
+  const rides = useMyRides();
 
   return (
     <>
@@ -65,7 +57,11 @@ export function MyRidesScreen() {
             }
           />
         ) : (
-          <CardBody className="p-0">{(rides.data?.data ?? []).map((ride) => <RideRow key={ride.id} ride={ride} />)}</CardBody>
+          <CardBody className="p-0">
+            {(rides.data?.data ?? []).map((ride) => (
+              <RideRow key={ride.id} ride={ride} />
+            ))}
+          </CardBody>
         )}
       </Card>
     </>

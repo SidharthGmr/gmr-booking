@@ -200,6 +200,19 @@ export class BookingService implements IBookingService {
       actorUserId,
     });
 
+    // Only an unassigned, still-pending booking is up for drivers to claim; a counter
+    // booking the desk assigned at creation is already somebody's.
+    if (status === BookingStatus.PENDING && !model.driverId) {
+      void this.notificationService.notifyDriversOfRideRequest({
+        bookingId: created.id,
+        bookingNumber: created.bookingNumber,
+        vehicleTypeId: model.vehicleTypeId,
+        vehicleTypeName: vehicleType.name,
+        pickupAddress: created.pickupAddress ?? null,
+        pickupAt: created.pickupAt,
+      });
+    }
+
     return created;
   }
 
@@ -574,6 +587,16 @@ export class BookingService implements IBookingService {
       customerName: created.customerName,
       pickupAt: created.pickupAt,
       actorUserId: customer.userId,
+    });
+
+    // A rider's booking is always born PENDING and unassigned: tell the drivers who can take it.
+    void this.notificationService.notifyDriversOfRideRequest({
+      bookingId: created.id,
+      bookingNumber: created.bookingNumber,
+      vehicleTypeId: model.vehicleTypeId,
+      vehicleTypeName: vehicleType.name,
+      pickupAddress: created.pickupAddress ?? null,
+      pickupAt: created.pickupAt,
     });
 
     return created;

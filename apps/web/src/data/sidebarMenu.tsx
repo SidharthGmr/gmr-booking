@@ -1,9 +1,16 @@
 import {
+  BadgeIndianRupee,
   Banknote,
   Bell,
   CalendarCheck,
+  CalendarRange,
   Car,
   CarTaxiFront,
+  Gauge,
+  History,
+  MapPinned,
+  ReceiptText,
+  UserCircle2,
   FileText,
   FolderTree,
   ContactRound,
@@ -22,6 +29,7 @@ import {
   Users,
 } from 'lucide-react';
 import { Roles } from '@cms/types';
+import type { LucideIcon } from 'lucide-react';
 
 export interface SideBarMenuDto {
   id: string;
@@ -55,6 +63,36 @@ export interface SideBarSubSubMenuDto {
   role: string[];
   isActive?: boolean;
 }
+
+
+/**
+ * The rider and driver portal navigation, kept here with the admin menu so every menu in
+ * the product is declared in this one file. The portals are single-role surfaces - the
+ * route itself is the permission (see src/middleware.ts) - so entries carry no role array.
+ */
+export interface PortalNavItem {
+  href: string;
+  label: string;
+  icon: LucideIcon;
+  /** Only highlight on an exact match - otherwise the index item is lit on every child page. */
+  exact?: boolean;
+}
+
+export const CustomerNavMenu: PortalNavItem[] = [
+  { href: '/customer', label: 'Book a ride', icon: MapPinned, exact: true },
+  { href: '/customer/rides', label: 'My rides', icon: History },
+  { href: '/customer/payments', label: 'Payments', icon: ReceiptText },
+  { href: '/customer/profile', label: 'Profile', icon: UserCircle2 },
+];
+
+export const DriverNavMenu: PortalNavItem[] = [
+  { href: '/driver', label: 'Dashboard', icon: Gauge, exact: true },
+  { href: '/driver/rides', label: 'Ride history', icon: History },
+  { href: '/driver/earnings', label: 'Earnings', icon: BadgeIndianRupee },
+  { href: '/driver/vehicles', label: 'My vehicles', icon: Car },
+  { href: '/driver/reviews', label: 'Ratings', icon: Star },
+  { href: '/driver/profile', label: 'Profile', icon: UserCircle2 },
+];
 
 export const SideBarMenu: SideBarMenuDto[] = [
   {
@@ -138,6 +176,15 @@ export const SideBarMenu: SideBarMenuDto[] = [
    * office to edit the wrong thing.
    */
   {
+    id: 'fleet-bookings',
+    title: 'Fleet Bookings',
+    icon: CalendarRange,
+    url: '/admin/fleet/bookings/',
+    group: 'Own Fleet',
+    isActive: false,
+    role: [Roles.SUPER_ADMIN, Roles.ADMIN],
+  },
+  {
     id: 'fleet-cars',
     title: 'Fleet Cars',
     icon: CarTaxiFront,
@@ -162,7 +209,7 @@ export const SideBarMenu: SideBarMenuDto[] = [
     url: '/admin/pages/',
     group: 'Content',
     isActive: false,
-    role: [Roles.SUPER_ADMIN, Roles.ADMIN],
+    role: [Roles.SUPER_ADMIN],
   },
   {
     id: 'posts',
@@ -171,7 +218,7 @@ export const SideBarMenu: SideBarMenuDto[] = [
     url: '/admin/posts/',
     group: 'Content',
     isActive: false,
-    role: [Roles.SUPER_ADMIN, Roles.ADMIN, Roles.EDITOR],
+    role: [Roles.SUPER_ADMIN],
   },
   {
     id: 'categories',
@@ -180,7 +227,7 @@ export const SideBarMenu: SideBarMenuDto[] = [
     url: '/admin/categories/',
     group: 'Content',
     isActive: false,
-    role: [Roles.SUPER_ADMIN, Roles.ADMIN, Roles.EDITOR],
+    role: [Roles.SUPER_ADMIN],
   },
   {
     id: 'menus',
@@ -189,7 +236,7 @@ export const SideBarMenu: SideBarMenuDto[] = [
     url: '/admin/menus/',
     group: 'Content',
     isActive: false,
-    role: [Roles.SUPER_ADMIN, Roles.ADMIN],
+    role: [Roles.SUPER_ADMIN],
   },
   {
     id: 'media',
@@ -198,7 +245,7 @@ export const SideBarMenu: SideBarMenuDto[] = [
     url: '/admin/media/',
     group: 'Content',
     isActive: false,
-    role: [Roles.SUPER_ADMIN, Roles.ADMIN, Roles.EDITOR],
+    role: [Roles.SUPER_ADMIN],
   },
   {
     id: 'contact-messages',
@@ -254,4 +301,91 @@ export const SideBarMenu: SideBarMenuDto[] = [
     isActive: false,
     role: [Roles.SUPER_ADMIN, Roles.ADMIN, Roles.EDITOR],
   },
+  /*
+   * The portals, for the same AppSidebar shell. A driver signs into the admin chrome and
+   * sees only these; the middleware keeps everyone else out of the routes themselves.
+   * Customer entries are here for the same treatment the moment the customer layout
+   * adopts the shell - PortalShell renders CustomerNavMenu until then.
+   */
+  {
+    id: 'driver-dashboard',
+    title: 'Dashboard',
+    icon: Gauge,
+    url: '/driver/',
+    group: 'Driver',
+    role: [Roles.DRIVER],
+  },
+  {
+    id: 'driver-rides',
+    title: 'Ride history',
+    icon: History,
+    url: '/driver/rides/',
+    group: 'Driver',
+    role: [Roles.DRIVER],
+  },
+  {
+    id: 'driver-earnings',
+    title: 'Earnings',
+    icon: BadgeIndianRupee,
+    url: '/driver/earnings/',
+    group: 'Driver',
+    role: [Roles.DRIVER],
+  },
+  {
+    id: 'driver-vehicles',
+    title: 'My vehicles',
+    icon: Car,
+    url: '/driver/vehicles/',
+    group: 'Driver',
+    role: [Roles.DRIVER],
+  },
+  {
+    id: 'driver-reviews',
+    title: 'Ratings',
+    icon: Star,
+    url: '/driver/reviews/',
+    group: 'Driver',
+    role: [Roles.DRIVER],
+  },
+  {
+    id: 'driver-profile',
+    title: 'Profile',
+    icon: UserCircle2,
+    url: '/driver/profile/',
+    group: 'Driver',
+    role: [Roles.DRIVER],
+  },
+  {
+    id: 'customer-book',
+    title: 'Book a ride',
+    icon: MapPinned,
+    url: '/customer/',
+    group: 'Customer',
+    role: [Roles.CUSTOMER, Roles.USER],
+  },
+  {
+    id: 'customer-rides',
+    title: 'My rides',
+    icon: History,
+    url: '/customer/rides/',
+    group: 'Customer',
+    role: [Roles.CUSTOMER, Roles.USER],
+  },
+  {
+    id: 'customer-payments',
+    title: 'Payments',
+    icon: ReceiptText,
+    url: '/customer/payments/',
+    group: 'Customer',
+    role: [Roles.CUSTOMER, Roles.USER],
+  },
+  {
+    id: 'customer-profile',
+    title: 'Profile',
+    icon: UserCircle2,
+    url: '/customer/profile/',
+    group: 'Customer',
+    role: [Roles.CUSTOMER, Roles.USER],
+  },
 ];
+

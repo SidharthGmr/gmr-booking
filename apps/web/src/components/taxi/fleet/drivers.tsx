@@ -133,7 +133,13 @@ export default function FleetDriversScreen() {
               }}
             >
               <Field label="Name" required>
-                <input className={inputClass} value={form.name} onChange={(event) => setForm({ ...form, name: event.target.value })} required maxLength={120} />
+                <input
+                  className={inputClass}
+                  value={form.name}
+                  onChange={(event) => setForm({ ...form, name: event.target.value })}
+                  required
+                  maxLength={120}
+                />
               </Field>
               <Field label="Phone" required>
                 <input
@@ -156,7 +162,12 @@ export default function FleetDriversScreen() {
                 />
               </Field>
               <Field label="Licence expires">
-                <input className={inputClass} type="date" value={form.licenseExpiry} onChange={(event) => setForm({ ...form, licenseExpiry: event.target.value })} />
+                <input
+                  className={inputClass}
+                  type="date"
+                  value={form.licenseExpiry}
+                  onChange={(event) => setForm({ ...form, licenseExpiry: event.target.value })}
+                />
               </Field>
               <Field label="Notes" className="sm:col-span-2">
                 <textarea className={inputClass} rows={2} value={form.notes} onChange={(event) => setForm({ ...form, notes: event.target.value })} />
@@ -182,9 +193,7 @@ export default function FleetDriversScreen() {
       {drivers.isLoading && <LoadingState label="Loading drivers" />}
       {drivers.isError && <ErrorState onRetry={() => drivers.refetch()} />}
 
-      {drivers.isSuccess && rows.length === 0 && (
-        <EmptyState title="No drivers yet" body="Add a driver before taking the first counter booking." />
-      )}
+      {drivers.isSuccess && rows.length === 0 && <EmptyState title="No drivers yet" body="Add a driver before taking the first counter booking." />}
 
       {rows.length > 0 && (
         <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
@@ -214,7 +223,9 @@ export default function FleetDriversScreen() {
                   )}
                   <div className="flex justify-between gap-3">
                     <dt>Usual car for</dt>
-                    <dd className="font-medium text-ink-900">{driver.defaultForCarCount} car{driver.defaultForCarCount === 1 ? '' : 's'}</dd>
+                    <dd className="font-medium text-ink-900">
+                      {driver.defaultForCarCount} car{driver.defaultForCarCount === 1 ? '' : 's'}
+                    </dd>
                   </div>
                 </dl>
 

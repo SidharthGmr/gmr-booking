@@ -1,6 +1,8 @@
 'use client';
 
+import { isMapUnavailable, usePlaceSuggestions, useResolveELoc } from '@/hooks/service-hooks/useMapService';
 import { cn } from '@/lib/utils';
+import { MapplsSuggestionDto } from '@cms/types';
 import { Crosshair, Loader2, MapPin, X } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { useDebounce } from 'use-debounce';
@@ -11,14 +13,6 @@ export interface PlacePoint {
   longitude: number;
 }
 
-interface Suggestion {
-  eLoc: string | null;
-  placeName: string;
-  placeAddress: string;
-  latitude: number | null;
-  longitude: number | null;
-}
-
 /**
  * An address box with place suggestions, for the rider's own booking screen.
  *
@@ -27,6 +21,10 @@ interface Suggestion {
  * therefore clears its point whenever the text is edited, and the parent is handed `null`
  * until a real suggestion is picked - it is better to withhold the Book button than to
  * quote a trip from the last address the rider happened to tap.
+ *
+ * Mappls' search returns suggestions without coordinates, only a place id (eLoc), so
+ * choosing one costs a second lookup to pin the point; the parent stays `null` until that
+ * lookup lands, which keeps the no-point-no-booking rule intact.
  */
 export function PlacePicker({
   label,
@@ -50,17 +48,28 @@ export function PlacePicker({
 }) {
   const [text, setText] = useState(value?.address ?? '');
   const [debounced] = useDebounce(text, 400);
-  const [suggestions, setSuggestions] = useState<Suggestion[]>([]);
   const [open, setOpen] = useState(false);
-  const [loading, setLoading] = useState(false);
-  /** Set once the proxy answers 503: no key configured, so stop asking and stop promising. */
-  const [unavailable, setUnavailable] = useState(false);
+  const [chooseError, setChooseError] = useState<string | null>(null);
   const containerRef = useRef<HTMLDivElement>(null);
+
+  // A query equal to the committed address is the box re-showing what was picked, not a search.
+  const query = debounced.trim() === value?.address ? '' : debounced;
+  const suggestionsQuery = usePlaceSuggestions(query, near);
+  const resolve = useResolveELoc();
+
+  const suggestions = suggestionsQuery.data ?? [];
+  const unavailable = isMapUnavailable(suggestionsQuery.error);
+  const busy = suggestionsQuery.isFetching || resolve.isPending;
 
   // Keep the box in step when the parent sets a point itself (swap, or "use my location").
   useEffect(() => {
     setText(value?.address ?? '');
   }, [value?.address]);
+
+  // Fresh results open the list.
+  useEffect(() => {
+    if (suggestionsQuery.data) setOpen(true);
+  }, [suggestionsQuery.data]);
 
   useEffect(() => {
     if (!open) return;
@@ -71,51 +80,28 @@ export function PlacePicker({
     return () => document.removeEventListener('mousedown', onClickAway);
   }, [open]);
 
-  useEffect(() => {
-    const query = debounced.trim();
-    if (unavailable || query.length < 3 || query === value?.address) {
-      setSuggestions([]);
+  const choose = async (suggestion: MapplsSuggestionDto) => {
+    const address = [suggestion.placeName, suggestion.placeAddress].filter(Boolean).join(', ');
+    setText(address);
+    setOpen(false);
+    setChooseError(null);
+
+    if (suggestion.latitude != null && suggestion.longitude != null) {
+      onChange({ address, latitude: suggestion.latitude, longitude: suggestion.longitude });
       return;
     }
 
-    let cancelled = false;
-    setLoading(true);
+    if (!suggestion.eLoc) {
+      setChooseError('That place has no location attached. Pick another suggestion.');
+      return;
+    }
 
-    const params = new URLSearchParams({ query });
-    if (near) params.set('location', `${near.latitude},${near.longitude}`);
-
-    fetch(`/api/mappls/autosuggest?${params.toString()}`)
-      .then(async (response) => {
-        if (response.status === 503) {
-          setUnavailable(true);
-          return { data: [] as Suggestion[] };
-        }
-        return (await response.json()) as { data: Suggestion[] };
-      })
-      .then((body) => {
-        if (cancelled) return;
-        setSuggestions(body.data ?? []);
-        setOpen(true);
-      })
-      .catch(() => {
-        if (!cancelled) setSuggestions([]);
-      })
-      .finally(() => {
-        if (!cancelled) setLoading(false);
-      });
-
-    return () => {
-      cancelled = true;
-    };
-  }, [debounced, near, unavailable, value?.address]);
-
-  const choose = (suggestion: Suggestion) => {
-    if (suggestion.latitude == null || suggestion.longitude == null) return;
-    const address = [suggestion.placeName, suggestion.placeAddress].filter(Boolean).join(', ');
-    setText(address);
-    setSuggestions([]);
-    setOpen(false);
-    onChange({ address, latitude: suggestion.latitude, longitude: suggestion.longitude });
+    try {
+      const point = await resolve.mutateAsync(suggestion.eLoc);
+      onChange({ address, latitude: point.latitude, longitude: point.longitude });
+    } catch {
+      setChooseError('We could not pin that place on the map. Pick another suggestion.');
+    }
   };
 
   return (
@@ -143,19 +129,21 @@ export function PlacePicker({
           onFocus={() => suggestions.length > 0 && setOpen(true)}
           onChange={(event) => {
             setText(event.target.value);
+            setChooseError(null);
             // Editing the text invalidates the point it came from.
             if (value) onChange(null);
           }}
           className="h-12 w-full border-0 bg-transparent text-sm text-ink-900 outline-none placeholder:text-ink-400"
         />
-        {loading ? <Loader2 className="h-4 w-4 shrink-0 animate-spin text-ink-400" /> : null}
-        {text && !loading ? (
+        {busy ? <Loader2 className="h-4 w-4 shrink-0 animate-spin text-ink-400" /> : null}
+        {text && !busy ? (
           <button
             type="button"
             onClick={() => {
               setText('');
               onChange(null);
-              setSuggestions([]);
+              setOpen(false);
+              setChooseError(null);
             }}
             className="shrink-0 rounded-md p-1 text-ink-400 hover:bg-ink-100 hover:text-ink-700"
             aria-label={`Clear ${label.toLowerCase()}`}
@@ -183,8 +171,8 @@ export function PlacePicker({
             <li key={`${suggestion.eLoc ?? 'place'}-${index}`}>
               <button
                 type="button"
-                onClick={() => choose(suggestion)}
-                disabled={suggestion.latitude == null}
+                onClick={() => void choose(suggestion)}
+                disabled={suggestion.eLoc == null && suggestion.latitude == null}
                 className="flex w-full items-start gap-2 px-3 py-2 text-left text-sm hover:bg-ink-50 disabled:opacity-50"
               >
                 <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-ink-400" />
@@ -204,6 +192,7 @@ export function PlacePicker({
       {unavailable ? (
         <p className="mt-1 text-xs text-amber-700">Address search is unavailable right now, so online booking is off. Please call us to book.</p>
       ) : null}
+      {chooseError ? <p className="mt-1 text-xs text-amber-700">{chooseError}</p> : null}
     </div>
   );
 }

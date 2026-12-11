@@ -1,25 +1,22 @@
 'use client';
 import { SingleImageUpload } from '@/components/common/admin-media/single-image-upload';
-import ConfirmBox from '@/components/common/confirm-box';
 import StatusCards from '@/components/common/status-cards';
-import { Button } from '@/components/ui/button';
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
-import { Form, FormControl, FormDescription, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
+import FormDialog from '@/components/common/form-dialog';
+import { Skeleton } from '@/components/ui/skeleton';
+import { FormControl, FormDescription, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
 import { Separator } from '@/components/ui/separator';
-import { Skeleton } from '@/components/ui/skeleton';
 import { Textarea } from '@/components/ui/textarea';
 import { toast } from '@/components/ui/use-toast';
 import { container } from '@/config/ioc';
 import { TYPES } from '@/config/types';
 import { useCreateVehicleType, useGetVehicleTypeById, useUpdateVehicleType } from '@/hooks/service-hooks/useVehicleTypeService';
-import useUnsavedChangesWarning from '@/hooks/use-unsaved-changes-warning';
 import { cn } from '@/lib/utils';
 import { zodResolver } from '@/lib/zod-resolver';
 import IUnitOfService from '@/services/interfaces/IUnitOfService';
 import { CreateVehicleTypeModel, StatusEnum, VehicleTypeDto, vehicleTypeFields } from '@cms/types';
 import { ChevronDown, Car } from 'lucide-react';
-import { KeyboardEvent, useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useForm } from 'react-hook-form';
 
 interface ManageVehicleTypeProps {
@@ -66,7 +63,6 @@ export default function ManageVehicleType({ id, isOpen, onClose }: ManageVehicle
   const unitOfService = container.get<IUnitOfService>(TYPES.IUnitOfService);
   const isEdit = !!id && id > 0;
 
-  const [showLeaveConfirm, setShowLeaveConfirm] = useState(false);
   const [moreOpen, setMoreOpen] = useState(false);
 
   const createVehicleType = useCreateVehicleType();
@@ -77,10 +73,7 @@ export default function ManageVehicleType({ id, isOpen, onClose }: ManageVehicle
     resolver: zodResolver(vehicleTypeFields),
     defaultValues: DEFAULT_VALUES,
   });
-  const {
-    reset,
-    formState: { isDirty },
-  } = form;
+  const { reset } = form;
 
   const fill = (data: VehicleTypeDto) => {
     reset({
@@ -111,7 +104,6 @@ export default function ManageVehicleType({ id, isOpen, onClose }: ManageVehicle
   }, [getVehicleType.status, getVehicleType.data?.data?.data]);
 
   const isSaving = createVehicleType.isPending || updateVehicleType.isPending;
-  useUnsavedChangesWarning(isDirty && !isSaving);
 
   const save = async (model: CreateVehicleTypeModel) => {
     const response = isEdit ? await updateVehicleType.mutateAsync({ id: id!, model }) : await createVehicleType.mutateAsync(model);
@@ -133,276 +125,223 @@ export default function ManageVehicleType({ id, isOpen, onClose }: ManageVehicle
     }
   );
 
-  const handleCancel = () => {
-    if (isDirty && !isSaving) {
-      setShowLeaveConfirm(true);
-      return;
-    }
-    onClose(false);
-  };
-
-  const onFormKeyDown = (e: KeyboardEvent<HTMLFormElement>) => {
-    if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
-      e.preventDefault();
-      submit();
-    }
-  };
-
   const showSkeleton = isEdit && getVehicleType.isLoading;
   const fetchFailed = isEdit && getVehicleType.isError;
 
   return (
-    <>
-      <Dialog open={isOpen} onOpenChange={(open) => !open && handleCancel()}>
-        <DialogContent className="flex max-h-[90vh] flex-col gap-0 p-0 sm:max-w-2xl" onInteractOutside={(e) => e.preventDefault()}>
-          <DialogHeader className="space-y-0 border-b bg-muted/30 px-6 py-4 text-left">
-            <div className="flex items-center gap-3 pr-8">
-              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
-                <Car className="h-4 w-4" />
-              </span>
-              <div className="min-w-0 flex-1">
-                <DialogTitle className="truncate text-base">{isEdit ? 'Edit cab class' : 'New cab class'}</DialogTitle>
-                <DialogDescription className="mt-1 text-xs">The price card a booking quotes from.</DialogDescription>
-              </div>
-            </div>
-          </DialogHeader>
-
-          {showSkeleton ? (
-            <div className="space-y-4 px-6 py-5" aria-busy="true" aria-label="Loading cab class">
-              <Skeleton className="h-10 w-full" />
-              <Skeleton className="h-10 w-full" />
-              <Skeleton className="h-24 w-full" />
-            </div>
-          ) : fetchFailed ? (
-            <div className="px-6 py-10 text-center">
-              <p className="text-sm font-semibold text-destructive">Could not load this cab class</p>
-              <p className="mt-1 text-xs text-muted-foreground">It may have been removed. Close and refresh the list.</p>
-            </div>
-          ) : (
-            <Form {...form}>
-              <form autoComplete="off" onSubmit={submit} onKeyDown={onFormKeyDown} className="flex min-h-0 flex-1 flex-col">
-                <div className="min-h-0 flex-1 space-y-5 overflow-y-auto px-6 py-5">
-                  <div className="grid gap-4 sm:grid-cols-3">
-                    <FormField
-                      control={form.control}
-                      name="name"
-                      render={({ field }) => (
-                        <FormItem className="sm:col-span-3">
-                          <FormLabel>Name *</FormLabel>
-                          <FormControl>
-                            <Input placeholder="e.g. Sedan AC, SUV, Tempo Traveller" autoFocus className="h-10" {...field} />
-                          </FormControl>
-                          <FormMessage />
-                        </FormItem>
-                      )}
-                    />
-
-                    <FormField
-                      control={form.control}
-                      name="passengerCapacity"
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormLabel>Passengers</FormLabel>
-                          <FormControl>
-                            <Input
-                              type="number"
-                              min={0}
-                              className="h-10 tabular-nums"
-                              value={field.value ?? ''}
-                              onChange={(event) => field.onChange(event.target.value === '' ? undefined : Number(event.target.value))}
-                            />
-                          </FormControl>
-                          <FormMessage />
-                        </FormItem>
-                      )}
-                    />
-
-                    <FormField
-                      control={form.control}
-                      name="luggageCapacity"
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormLabel>Bags</FormLabel>
-                          <FormControl>
-                            <Input
-                              type="number"
-                              min={0}
-                              className="h-10 tabular-nums"
-                              value={field.value ?? ''}
-                              onChange={(event) => field.onChange(event.target.value === '' ? undefined : Number(event.target.value))}
-                            />
-                          </FormControl>
-                          <FormMessage />
-                        </FormItem>
-                      )}
-                    />
-
-                    <FormField
-                      control={form.control}
-                      name="status"
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormLabel>Status *</FormLabel>
-                          <FormControl>
-                            <StatusCards value={field.value ?? StatusEnum.Published} onChange={field.onChange} />
-                          </FormControl>
-                          <FormMessage />
-                        </FormItem>
-                      )}
-                    />
-                  </div>
-
-                  <Separator />
-
-                  <div>
-                    <p className="text-sm font-semibold">Price card</p>
-                    <p className="text-xs text-muted-foreground">
-                      A quote is the base fare, plus distance past the base km, plus any night surcharge — never less than the minimum fare.
-                    </p>
-
-                    <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-                      {PRICE_FIELDS.map((price) => (
-                        <FormField
-                          key={price.name}
-                          control={form.control}
-                          name={price.name}
-                          render={({ field }) => (
-                            <FormItem>
-                              <FormLabel className="text-xs">{price.label}</FormLabel>
-                              <FormControl>
-                                <Input
-                                  type="number"
-                                  min={0}
-                                  step={price.step}
-                                  className="h-9 tabular-nums"
-                                  value={field.value ?? ''}
-                                  onChange={(event) => field.onChange(event.target.value === '' ? undefined : Number(event.target.value))}
-                                />
-                              </FormControl>
-                              <FormDescription className="text-[11px]">{price.hint}</FormDescription>
-                              <FormMessage />
-                            </FormItem>
-                          )}
-                        />
-                      ))}
-                    </div>
-                  </div>
-
-                  <section className="overflow-hidden rounded-xl border">
-                    <button
-                      type="button"
-                      onClick={() => setMoreOpen((open) => !open)}
-                      aria-expanded={moreOpen}
-                      className="flex w-full items-center gap-2.5 px-4 py-3 text-left transition-colors hover:bg-muted/40"
-                    >
-                      <span className="min-w-0 flex-1 text-sm font-semibold leading-tight">Slug, image &amp; description</span>
-                      <span className="shrink-0 rounded-full bg-muted px-2 py-0.5 text-[10px] font-medium uppercase tracking-wide text-muted-foreground">Optional</span>
-                      <ChevronDown className={cn('h-4 w-4 shrink-0 text-muted-foreground transition-transform', moreOpen && 'rotate-180')} />
-                    </button>
-
-                    {moreOpen && (
-                      <div className="space-y-5 border-t px-4 py-4">
-                        <FormField
-                          control={form.control}
-                          name="slug"
-                          render={({ field }) => (
-                            <FormItem>
-                              <FormLabel>Slug</FormLabel>
-                              <FormControl>
-                                <Input placeholder="sedan-ac" className="h-10 font-mono" {...field} value={field.value ?? ''} />
-                              </FormControl>
-                              <FormDescription className="text-[11px]">Left empty, it is derived from the name and de-duplicated server-side.</FormDescription>
-                              <FormMessage />
-                            </FormItem>
-                          )}
-                        />
-
-                        <FormField
-                          control={form.control}
-                          name="displayOrder"
-                          render={({ field }) => (
-                            <FormItem>
-                              <FormLabel>Display order</FormLabel>
-                              <FormControl>
-                                <Input
-                                  type="number"
-                                  min={0}
-                                  placeholder="0"
-                                  className="h-10 tabular-nums sm:max-w-[160px]"
-                                  value={field.value ?? ''}
-                                  onChange={(event) => field.onChange(event.target.value === '' ? undefined : Number(event.target.value))}
-                                />
-                              </FormControl>
-                              <FormDescription className="text-[11px]">Lower numbers come first on the booking form.</FormDescription>
-                              <FormMessage />
-                            </FormItem>
-                          )}
-                        />
-
-                        <FormField
-                          control={form.control}
-                          name="imageUrl"
-                          render={({ field }) => (
-                            <FormItem>
-                              <FormLabel>Image</FormLabel>
-                              <FormControl>
-                                <SingleImageUpload value={field.value ?? ''} onChange={field.onChange} folder="cab-classes" alt="Cab class image" />
-                              </FormControl>
-                              <FormMessage />
-                            </FormItem>
-                          )}
-                        />
-
-                        <FormField
-                          control={form.control}
-                          name="description"
-                          render={({ field }) => (
-                            <FormItem>
-                              <FormLabel>Description</FormLabel>
-                              <FormControl>
-                                <Textarea rows={3} className="resize-none" placeholder="What this class is suited to…" {...field} value={field.value ?? ''} />
-                              </FormControl>
-                              <FormMessage />
-                            </FormItem>
-                          )}
-                        />
-                      </div>
-                    )}
-                  </section>
-                </div>
-
-                <DialogFooter className="gap-2 border-t bg-muted/30 px-6 py-3 sm:justify-between">
-                  <p className={cn('hidden items-center gap-1.5 text-xs sm:flex', isDirty ? 'text-amber-700 dark:text-amber-400' : 'text-muted-foreground')}>
-                    {isDirty && <span className="h-1.5 w-1.5 rounded-full bg-amber-500" />}
-                    {isDirty ? 'Unsaved changes' : 'No changes yet'}
-                  </p>
-                  <div className="flex flex-col-reverse gap-2 sm:flex-row">
-                    <Button type="button" variant="outline" onClick={handleCancel} disabled={isSaving}>
-                      Cancel
-                    </Button>
-                    <Button type="submit" loading={isSaving}>
-                      {isEdit ? 'Save changes' : 'Create cab class'}
-                    </Button>
-                  </div>
-                </DialogFooter>
-              </form>
-            </Form>
+    <FormDialog
+      open={isOpen}
+      icon={<Car className="h-4 w-4" />}
+      title={isEdit ? 'Edit cab class' : 'New cab class'}
+      description={<>The price card a booking quotes from.</>}
+      form={form}
+      onSubmit={submit}
+      onClose={() => onClose(false)}
+      isSaving={isSaving}
+      isLoading={showSkeleton}
+      loadError={fetchFailed}
+      loadErrorTitle="Could not load this cab class"
+      loadErrorBody="It may have been removed. Close and refresh the list."
+      skeleton={
+        <>
+          <Skeleton className="h-10 w-full" />
+          <Skeleton className="h-10 w-full" />
+          <Skeleton className="h-24 w-full" />
+        </>
+      }
+      submitLabel={isEdit ? 'Save changes' : 'Create cab class'}
+      discardBody="This cab class has unsaved changes. Closing now will lose them."
+      contentClassName="sm:max-w-2xl"
+    >
+      <div className="grid gap-4 sm:grid-cols-3">
+        <FormField
+          control={form.control}
+          name="name"
+          render={({ field }) => (
+            <FormItem className="sm:col-span-3">
+              <FormLabel>Name *</FormLabel>
+              <FormControl>
+                <Input placeholder="e.g. Sedan AC, SUV, Tempo Traveller" autoFocus className="h-10" {...field} />
+              </FormControl>
+              <FormMessage />
+            </FormItem>
           )}
-        </DialogContent>
-      </Dialog>
+        />
 
-      <ConfirmBox
-        isOpen={showLeaveConfirm}
-        onClose={() => setShowLeaveConfirm(false)}
-        onSubmit={() => {
-          setShowLeaveConfirm(false);
-          onClose(false);
-        }}
-        heading="Discard changes?"
-        bodyText="This cab class has unsaved changes. Closing now will lose them."
-        noButtonText="Keep editing"
-        yesButtonText="Discard"
-      />
-    </>
+        <FormField
+          control={form.control}
+          name="passengerCapacity"
+          render={({ field }) => (
+            <FormItem>
+              <FormLabel>Passengers</FormLabel>
+              <FormControl>
+                <Input
+                  type="number"
+                  min={0}
+                  className="h-10 tabular-nums"
+                  value={field.value ?? ''}
+                  onChange={(event) => field.onChange(event.target.value === '' ? undefined : Number(event.target.value))}
+                />
+              </FormControl>
+              <FormMessage />
+            </FormItem>
+          )}
+        />
+
+        <FormField
+          control={form.control}
+          name="luggageCapacity"
+          render={({ field }) => (
+            <FormItem>
+              <FormLabel>Bags</FormLabel>
+              <FormControl>
+                <Input
+                  type="number"
+                  min={0}
+                  className="h-10 tabular-nums"
+                  value={field.value ?? ''}
+                  onChange={(event) => field.onChange(event.target.value === '' ? undefined : Number(event.target.value))}
+                />
+              </FormControl>
+              <FormMessage />
+            </FormItem>
+          )}
+        />
+
+        <FormField
+          control={form.control}
+          name="status"
+          render={({ field }) => (
+            <FormItem>
+              <FormLabel>Status *</FormLabel>
+              <FormControl>
+                <StatusCards value={field.value ?? StatusEnum.Published} onChange={field.onChange} />
+              </FormControl>
+              <FormMessage />
+            </FormItem>
+          )}
+        />
+      </div>
+
+      <Separator />
+
+      <div>
+        <p className="text-sm font-semibold">Price card</p>
+        <p className="text-xs text-muted-foreground">
+          A quote is the base fare, plus distance past the base km, plus any night surcharge — never less than the minimum fare.
+        </p>
+
+        <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          {PRICE_FIELDS.map((price) => (
+            <FormField
+              key={price.name}
+              control={form.control}
+              name={price.name}
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel className="text-xs">{price.label}</FormLabel>
+                  <FormControl>
+                    <Input
+                      type="number"
+                      min={0}
+                      step={price.step}
+                      className="h-9 tabular-nums"
+                      value={field.value ?? ''}
+                      onChange={(event) => field.onChange(event.target.value === '' ? undefined : Number(event.target.value))}
+                    />
+                  </FormControl>
+                  <FormDescription className="text-[11px]">{price.hint}</FormDescription>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+          ))}
+        </div>
+      </div>
+
+      <section className="overflow-hidden rounded-xl border">
+        <button
+          type="button"
+          onClick={() => setMoreOpen((open) => !open)}
+          aria-expanded={moreOpen}
+          className="flex w-full items-center gap-2.5 px-4 py-3 text-left transition-colors hover:bg-muted/40"
+        >
+          <span className="min-w-0 flex-1 text-sm font-semibold leading-tight">Slug, image &amp; description</span>
+          <span className="shrink-0 rounded-full bg-muted px-2 py-0.5 text-[10px] font-medium uppercase tracking-wide text-muted-foreground">
+            Optional
+          </span>
+          <ChevronDown className={cn('h-4 w-4 shrink-0 text-muted-foreground transition-transform', moreOpen && 'rotate-180')} />
+        </button>
+
+        {moreOpen && (
+          <div className="space-y-5 border-t px-4 py-4">
+            <FormField
+              control={form.control}
+              name="slug"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Slug</FormLabel>
+                  <FormControl>
+                    <Input placeholder="sedan-ac" className="h-10 font-mono" {...field} value={field.value ?? ''} />
+                  </FormControl>
+                  <FormDescription className="text-[11px]">Left empty, it is derived from the name and de-duplicated server-side.</FormDescription>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+
+            <FormField
+              control={form.control}
+              name="displayOrder"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Display order</FormLabel>
+                  <FormControl>
+                    <Input
+                      type="number"
+                      min={0}
+                      placeholder="0"
+                      className="h-10 tabular-nums sm:max-w-[160px]"
+                      value={field.value ?? ''}
+                      onChange={(event) => field.onChange(event.target.value === '' ? undefined : Number(event.target.value))}
+                    />
+                  </FormControl>
+                  <FormDescription className="text-[11px]">Lower numbers come first on the booking form.</FormDescription>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+
+            <FormField
+              control={form.control}
+              name="imageUrl"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Image</FormLabel>
+                  <FormControl>
+                    <SingleImageUpload value={field.value ?? ''} onChange={field.onChange} folder="cab-classes" alt="Cab class image" />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+
+            <FormField
+              control={form.control}
+              name="description"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Description</FormLabel>
+                  <FormControl>
+                    <Textarea rows={3} className="resize-none" placeholder="What this class is suited to…" {...field} value={field.value ?? ''} />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+          </div>
+        )}
+      </section>
+    </FormDialog>
   );
 }

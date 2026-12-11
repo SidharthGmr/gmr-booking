@@ -43,19 +43,6 @@ export interface UserDto {
   bio?: string | null;
 }
 
-export interface CreateUserDto {
-  userId: string;
-  name: string;
-  userName: string;
-  phone?: string | null;
-  email: string;
-  password: string;
-  role: Role;
-  isActive: boolean;
-  createdAt: Date;
-  storeId?: number | null;
-}
-
 export interface UpdateUserDto {
   name?: string;
   userName?: string;
@@ -95,8 +82,3 @@ export interface UserBasicDto {
   backgroundColorClass?: string;
 }
 
-export interface UserStatusDto {
-  isActive: boolean;
-  isEmailVerified: boolean;
-  isPhoneVerified: boolean;
-}

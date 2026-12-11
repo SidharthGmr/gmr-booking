@@ -1,21 +1,13 @@
 'use client';
 
-import { container } from '@/config/ioc';
-import { TYPES } from '@/config/types';
-import type IUnitOfService from '@/services/interfaces/IUnitOfService';
+import { useMyPayments } from '@/hooks/service-hooks/useRideService';
 import { PAYMENT_STATUS_LABELS, PaymentStatusEnum } from '@cms/types';
-import { useQuery } from '@tanstack/react-query';
 import { ReceiptText } from 'lucide-react';
 import { formatDateTime, formatMoney } from '../format';
 import { Badge, Card, CardBody, EmptyState, ErrorState, LoadingState, PageHeader } from '../ui';
 
-const unitOfService = container.get<IUnitOfService>(TYPES.IUnitOfService);
-
 export function MyPaymentsScreen() {
-  const payments = useQuery({
-    queryKey: ['my-payments'],
-    queryFn: async () => (await unitOfService.RideService.getMyPayments({ page: 1, recordPerPage: 50 })).data.data,
-  });
+  const payments = useMyPayments();
 
   return (
     <>
@@ -40,7 +32,9 @@ export function MyPaymentsScreen() {
                   <p className="mt-0.5 text-xs text-ink-500">{formatDateTime(payment.collectedAt ?? payment.createdAt)}</p>
                 </div>
                 <p className="shrink-0 font-bold text-ink-900">{formatMoney(payment.amount)}</p>
-                <Badge tone={payment.status === PaymentStatusEnum.Paid ? 'green' : payment.status === PaymentStatusEnum.Refunded ? 'violet' : 'amber'}>
+                <Badge
+                  tone={payment.status === PaymentStatusEnum.Paid ? 'green' : payment.status === PaymentStatusEnum.Refunded ? 'violet' : 'amber'}
+                >
                   {PAYMENT_STATUS_LABELS[payment.status] ?? payment.status}
                 </Badge>
               </div>

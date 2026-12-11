@@ -1,30 +1,25 @@
-import { injectable } from 'inversify';
-import { AxiosResponse } from 'axios';
-import { TYPES } from '@/config/types';
 import { container } from '@/config/ioc';
-import IHttpService from './interfaces/IHttpService';
+import { TYPES } from '@/config/types';
+import { CustomResponse as Response, EmailModel, ListResponseDto, PageFilterParams, sendEmailDto } from '@cms/types';
+import { AxiosResponse } from 'axios';
+import { injectable } from 'inversify';
 import IEmailService from './interfaces/IEmailService';
+import IHttpService from './interfaces/IHttpService';
 
-
-import { CustomResponse as Response, ListResponseDto, UserListParams, EmailModel, sendEmailDto } from '@cms/types';
 @injectable()
 export default class EmailService implements IEmailService {
   private readonly httpService: IHttpService;
 
-  constructor(
-    httpService = container.get<IHttpService>(TYPES.IHttpService)
-  ) {
+  constructor(httpService = container.get<IHttpService>(TYPES.IHttpService)) {
     this.httpService = httpService;
   }
 
-  sendEmail(model: EmailModel): Promise<AxiosResponse<Response<sendEmailDto>>> {
-    return this.httpService
-      .call()
-      .post<sendEmailDto, AxiosResponse<Response<sendEmailDto>>>('/email', model);
+  send(model: EmailModel): Promise<AxiosResponse<Response<sendEmailDto>>> {
+    return this.httpService.call().post<sendEmailDto, AxiosResponse<Response<sendEmailDto>>>('/email', model);
   }
 
-  getAll(p?: UserListParams): Promise<AxiosResponse<Response<ListResponseDto<sendEmailDto>>>> {
-    return this.httpService.call().get<ListResponseDto<sendEmailDto>, AxiosResponse<Response<ListResponseDto<sendEmailDto>>>>(`/email`, { params: p });
+  getAll(params?: PageFilterParams): Promise<AxiosResponse<Response<ListResponseDto<sendEmailDto>>>> {
+    return this.httpService.call().get<ListResponseDto<sendEmailDto>, AxiosResponse<Response<ListResponseDto<sendEmailDto>>>>('/email', { params });
   }
 
   getById(id: number): Promise<AxiosResponse<Response<sendEmailDto>>> {
@@ -34,6 +29,4 @@ export default class EmailService implements IEmailService {
   delete(id: number): Promise<AxiosResponse<Response<sendEmailDto>>> {
     return this.httpService.call().delete<sendEmailDto, AxiosResponse<Response<sendEmailDto>>>(`/email/${id}`);
   }
-
-
 }

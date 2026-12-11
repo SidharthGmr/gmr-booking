@@ -1,5 +1,5 @@
 import AuthLayout from '@/components/account/auth-layout';
-import { TaxiSignUp } from '@/components/taxi/sign-up';
+import SignUpModule from '@/components/account/sign-up';
 import config from '@/config';
 import { Metadata } from 'next';
 import { Suspense } from 'react';
@@ -13,7 +13,7 @@ export default function SignUpPage() {
     <AuthLayout contentClassName="max-w-[520px]">
       {/* The form reads ?role=driver, so it has to sit under a Suspense boundary. */}
       <Suspense fallback={null}>
-        <TaxiSignUp />
+        <SignUpModule />
       </Suspense>
     </AuthLayout>
   );

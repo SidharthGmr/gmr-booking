@@ -59,9 +59,12 @@ function AddVehicleForm({ onDone }: { onDone: () => void }) {
   const [color, setColor] = useState('');
   const [error, setError] = useState<string | null>(null);
 
+  // Through the driver portal, not the admin listing: a DRIVER token gets 403 from
+  // /vehicleTypes, which is exactly what left this picker empty once before.
   const types = useQuery({
-    queryKey: ['vehicle-type-options'],
-    queryFn: async () => (await unitOfService.VehicleTypeService.getAll({ page: 1, recordPerPage: 100 })).data.data?.data ?? [],
+    queryKey: ['DriverPortalService.getVehicleTypes'],
+    queryFn: async () => (await unitOfService.DriverPortalService.getVehicleTypes()).data.data ?? [],
+    staleTime: 5 * 60_000,
   });
 
   const add = useMutation({
@@ -205,7 +208,13 @@ function VehicleCard({ vehicle }: { vehicle: VehicleDto }) {
 
       <div className="mt-4 flex gap-2">
         {!vehicle.isActiveForDriver ? (
-          <Button size="sm" variant="secondary" icon={<CheckCircle2 className="h-4 w-4" />} loading={activate.isPending} onClick={() => activate.mutate()}>
+          <Button
+            size="sm"
+            variant="secondary"
+            icon={<CheckCircle2 className="h-4 w-4" />}
+            loading={activate.isPending}
+            onClick={() => activate.mutate()}
+          >
             Drive this one
           </Button>
         ) : null}

@@ -4,7 +4,3 @@ export interface ListResponseDto<T> {
 }
 
 
-export interface BasicDto {
-  id: number;
-  name: string;
-}

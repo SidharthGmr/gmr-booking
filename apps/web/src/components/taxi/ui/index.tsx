@@ -18,13 +18,15 @@ import { forwardRef, type ButtonHTMLAttributes, type HTMLAttributes, type ReactN
 type Variant = 'primary' | 'dark' | 'secondary' | 'ghost' | 'danger' | 'success';
 type Size = 'sm' | 'md' | 'lg';
 
+// Danger and success read the shared status tokens rather than Tailwind's red-600 /
+// emerald-600, so a destructive button is the same red here as in the admin.
 const variants: Record<Variant, string> = {
   primary: 'bg-brand-400 text-ink-900 hover:bg-brand-300 active:bg-brand-500 shadow-sm',
   dark: 'bg-ink-900 text-white hover:bg-ink-800 active:bg-ink-950 shadow-sm',
-  secondary: 'bg-white text-ink-800 border border-ink-200 hover:bg-ink-50 hover:border-ink-300',
+  secondary: 'bg-background text-ink-800 border border-ink-200 hover:bg-ink-50 hover:border-ink-300',
   ghost: 'text-ink-600 hover:bg-ink-100 hover:text-ink-900',
-  danger: 'bg-red-600 text-white hover:bg-red-500 active:bg-red-700 shadow-sm',
-  success: 'bg-emerald-600 text-white hover:bg-emerald-500 active:bg-emerald-700 shadow-sm',
+  danger: 'bg-destructive text-destructive-foreground hover:bg-destructive/90 active:bg-destructive shadow-sm',
+  success: 'bg-success text-success-foreground hover:bg-success/90 active:bg-success shadow-sm',
 };
 
 const sizes: Record<Size, string> = {
@@ -72,14 +74,16 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
 
 export type BadgeTone = 'neutral' | 'brand' | 'blue' | 'green' | 'red' | 'amber' | 'violet' | 'dark';
 
+// Tints of the shared status tokens. `/12` and `/25` keep one hue per meaning instead of
+// a separate Tailwind palette entry per badge, so green always means the same green.
 const tones: Record<BadgeTone, string> = {
   neutral: 'bg-ink-100 text-ink-700 ring-ink-200',
   brand: 'bg-brand-100 text-brand-800 ring-brand-200',
-  blue: 'bg-sky-50 text-sky-700 ring-sky-200',
-  green: 'bg-emerald-50 text-emerald-700 ring-emerald-200',
-  red: 'bg-red-50 text-red-700 ring-red-200',
-  amber: 'bg-amber-50 text-amber-800 ring-amber-200',
-  violet: 'bg-violet-50 text-violet-700 ring-violet-200',
+  blue: 'bg-info/12 text-info ring-info/25',
+  green: 'bg-success/12 text-success ring-success/25',
+  red: 'bg-destructive/12 text-destructive ring-destructive/25',
+  amber: 'bg-warning/15 text-brand-800 ring-warning/30',
+  violet: 'bg-violet-500/12 text-violet-700 ring-violet-500/25',
   dark: 'bg-ink-900 text-white ring-ink-900',
 };
 
@@ -118,7 +122,7 @@ export function Badge({
 /* -------------------------------------------------------------------- Card */
 
 export function Card({ className, ...props }: HTMLAttributes<HTMLDivElement>) {
-  return <div className={cn('rounded-2xl border border-ink-100 bg-white shadow-card', className)} {...props} />;
+  return <div className={cn('rounded-2xl border border-ink-100 bg-card text-card-foreground shadow-card', className)} {...props} />;
 }
 
 export function CardHeader({

@@ -24,6 +24,9 @@ export const RESERVED_CMS_SLUGS = [
   "account",
   "page-not-found",
   "app",
+  "customer",
+  "driver",
+  "trip",
   "sitemap.xml",
   "robots.txt",
 ] as const;

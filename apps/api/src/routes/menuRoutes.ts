@@ -13,7 +13,8 @@ const menuRouter = Router();
 const menuController = container.get<MenuController>(TYPES.MenuController);
 
 // Navigation is site structure rather than content, so editors do not rearrange it.
-const MENU_ADMIN_ROLES = [Role.SUPER_ADMIN, Role.ADMIN];
+// Website content is the super admin's alone (sidebar and middleware mirror this).
+const MENU_ADMIN_ROLES = [Role.SUPER_ADMIN];
 
 /**
  * @swagger

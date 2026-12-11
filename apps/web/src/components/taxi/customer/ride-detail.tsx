@@ -1,23 +1,12 @@
 'use client';
 
-import { container } from '@/config/ioc';
-import { TYPES } from '@/config/types';
-import type IUnitOfService from '@/services/interfaces/IUnitOfService';
-import {
-  BookingStatusEnum,
-  CUSTOMER_CANCELLABLE_STATUSES,
-  PaymentStatusEnum,
-  RIDE_STATUS_LABELS,
-  type BookingDto,
-} from '@cms/types';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useCancelRide, useRide, useSubmitReview } from '@/hooks/service-hooks/useRideService';
+import { BookingStatusEnum, CUSTOMER_CANCELLABLE_STATUSES, PaymentStatusEnum, RIDE_STATUS_LABELS, type BookingDto } from '@cms/types';
 import { ArrowLeft, CarTaxiFront, Phone, Star } from 'lucide-react';
 import Link from 'next/link';
 import { useState } from 'react';
 import { bookingStatusTone, formatDateTime, formatKm, formatMoney } from '../format';
 import { Badge, Button, Card, CardBody, CardHeader, ErrorState, LoadingState } from '../ui';
-
-const unitOfService = container.get<IUnitOfService>(TYPES.IUnitOfService);
 
 const apiMessage = (error: unknown, fallback: string): string =>
   (error as { response?: { data?: { message?: string } } })?.response?.data?.message ?? fallback;
@@ -45,20 +34,19 @@ function StarPicker({ value, onChange }: { value: number; onChange: (rating: num
 }
 
 function RateTrip({ booking }: { booking: BookingDto }) {
-  const queryClient = useQueryClient();
   const [rating, setRating] = useState(0);
   const [comment, setComment] = useState('');
   const [error, setError] = useState<string | null>(null);
 
-  const submit = useMutation({
-    mutationFn: async () => unitOfService.RideService.review({ bookingId: booking.id, rating, comment: comment.trim() || null }),
-    onSuccess: () => {
-      setError(null);
-      void queryClient.invalidateQueries({ queryKey: ['ride', booking.id] });
-      void queryClient.invalidateQueries({ queryKey: ['my-rides'] });
-    },
-    onError: (err: unknown) => setError(apiMessage(err, 'We could not save your rating.')),
-  });
+  const submit = useSubmitReview();
+  const submitRating = () =>
+    submit.mutate(
+      { bookingId: booking.id, rating, comment: comment.trim() || null },
+      {
+        onSuccess: () => setError(null),
+        onError: (err: unknown) => setError(apiMessage(err, 'We could not save your rating.')),
+      }
+    );
 
   return (
     <Card>
@@ -78,7 +66,7 @@ function RateTrip({ booking }: { booking: BookingDto }) {
             {error}
           </p>
         ) : null}
-        <Button disabled={rating === 0} loading={submit.isPending} onClick={() => submit.mutate()}>
+        <Button disabled={rating === 0} loading={submit.isPending} onClick={submitRating}>
           Submit rating
         </Button>
       </CardBody>
@@ -89,24 +77,19 @@ function RateTrip({ booking }: { booking: BookingDto }) {
 /* ------------------------------------------------------------------ screen */
 
 export function RideDetailScreen({ bookingId }: { bookingId: string }) {
-  const queryClient = useQueryClient();
   const [cancelError, setCancelError] = useState<string | null>(null);
 
-  const ride = useQuery({
-    queryKey: ['ride', Number(bookingId)],
-    queryFn: async () => (await unitOfService.RideService.getById(bookingId)).data.data as BookingDto,
-  });
+  const ride = useRide(Number(bookingId));
 
-  const cancel = useMutation({
-    mutationFn: async () => unitOfService.RideService.cancel(bookingId, { cancellationReason: 'Cancelled by the rider' }),
-    onSuccess: () => {
-      setCancelError(null);
-      void queryClient.invalidateQueries({ queryKey: ['ride', Number(bookingId)] });
-      void queryClient.invalidateQueries({ queryKey: ['ride-active'] });
-      void queryClient.invalidateQueries({ queryKey: ['my-rides'] });
-    },
-    onError: (error: unknown) => setCancelError(apiMessage(error, 'We could not cancel that ride.')),
-  });
+  const cancel = useCancelRide();
+  const cancelRide = () =>
+    cancel.mutate(
+      { bookingId: Number(bookingId), model: { cancellationReason: 'Cancelled by the rider' } },
+      {
+        onSuccess: () => setCancelError(null),
+        onError: (error: unknown) => setCancelError(apiMessage(error, 'We could not cancel that ride.')),
+      }
+    );
 
   if (ride.isLoading) return <LoadingState label="Loading this ride" />;
   // A ride that is not the caller's answers 404, so "not found" is the right words for both.
@@ -139,13 +122,19 @@ export function RideDetailScreen({ bookingId }: { bookingId: string }) {
             <CardHeader title="Route" />
             <CardBody className="space-y-3">
               <p className="flex gap-3 text-sm">
-                <span aria-hidden className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-ink-900 text-[10px] font-bold text-white">
+                <span
+                  aria-hidden
+                  className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-ink-900 text-[10px] font-bold text-white"
+                >
                   A
                 </span>
                 <span className="text-ink-700">{booking.pickupAddress}</span>
               </p>
               <p className="flex gap-3 text-sm">
-                <span aria-hidden className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-brand-400 text-[10px] font-bold text-ink-900">
+                <span
+                  aria-hidden
+                  className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-brand-400 text-[10px] font-bold text-ink-900"
+                >
                   B
                 </span>
                 <span className="text-ink-700">{booking.dropAddress ?? 'Destination not recorded'}</span>
@@ -172,7 +161,9 @@ export function RideDetailScreen({ bookingId }: { bookingId: string }) {
                   <div className="min-w-0 flex-1">
                     <p className="truncate font-semibold text-ink-900">{booking.driver.name}</p>
                     <p className="truncate text-sm text-ink-500">
-                      {booking.vehicle ? `${booking.vehicle.registrationNumber}${booking.vehicle.make ? ` - ${booking.vehicle.make}` : ''}` : 'Cab not recorded'}
+                      {booking.vehicle
+                        ? `${booking.vehicle.registrationNumber}${booking.vehicle.make ? ` - ${booking.vehicle.make}` : ''}`
+                        : 'Cab not recorded'}
                     </p>
                   </div>
                   {/* Only while the ride is live: a driver's number is for the trip, not forever. */}
@@ -270,13 +261,7 @@ export function RideDetailScreen({ bookingId }: { bookingId: string }) {
           ) : null}
 
           {canCancel ? (
-            <Button
-              variant="secondary"
-              fullWidth
-              className="text-red-600 hover:bg-red-50"
-              loading={cancel.isPending}
-              onClick={() => cancel.mutate()}
-            >
+            <Button variant="secondary" fullWidth className="text-red-600 hover:bg-red-50" loading={cancel.isPending} onClick={cancelRide}>
               Cancel this ride
             </Button>
           ) : null}

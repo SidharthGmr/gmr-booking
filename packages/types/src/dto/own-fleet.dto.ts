@@ -89,6 +89,16 @@ export interface FleetBookingDto {
   /** Internal only. Never present on anything a trip link serves. */
   notes: string | null;
 
+  /**
+   * The credential inside the driver's trip link (/trip/<token>).
+   *
+   * Safe here because every endpoint that returns a FleetBookingDto sits behind
+   * authenticateToken + the fleet roles; the public trip endpoint serves
+   * FleetTripLinkDto, which never carries it. The office needs it to copy or
+   * WhatsApp the link to the driver.
+   */
+  tripToken: string;
+
   createdAt: Date | string;
   updatedAt: Date | string | null;
 }

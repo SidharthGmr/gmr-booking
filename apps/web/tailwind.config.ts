@@ -21,7 +21,10 @@ const config = {
   			sidebar: '1200px'
   		},
   		fontFamily: {
-  			sans: ['var(--font-outfit)', 'var(--font-jakarta)', 'var(--font-devanagari)', 'sans-serif']
+  			sans: ['var(--font-outfit)', 'var(--font-jakarta)', 'var(--font-devanagari)', 'sans-serif'],
+  			/* Young Serif, loaded in app/layout.tsx. globals.css applies it to h1-h6; the
+  			   utility exists for heading-like text that is not a heading element. */
+  			heading: ['var(--font-heading)', 'Georgia', 'serif']
   		},
   		colors: {
   			violet: {
@@ -44,39 +47,62 @@ const config = {
   			 * using the `--primary` / `--foreground` tokens; nothing existing reads `brand-*` or
   			 * `ink-*`, so adding them changes no screen that is already built.
   			 */
+  			/* Both scales read the CSS variables in globals.css, so the taxi palette,
+  			   the shadcn semantic tokens and the public site cannot drift apart.
+  			   DEFAULT makes `bg-brand` work as the semantic accent. */
   			brand: {
-  				50: '#FFF9E6',
-  				100: '#FFF0BF',
-  				200: '#FFE08A',
-  				300: '#FFD055',
-  				400: '#FFC21F',
-  				500: '#F5AD00',
-  				600: '#D18E00',
-  				700: '#A66F00',
-  				800: '#7A5200',
-  				900: '#4D3300'
+  				DEFAULT: 'hsl(var(--brand))',
+  				foreground: 'hsl(var(--brand-foreground))',
+  				50: 'hsl(var(--brand-50))',
+  				100: 'hsl(var(--brand-100))',
+  				200: 'hsl(var(--brand-200))',
+  				300: 'hsl(var(--brand-300))',
+  				400: 'hsl(var(--brand-400))',
+  				500: 'hsl(var(--brand-500))',
+  				600: 'hsl(var(--brand-600))',
+  				700: 'hsl(var(--brand-700))',
+  				800: 'hsl(var(--brand-800))',
+  				900: 'hsl(var(--brand-900))'
   			},
   			ink: {
-  				50: '#F6F7F9',
-  				100: '#ECEEF2',
-  				200: '#D5D9E2',
-  				300: '#B0B8C9',
-  				400: '#8591AA',
-  				500: '#64708C',
-  				600: '#4E5973',
-  				700: '#3F485E',
-  				800: '#1E2536',
-  				900: '#0F172A',
-  				950: '#0A0F1C'
+  				50: 'hsl(var(--ink-50))',
+  				100: 'hsl(var(--ink-100))',
+  				200: 'hsl(var(--ink-200))',
+  				300: 'hsl(var(--ink-300))',
+  				400: 'hsl(var(--ink-400))',
+  				500: 'hsl(var(--ink-500))',
+  				600: 'hsl(var(--ink-600))',
+  				700: 'hsl(var(--ink-700))',
+  				800: 'hsl(var(--ink-800))',
+  				900: 'hsl(var(--ink-900))',
+  				950: 'hsl(var(--ink-950))'
+  			},
+  			/* Status colours, so a success green or a warning amber is one token rather
+  			   than a different emerald-600 guessed at on each screen. */
+  			success: {
+  				DEFAULT: 'hsl(var(--success))',
+  				foreground: 'hsl(var(--success-foreground))'
+  			},
+  			warning: {
+  				DEFAULT: 'hsl(var(--warning))',
+  				foreground: 'hsl(var(--warning-foreground))'
+  			},
+  			info: {
+  				DEFAULT: 'hsl(var(--info))',
+  				foreground: 'hsl(var(--info-foreground))'
   			},
   			grey: 'hsl(var(--grey))',
   			red: {
                     ...colors.red,
   				DEFAULT: 'hsl(var(--red))'
   			},
+  			/* DEFAULT is the brand green #4FB783 (--green in globals.css): a surface accent,
+  			   paired with green-foreground. Reach for `success` when green must carry small
+  			   text. The numbered steps stay Tailwind's, for the handful of existing uses. */
   			green: {
                     ...colors.green,
-  				DEFAULT: 'hsl(var(--green))'
+  				DEFAULT: 'hsl(var(--green))',
+  				foreground: 'hsl(var(--green-foreground))'
   			},
   			yellow: {
                     ...colors.yellow,
@@ -127,13 +153,7 @@ const config = {
   				'surface-heading': 'hsl(var(--site-surface-heading))',
   				'surface-foreground': 'hsl(var(--site-surface-foreground))',
   				'surface-muted': 'hsl(var(--site-surface-muted))',
-  				'surface-border': 'hsl(var(--site-surface-border))',
-  				'promo-1': 'hsl(var(--site-promo-1))',
-  				'promo-1-foreground': 'hsl(var(--site-promo-1-foreground))',
-  				'promo-2': 'hsl(var(--site-promo-2))',
-  				'promo-2-foreground': 'hsl(var(--site-promo-2-foreground))',
-  				'promo-3': 'hsl(var(--site-promo-3))',
-  				'promo-3-foreground': 'hsl(var(--site-promo-3-foreground))'
+  				'surface-border': 'hsl(var(--site-surface-border))'
   			},
   			sidebar: {
   				DEFAULT: 'hsl(var(--sidebar-background))',

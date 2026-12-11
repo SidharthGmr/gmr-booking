@@ -7,12 +7,12 @@ import ICategoryService from './interfaces/ICategoryService';
 import ICmsPageService from './interfaces/ICmsPageService';
 import IContactMessageService from './interfaces/IContactMessageService';
 import IDateTimeService from './interfaces/IDateTimeService';
-import IEmailService from './interfaces/IEmailService';
 import IErrorHandlerService from './interfaces/IErrorHandlerService';
+import IEmailService from './interfaces/IEmailService';
+import IMapService from './interfaces/IMapService';
 import IHttpService from './interfaces/IHttpService';
 import IMediaService from './interfaces/IMediaService';
 import IMenuService from './interfaces/IMenuService';
-import INewsletterService from './interfaces/INewsletterService';
 import INotificationService from './interfaces/INotificationService';
 import IPostService from './interfaces/IPostService';
 import ISubscriberService from './interfaces/ISubscriberService';
@@ -32,10 +32,10 @@ export default class UnitOfService implements IUnitOfService {
   public HttpService: IHttpService;
   public AccountService: IAccountService;
   public DateTimeService: IDateTimeService;
-  public NewsletterService: INewsletterService;
   public UserListService: IUserListService;
-  public EmailService: IEmailService;
   public ErrorHandlerService: IErrorHandlerService;
+  public EmailService: IEmailService;
+  public MapService: IMapService;
   public CategoryService: ICategoryService;
   public PostService: IPostService;
   public CmsPageService: ICmsPageService;
@@ -57,9 +57,9 @@ export default class UnitOfService implements IUnitOfService {
     httpService = container.get<IHttpService>(TYPES.IHttpService),
     accountService = container.get<IAccountService>(TYPES.IAccountService),
     dateTimeService = container.get<IDateTimeService>(TYPES.IDateTimeService),
-    newsletterService = container.get<INewsletterService>(TYPES.INewsletterService),
-    emailService = container.get<IEmailService>(TYPES.IEmailService),
     errorHandlerService = container.get<IErrorHandlerService>(TYPES.IErrorHandlerService),
+    emailService = container.get<IEmailService>(TYPES.IEmailService),
+    mapService = container.get<IMapService>(TYPES.IMapService),
     userListService = container.get<IUserListService>(TYPES.IUserListService),
     categoryService = container.get<ICategoryService>(TYPES.ICategoryService),
     postService = container.get<IPostService>(TYPES.IPostService),
@@ -81,9 +81,9 @@ export default class UnitOfService implements IUnitOfService {
     this.HttpService = httpService;
     this.AccountService = accountService;
     this.DateTimeService = dateTimeService;
-    this.NewsletterService = newsletterService;
-    this.EmailService = emailService;
     this.ErrorHandlerService = errorHandlerService;
+    this.EmailService = emailService;
+    this.MapService = mapService;
     this.UserListService = userListService;
     this.CategoryService = categoryService;
     this.PostService = postService;

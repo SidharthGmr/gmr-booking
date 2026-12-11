@@ -24,7 +24,8 @@ import { cn } from '@/lib/utils';
 import { ChevronRight, LogOut } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import useLogout from '@/hooks/use-logout';
+import { Avatar } from '@/components/taxi/ui';
+import { signOut, useSession } from 'next-auth/react';
 
 /**
  * Admin navigation.
@@ -54,7 +55,9 @@ function isActiveUrl(pathname: string, url: string): boolean {
 export function AppSidebar() {
   const pathname = usePathname() || '';
   const { currentUser } = useGetCurrentUser();
-  const logout = useLogout();
+  const { data: session } = useSession();
+
+  const name = session?.user?.name ?? 'Signed in';
 
   const roles = roleList(currentUser?.role);
   const visible = SideBarMenu.filter((item) => item.role.some((allowed) => roles.includes(allowed)));
@@ -141,18 +144,23 @@ export function AppSidebar() {
           </SidebarGroup>
         ))}
       </SidebarContent>
-
       <SidebarFooter>
-        <SidebarMenu>
-          <SidebarMenuItem>
-            <SidebarMenuButton onClick={() => void logout()} tooltip="Sign out">
-              <LogOut className="h-4 w-4 shrink-0" />
-              <span className="truncate">Sign out</span>
-            </SidebarMenuButton>
-          </SidebarMenuItem>
-        </SidebarMenu>
+        <div className="flex items-center gap-3 rounded-xl px-2 py-2">
+          <Avatar name={name} size="sm" />
+          <div className="min-w-0 flex-1">
+            <p className="truncate text-sm font-semibold ">{name}</p>
+            {currentUser?.email ? <p className="truncate text-xs text-ink-400">{currentUser.email}</p> : null}
+          </div>
+          <button
+            onClick={() => signOut({ callbackUrl: '/' })}
+            className="rounded-lg p-2 text-ink-400 hover:bg-ink-800 hover:text-white"
+            aria-label="Sign out"
+            title="Sign out"
+          >
+            <LogOut className="h-4 w-4" />
+          </button>
+        </div>
       </SidebarFooter>
-
       <SidebarRail />
     </Sidebar>
   );

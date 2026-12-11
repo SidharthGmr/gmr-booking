@@ -102,6 +102,7 @@ export const fleetBookingSelect = {
   backAtBaseAt: true,
   returnBookingId: true,
   notes: true,
+  tripToken: true,
   createdAt: true,
   updatedAt: true,
   car: { select: { registrationNumber: true, make: true, model: true } },

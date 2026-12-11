@@ -20,6 +20,7 @@ import {
   PaymentCollectedNotice,
   ReviewSubmittedNotice,
   RideEventNotice,
+  RideRequestedNotice,
   SubscriberNotice,
   UserRegisteredNotice,
 } from "./interfaces/Inotification.service";
@@ -187,6 +188,34 @@ export class NotificationService implements INotificationService {
       );
     } catch (error) {
       logger.error('booking created notification failed', { bookingId: notice.bookingId, error: (error as Error)?.message });
+    }
+  }
+
+  /**
+   * A new open request, told to the drivers who could actually take it: approved, marked
+   * AVAILABLE, active cab of the booked class - the repository applies the same bar
+   * acceptRide does. Their dashboard already polls the open-request feed; this puts the
+   * same fact on the bell, so a driver parked on another screen still hears about it.
+   */
+  async notifyDriversOfRideRequest(notice: RideRequestedNotice): Promise<void> {
+    try {
+      const recipients = await this.unitOfWork.Driver.findNotifiableUserIds(notice.vehicleTypeId);
+      if (recipients.length === 0) return;
+
+      const pickup = notice.pickupAddress ? ` from ${notice.pickupAddress}` : '';
+      await this.write(
+        recipients.map((recipientId) => ({
+          recipientId,
+          type: NotificationTypeEnum.BookingCreated,
+          title: 'New ride request',
+          message: `${notice.vehicleTypeName}${pickup}, pickup ${formatPickup(notice.pickupAt)}. First to accept drives.`,
+          link: '/driver/',
+          metadata: { bookingId: notice.bookingId, bookingNumber: notice.bookingNumber, audience: 'driver' },
+        })),
+        { event: 'ride-requested', bookingId: notice.bookingId }
+      );
+    } catch (error) {
+      logger.error('ride request notification failed', { bookingId: notice.bookingId, error: (error as Error)?.message });
     }
   }
 

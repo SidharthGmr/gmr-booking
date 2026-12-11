@@ -1,7 +1,7 @@
 import '@/app/globals.css';
 import config from '@/config';
 import type { Metadata, Viewport } from 'next';
-import { Noto_Sans_Devanagari, Outfit, Plus_Jakarta_Sans } from 'next/font/google';
+import { Noto_Sans_Devanagari, Outfit, Plus_Jakarta_Sans, Young_Serif } from 'next/font/google';
 import AppProviders from './app-providers';
 import PWARegister from '@/components/PWARegister';
 
@@ -28,6 +28,15 @@ const devanagari = Noto_Sans_Devanagari({
   subsets: ['devanagari'],
   display: 'swap',
   variable: '--font-devanagari',
+});
+
+// The heading face. Young Serif ships one weight (400), which is fine: it is a display
+// serif that reads bold on its own, and globals.css points every h1-h6 at this variable.
+const youngSerif = Young_Serif({
+  weight: '400',
+  subsets: ['latin'],
+  variable: '--font-heading',
+  display: 'swap',
 });
 
 // `manifest` is deliberately absent: app/manifest.ts is a file convention that injects its own
@@ -57,7 +66,7 @@ export const viewport: Viewport = {
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en" suppressHydrationWarning>
-      <body className={`${outfit.variable} ${jakarta.variable} ${devanagari.variable} font-sans bg-background !pointer-events-auto`}>
+      <body className={`${outfit.variable} ${jakarta.variable} ${devanagari.variable} ${youngSerif.variable} font-sans bg-background !pointer-events-auto`}>
         <AppProviders>
           <PWARegister />
           {children}

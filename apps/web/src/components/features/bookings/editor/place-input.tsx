@@ -1,20 +1,13 @@
 'use client';
 import { FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 import { Textarea } from '@/components/ui/textarea';
+import { isMapUnavailable, usePlaceSuggestions, useResolveELoc } from '@/hooks/service-hooks/useMapService';
 import { cn } from '@/lib/utils';
-import { CreateBookingModel } from '@cms/types';
+import { CreateBookingModel, MapplsSuggestionDto } from '@cms/types';
 import { Loader2, MapPin, X } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { UseFormReturn } from 'react-hook-form';
 import { useDebounce } from 'use-debounce';
-
-export interface MapplsPlaceSuggestion {
-  eLoc: string | null;
-  placeName: string;
-  placeAddress: string;
-  latitude: number | null;
-  longitude: number | null;
-}
 
 type AddressField = 'pickupAddress' | 'dropAddress';
 type LatField = 'pickupLatitude' | 'dropLatitude';
@@ -37,23 +30,34 @@ interface PlaceInputProps {
  * coordinates, and clearing them is explicit, because a stale lat/long attached to a
  * re-typed address would send the driver to the previous trip's pickup.
  *
- * Suggestions come from `/api/mappls/autosuggest`, a session-gated proxy: the REST key that
- * signs the call is billable and never reaches the browser.
+ * Suggestions come without coordinates (Mappls returns only a place id), so picking one
+ * resolves the point in a second lookup; until it lands the address simply has no pin,
+ * which this form already treats as a legal state. All of it goes through MapService's
+ * session-gated proxies: the REST key that signs the calls is billable and never reaches
+ * the browser.
  */
 export default function PlaceInput({ form, addressField, latField, lngField, label, placeholder }: PlaceInputProps) {
   const [query, setQuery] = useState('');
   const [debouncedQuery] = useDebounce(query, 400);
-  const [suggestions, setSuggestions] = useState<MapplsPlaceSuggestion[]>([]);
   const [open, setOpen] = useState(false);
-  const [loading, setLoading] = useState(false);
-  /** Set once the proxy answers 503: no key configured, so stop asking and stop promising. */
-  const [unavailable, setUnavailable] = useState(false);
 
   const containerRef = useRef<HTMLDivElement>(null);
+
+  const suggestionsQuery = usePlaceSuggestions(debouncedQuery);
+  const resolve = useResolveELoc();
+
+  const suggestions = suggestionsQuery.data ?? [];
+  const unavailable = isMapUnavailable(suggestionsQuery.error);
+  const loading = suggestionsQuery.isFetching || resolve.isPending;
 
   const latitude = form.watch(latField);
   const longitude = form.watch(lngField);
   const hasPoint = latitude != null && longitude != null;
+
+  // Fresh results open the list.
+  useEffect(() => {
+    if (suggestionsQuery.data) setOpen(suggestionsQuery.data.length > 0);
+  }, [suggestionsQuery.data]);
 
   // A click anywhere else closes the list; without this it stays open behind the next field.
   useEffect(() => {
@@ -65,54 +69,25 @@ export default function PlaceInput({ form, addressField, latField, lngField, lab
     return () => document.removeEventListener('mousedown', onPointerDown);
   }, [open]);
 
-  useEffect(() => {
-    const term = debouncedQuery.trim();
-    if (unavailable || term.length < 3) {
-      setSuggestions([]);
-      return;
-    }
-
-    // A reply that lands after the next keystroke must not overwrite newer results.
-    let cancelled = false;
-    const controller = new AbortController();
-
-    const run = async () => {
-      setLoading(true);
-      try {
-        const response = await fetch(`/api/mappls/autosuggest?query=${encodeURIComponent(term)}`, { signal: controller.signal });
-        if (response.status === 503) {
-          if (!cancelled) setUnavailable(true);
-          return;
-        }
-        const payload = (await response.json()) as { data?: MapplsPlaceSuggestion[] };
-        if (!cancelled) {
-          setSuggestions(payload.data ?? []);
-          setOpen((payload.data ?? []).length > 0);
-        }
-      } catch {
-        // An aborted or failed lookup is not an error worth a toast: the box still takes
-        // whatever the dispatcher types, which is the fallback that always works.
-        if (!cancelled) setSuggestions([]);
-      } finally {
-        if (!cancelled) setLoading(false);
-      }
-    };
-
-    void run();
-    return () => {
-      cancelled = true;
-      controller.abort();
-    };
-  }, [debouncedQuery, unavailable]);
-
-  const choose = (place: MapplsPlaceSuggestion) => {
+  const choose = async (place: MapplsSuggestionDto) => {
     const address = [place.placeName, place.placeAddress].filter(Boolean).join(', ');
     form.setValue(addressField, address, { shouldDirty: true, shouldValidate: true });
-    form.setValue(latField, place.latitude, { shouldDirty: true });
-    form.setValue(lngField, place.longitude, { shouldDirty: true });
     setQuery('');
-    setSuggestions([]);
     setOpen(false);
+
+    let point = place.latitude != null && place.longitude != null ? { latitude: place.latitude, longitude: place.longitude } : null;
+    if (!point && place.eLoc) {
+      try {
+        point = await resolve.mutateAsync(place.eLoc);
+      } catch {
+        // No pin, then. The address text stands, which is the fallback that always works
+        // for a dispatcher; the "Pinned" chip simply does not appear.
+        point = null;
+      }
+    }
+
+    form.setValue(latField, point?.latitude ?? null, { shouldDirty: true });
+    form.setValue(lngField, point?.longitude ?? null, { shouldDirty: true });
   };
 
   const clearPoint = () => {
@@ -158,6 +133,7 @@ export default function PlaceInput({ form, addressField, latField, lngField, lab
               />
             </FormControl>
             <FormMessage />
+            {unavailable ? <p className="text-[11px] text-muted-foreground">Place search is not configured; type the address in full.</p> : null}
           </FormItem>
         )}
       />
@@ -174,8 +150,11 @@ export default function PlaceInput({ form, addressField, latField, lngField, lab
             <li key={place.eLoc ?? `${place.placeName}-${index}`}>
               <button
                 type="button"
-                onClick={() => choose(place)}
-                className={cn('flex w-full items-start gap-2 rounded-md px-2.5 py-2 text-left hover:bg-accent', !place.latitude && 'opacity-70')}
+                onClick={() => void choose(place)}
+                className={cn(
+                  'flex w-full items-start gap-2 rounded-md px-2.5 py-2 text-left hover:bg-accent',
+                  !place.eLoc && place.latitude == null && 'opacity-70'
+                )}
               >
                 <MapPin className="mt-0.5 h-3.5 w-3.5 shrink-0 text-muted-foreground" />
                 <span className="min-w-0">

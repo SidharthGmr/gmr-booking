@@ -7,7 +7,7 @@ import { TYPES } from '@/config/types';
 
 import IUnitOfService from '@/services/interfaces/IUnitOfService';
 import { useMutation, useQuery } from '@tanstack/react-query';
-import { LoginModel, VerifyTokenModel, ForgotPasswordModel, ResetPasswordTokenModel, CreateUserModel } from '@cms/types';
+import { LoginModel, VerifyTokenModel, ForgotPasswordModel, ResetPasswordTokenModel, CreateUserModel, RegisterCustomerModel, RegisterDriverModel } from '@cms/types';
 
 const unitOfService = container.get<IUnitOfService>(TYPES.IUnitOfService);
 
@@ -26,6 +26,20 @@ const useLogin = () => {
   });
 };
 
+
+// Public self-registration. The two endpoints decide the role server-side; neither mutation
+// touches cached queries because a visitor signing up has no admin lists to refresh.
+const useRegisterCustomer = () => {
+  return useMutation({
+    mutationFn: (model: RegisterCustomerModel) => unitOfService.AccountService.registerCustomer(model),
+  });
+};
+
+const useRegisterDriver = () => {
+  return useMutation({
+    mutationFn: (model: RegisterDriverModel) => unitOfService.AccountService.registerDriver(model),
+  });
+};
 
 const useDbLogout = () => {
   const unitOfService = container.get<IUnitOfService>(TYPES.IUnitOfService);
@@ -162,6 +176,8 @@ const useResetPassword = () => {
 export {
   useCreateUser,
   useDbLogout,
+  useRegisterCustomer,
+  useRegisterDriver,
   useForgotPassword,
   useLogin,
   useLogoutAllSession,

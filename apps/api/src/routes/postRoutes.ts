@@ -13,7 +13,8 @@ const postRouter = Router();
 const postController = container.get<PostController>(TYPES.PostController);
 
 // Editors exist to write the blog, so unlike pages they do get write access here.
-const POST_WRITE_ROLES = [Role.SUPER_ADMIN, Role.ADMIN, Role.EDITOR];
+// Website content is the super admin's alone (sidebar and middleware mirror this).
+const POST_WRITE_ROLES = [Role.SUPER_ADMIN];
 
 /**
  * @swagger

@@ -3,17 +3,6 @@ export interface LoginModel {
   password: string;
 }
 
-export interface SignupModel {
-  name: string;
-  email: string;
-  phone: string;
-  password: string;
-}
-
-export interface RegistrationModel extends SignupModel {
-  confirmPassword?: string;
-}
-
 export interface ForgotPasswordModel {
   email: string;
 }
@@ -38,20 +27,7 @@ export interface ChangePasswordModel {
   ConfirmPassword: string;
 }
 
-export interface RecoverPasswordModel {
-  Email: string;
-  password: string;
-}
-
 export interface VerifyTokenModel {
   token: string;
 }
 
-export interface VerifyEmailModel {
-  email: string;
-  otp: string;
-}
-
-export interface OTPModel {
-  otp: number;
-}

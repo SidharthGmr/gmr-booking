@@ -14,6 +14,7 @@ import {
   UpdateDriverVehicleModel,
   UpdateRideStatusModel,
   VehicleDto,
+  VehicleTypeListItemDto,
 } from '@cms/types';
 
 /**
@@ -40,6 +41,8 @@ export default interface IDriverPortalService {
 
   getReviews(): Promise<AxiosResponse<Response<ListResponseDto<ReviewDto>>>>;
 
+  /** Published cab classes, for the "file my cab under" picker. */
+  getVehicleTypes(): Promise<AxiosResponse<Response<VehicleTypeListItemDto[]>>>;
   getVehicles(): Promise<AxiosResponse<Response<VehicleDto[]>>>;
   addVehicle(model: DriverVehicleModel): Promise<AxiosResponse<Response<VehicleDto>>>;
   updateVehicle(vehicleId: number | string, model: UpdateDriverVehicleModel): Promise<AxiosResponse<Response<VehicleDto>>>;

@@ -218,6 +218,25 @@ export class DriverRepository implements IDriverRepository {
     return toDriverDto(row);
   }
 
+  /**
+   * The signed-in user ids worth telling about a new open ride request: approved drivers,
+   * currently AVAILABLE, whose active cab is of the booked class - the same bar
+   * `acceptRide` holds them to, so nobody is notified about a ride they cannot take.
+   */
+  async findNotifiableUserIds(vehicleTypeId: number): Promise<string[]> {
+    const rows = await prisma.driver.findMany({
+      where: {
+        deletedAt: null,
+        userId: { not: null },
+        verificationStatus: VerificationStatus.APPROVED,
+        status: DriverStatus.AVAILABLE,
+        vehicles: { some: { vehicleTypeId, isActiveForDriver: true, status: 'ACTIVE' } },
+      },
+      select: { userId: true },
+    });
+    return rows.map((row) => row.userId).filter((userId): userId is string => !!userId);
+  }
+
   async countActiveBookings(id: number): Promise<number> {
     return prisma.booking.count({
       where: { driverId: id, deletedAt: null, status: { in: ACTIVE_BOOKING_STATUSES as BookingStatus[] } },

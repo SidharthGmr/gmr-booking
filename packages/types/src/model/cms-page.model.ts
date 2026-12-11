@@ -40,6 +40,3 @@ export interface CreateCmsPageModel {
 
 export type UpdateCmsPageModel = Partial<CreateCmsPageModel>;
 
-export interface UnlockCmsPageModel {
-  password: string;
-}

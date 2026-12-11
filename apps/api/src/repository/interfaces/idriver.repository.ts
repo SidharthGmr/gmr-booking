@@ -16,6 +16,8 @@ export interface IDriverRepository {
   countActiveBookings(id: number): Promise<number>;
   /** The driver record behind a signed-in account, if that account drives. */
   findByUserId(userId: string): Promise<DriverDto | null>;
+  /** Approved, available drivers with an active cab of this class - a ride-request notification's audience. */
+  findNotifiableUserIds(vehicleTypeId: number): Promise<string[]>;
   /** Reads the availability row, creating it on first touch. */
   getAvailability(driverId: number): Promise<DriverAvailabilityDto>;
   setAvailability(driverId: number, patch: { isOnline?: boolean; isAvailable?: boolean }): Promise<DriverAvailabilityDto>;

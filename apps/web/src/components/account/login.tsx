@@ -128,8 +128,8 @@ export default function LoginModule() {
     <AuthCard>
       <AuthCardHeader
         eyebrow="Welcome back"
-        title="Sign in to your store"
-        description="Use the work email your store admin invited you with."
+        title="Sign in to your account"
+        description="Book rides, drive with us, or run the fleet."
         icon={ShieldCheck}
       />
 

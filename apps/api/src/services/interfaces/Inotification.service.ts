@@ -29,6 +29,16 @@ export interface ContentPublishedNotice {
   actorUserId?: string | undefined;
 }
 
+/** An open booking that eligible drivers may claim - what their "new request" notice says. */
+export interface RideRequestedNotice {
+  bookingId: number;
+  bookingNumber: string;
+  vehicleTypeId: number;
+  vehicleTypeName: string;
+  pickupAddress: string | null;
+  pickupAt: Date | string;
+}
+
 /** A booking that was just raised. */
 export interface BookingCreatedNotice {
   bookingId: number;
@@ -139,6 +149,7 @@ export interface INotificationService {
   notifyContentPublished(notice: ContentPublishedNotice): Promise<void>;
 
   notifyBookingCreated(notice: BookingCreatedNotice): Promise<void>;
+  notifyDriversOfRideRequest(notice: RideRequestedNotice): Promise<void>;
   notifyBookingAssigned(notice: BookingAssignedNotice): Promise<void>;
   notifyBookingCancelled(notice: BookingCancelledNotice): Promise<void>;
   notifyBookingCompleted(notice: BookingCompletedNotice): Promise<void>;

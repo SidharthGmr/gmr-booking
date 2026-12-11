@@ -25,6 +25,13 @@ export default withAuth(function middleware(req) {
     // business, which is what the API already answers - this just stops an editor landing
     // on a page that would 403 on every call.
     '/admin/fleet': [Roles.ADMIN, Roles.SUPER_ADMIN],
+    // The whole website-content area belongs to the super admin alone. The sidebar hides
+    // the links and the API refuses the writes, but a typed URL must not render either.
+    '/admin/pages': [Roles.SUPER_ADMIN],
+    '/admin/posts': [Roles.SUPER_ADMIN],
+    '/admin/categories': [Roles.SUPER_ADMIN],
+    '/admin/menus': [Roles.SUPER_ADMIN],
+    '/admin/media': [Roles.SUPER_ADMIN],
     // The rider and driver portals. A driver who opens /customer is sent to
     // /access-denied, the same as anyone else without the role - these are different jobs,
     // not ranks, so holding one does not include the other. The API checks again on every

@@ -12,7 +12,8 @@ import { validate } from '../middleware/validate';
 const categoryRouter = Router();
 const categoryController = container.get<CategoryController>(TYPES.CategoryController);
 
-const EDITOR_ROLES = [Role.SUPER_ADMIN, Role.ADMIN, Role.EDITOR];
+// Website content is the super admin's alone (sidebar and middleware mirror this).
+const EDITOR_ROLES = [Role.SUPER_ADMIN];
 
 /**
  * @swagger

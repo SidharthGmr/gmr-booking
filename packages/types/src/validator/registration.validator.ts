@@ -40,7 +40,9 @@ const matchingPasswords = <T extends z.ZodTypeAny>(schema: T) =>
     }
   });
 
-export const registerCustomerFields = registerShape;
+// The fields exports carry the confirm-password match too, so a form built on them shows
+// "Passwords do not match" on the field instead of re-implementing the check in the screen.
+export const registerCustomerFields = matchingPasswords(registerShape);
 
 export const RegisterCustomerValidator = z.object({ body: matchingPasswords(registerShape) });
 
@@ -51,7 +53,7 @@ const registerDriverShape = registerShape.extend({
   address: z.preprocess(emptyToNull, z.string().trim().max(500).nullable()).optional(),
 });
 
-export const registerDriverFields = registerDriverShape;
+export const registerDriverFields = matchingPasswords(registerDriverShape);
 
 export const RegisterDriverValidator = z.object({ body: matchingPasswords(registerDriverShape) });
 

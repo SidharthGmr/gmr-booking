@@ -1,8 +1,6 @@
 'use client';
 
-import { container } from '@/config/ioc';
-import { TYPES } from '@/config/types';
-import type IUnitOfService from '@/services/interfaces/IUnitOfService';
+import { useActiveRide, useBookRide, useCancelRide, useFareEstimate } from '@/hooks/service-hooks/useRideService';
 import {
   BookingStatusEnum,
   CUSTOMER_CANCELLABLE_STATUSES,
@@ -11,15 +9,13 @@ import {
   type FareEstimateDto,
   type FareEstimateOptionDto,
 } from '@cms/types';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ArrowDownUp, CarTaxiFront, Clock3, Info, Phone, Users } from 'lucide-react';
 import Link from 'next/link';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { BookingMap } from '../booking-map';
 import { PlacePicker, type PlacePoint } from '../place-picker';
 import { bookingStatusTone, formatKm, formatMinutes, formatMoney, timeAgo } from '../format';
 import { Badge, Button, Card, CardBody, CardHeader, EmptyState, ErrorState, LoadingState } from '../ui';
-
-const unitOfService = container.get<IUnitOfService>(TYPES.IUnitOfService);
 
 /** How long the API holds an unclaimed request open. Mirrors REQUEST_TTL_MINUTES server-side. */
 const REQUEST_TTL_MINUTES = 15;
@@ -100,7 +96,6 @@ function FareBreakdown({ estimate, option }: { estimate: FareEstimateDto; option
 }
 
 function BookingForm() {
-  const queryClient = useQueryClient();
   const [pickup, setPickup] = useState<PlacePoint | null>(null);
   const [drop, setDrop] = useState<PlacePoint | null>(null);
   const [chosenType, setChosenType] = useState<number | null>(null);
@@ -112,11 +107,24 @@ function BookingForm() {
   /**
    * Centring on the rider.
    *
-   * Only ever on a tap, never on page load: a silent location prompt the moment a page
-   * opens is the kind of thing people refuse once and then cannot easily grant again.
-   * The address is left as plain "Current location" rather than reverse-geocoded, because
-   * the fare is computed from the coordinates and those are exact.
+   * The page asks for the browser's position once on load, to centre the map and bias the
+   * address search towards the rider - but it only sets `here`, never the pickup box, so a
+   * refusal costs nothing and a grant fills no field unasked. The crosshair button is the
+   * explicit version: it also makes the point the pickup. The address is left as plain
+   * "Current location" rather than reverse-geocoded, because the fare is computed from the
+   * coordinates and those are exact.
    */
+  useEffect(() => {
+    if (typeof navigator === 'undefined' || !navigator.geolocation) return;
+    navigator.geolocation.getCurrentPosition(
+      (position) => setHere({ latitude: position.coords.latitude, longitude: position.coords.longitude }),
+      () => {
+        // Refused or unavailable: the map stays on its default view and search goes unbiased.
+      },
+      { enableHighAccuracy: true, timeout: 10_000 }
+    );
+  }, []);
+
   const useMyLocation = () => {
     if (typeof navigator === 'undefined' || !navigator.geolocation) {
       setLocationError('This browser cannot share your location.');
@@ -144,27 +152,20 @@ function BookingForm() {
     setDrop(pickup);
   };
 
-  const estimate = useQuery({
-    queryKey: ['ride-estimate', pickup?.latitude, pickup?.longitude, drop?.latitude, drop?.longitude],
-    enabled: Boolean(pickup && drop),
-    queryFn: async () => {
-      const response = await unitOfService.RideService.estimate({
-        pickupLatitude: pickup!.latitude,
-        pickupLongitude: pickup!.longitude,
-        dropLatitude: drop!.latitude,
-        dropLongitude: drop!.longitude,
-      });
-      return response.data.data as FareEstimateDto;
-    },
-  });
+  const estimate = useFareEstimate(
+    pickup && drop
+      ? { pickupLatitude: pickup.latitude, pickupLongitude: pickup.longitude, dropLatitude: drop.latitude, dropLongitude: drop.longitude }
+      : null
+  );
 
   const options = estimate.data?.options ?? [];
   const selected = options.find((option) => option.vehicleTypeId === chosenType) ?? options.find((option) => option.isAvailable) ?? null;
 
-  const book = useMutation({
-    mutationFn: async () => {
-      if (!pickup || !drop || !selected) throw new Error('Choose a pickup, a destination and a cab.');
-      const response = await unitOfService.RideService.book({
+  const book = useBookRide();
+  const requestRide = () => {
+    if (!pickup || !drop || !selected) return;
+    book.mutate(
+      {
         pickupAddress: pickup.address,
         pickupLatitude: pickup.latitude,
         pickupLongitude: pickup.longitude,
@@ -172,21 +173,18 @@ function BookingForm() {
         dropLatitude: drop.latitude,
         dropLongitude: drop.longitude,
         vehicleTypeId: selected.vehicleTypeId,
-      });
-      return response.data.data as BookingDto;
-    },
-    onSuccess: () => {
-      setBookingError(null);
-      void queryClient.invalidateQueries({ queryKey: ['ride-active'] });
-      void queryClient.invalidateQueries({ queryKey: ['my-rides'] });
-    },
-    onError: (error: unknown) => {
-      // The API's message is shown as-is: it is written for riders ("you already have a
-      // ride open"), not a stack trace. Anything unexpected falls back to plain words.
-      const message = (error as { response?: { data?: { message?: string } } })?.response?.data?.message;
-      setBookingError(message ?? 'We could not book that ride. Please try again.');
-    },
-  });
+      },
+      {
+        onSuccess: () => setBookingError(null),
+        onError: (error: unknown) => {
+          // The API's message is shown as-is: it is written for riders ("you already have a
+          // ride open"), not a stack trace. Anything unexpected falls back to plain words.
+          const message = (error as { response?: { data?: { message?: string } } })?.response?.data?.message;
+          setBookingError(message ?? 'We could not book that ride. Please try again.');
+        },
+      }
+    );
+  };
 
   return (
     <div className="grid gap-6 lg:grid-cols-[minmax(0,460px)_1fr]">
@@ -270,7 +268,7 @@ function BookingForm() {
                 disabled={!selected?.isAvailable}
                 loading={book.isPending}
                 icon={<CarTaxiFront className="h-5 w-5" />}
-                onClick={() => book.mutate()}
+                onClick={requestRide}
               >
                 Request this ride
               </Button>
@@ -278,38 +276,53 @@ function BookingForm() {
           )
         ) : (
           <Card>
-            <EmptyState title="Tell us where you are going" body="Pick a pickup point and a destination, and we will show you the fare before you book." />
+            <EmptyState
+              title="Tell us where you are going"
+              body="Pick a pickup point and a destination, and we will show you the fare before you book."
+            />
           </Card>
         )}
       </div>
 
-      <Card className="hidden lg:block">
-        <CardHeader title="How it works" description="Cash fares, quoted up front." />
-        <CardBody className="space-y-4 text-sm text-ink-600">
-          <p className="flex gap-3">
-            <span aria-hidden className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-brand-400 text-xs font-bold text-ink-900">
-              1
-            </span>
-            Enter your pickup and destination. We quote every cab class before you commit.
-          </p>
-          <p className="flex gap-3">
-            <span aria-hidden className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-brand-400 text-xs font-bold text-ink-900">
-              2
-            </span>
-            Drivers nearby see your request. The first to accept it is your driver, and you get their name, plate and phone number.
-          </p>
-          <p className="flex gap-3">
-            <span aria-hidden className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-brand-400 text-xs font-bold text-ink-900">
-              3
-            </span>
-            Pay the driver in cash at the end. The fare is recalculated from the distance actually driven.
-          </p>
-          <p className="flex items-start gap-1.5 border-t border-ink-100 pt-4 text-xs text-ink-500">
-            <Clock3 className="mt-0.5 h-3.5 w-3.5 shrink-0" />
-            If no driver accepts within {REQUEST_TTL_MINUTES} minutes, we cancel the request so you are free to book again.
-          </p>
-        </CardBody>
-      </Card>
+      <div className="hidden space-y-5 lg:block">
+        <BookingMap pickup={pickup} drop={drop} here={here} />
+        <Card>
+          <CardHeader title="How it works" description="Cash fares, quoted up front." />
+          <CardBody className="space-y-4 text-sm text-ink-600">
+            <p className="flex gap-3">
+              <span
+                aria-hidden
+                className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-brand-400 text-xs font-bold text-ink-900"
+              >
+                1
+              </span>
+              Enter your pickup and destination. We quote every cab class before you commit.
+            </p>
+            <p className="flex gap-3">
+              <span
+                aria-hidden
+                className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-brand-400 text-xs font-bold text-ink-900"
+              >
+                2
+              </span>
+              Drivers nearby see your request. The first to accept it is your driver, and you get their name, plate and phone number.
+            </p>
+            <p className="flex gap-3">
+              <span
+                aria-hidden
+                className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-brand-400 text-xs font-bold text-ink-900"
+              >
+                3
+              </span>
+              Pay the driver in cash at the end. The fare is recalculated from the distance actually driven.
+            </p>
+            <p className="flex items-start gap-1.5 border-t border-ink-100 pt-4 text-xs text-ink-500">
+              <Clock3 className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+              If no driver accepts within {REQUEST_TTL_MINUTES} minutes, we cancel the request so you are free to book again.
+            </p>
+          </CardBody>
+        </Card>
+      </div>
     </div>
   );
 }
@@ -346,7 +359,9 @@ function DriverCard({ booking }: { booking: BookingDto }) {
       <div className="min-w-0 flex-1">
         <p className="truncate font-semibold text-ink-900">{driver.name}</p>
         <p className="truncate text-sm text-ink-500">
-          {booking.vehicle ? `${booking.vehicle.registrationNumber}${booking.vehicle.make ? ` - ${booking.vehicle.make}` : ''}` : 'Cab details to follow'}
+          {booking.vehicle
+            ? `${booking.vehicle.registrationNumber}${booking.vehicle.make ? ` - ${booking.vehicle.make}` : ''}`
+            : 'Cab details to follow'}
         </p>
       </div>
       {driver.phone ? (
@@ -363,21 +378,20 @@ function DriverCard({ booking }: { booking: BookingDto }) {
 }
 
 function ActiveRide({ booking }: { booking: BookingDto }) {
-  const queryClient = useQueryClient();
   const [cancelError, setCancelError] = useState<string | null>(null);
   const canCancel = CUSTOMER_CANCELLABLE_STATUSES.includes(booking.status);
 
-  const cancel = useMutation({
-    mutationFn: async () => unitOfService.RideService.cancel(booking.id, { cancellationReason: 'Cancelled by the rider' }),
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: ['ride-active'] });
-      void queryClient.invalidateQueries({ queryKey: ['my-rides'] });
-    },
-    onError: (error: unknown) => {
-      const message = (error as { response?: { data?: { message?: string } } })?.response?.data?.message;
-      setCancelError(message ?? 'We could not cancel that ride.');
-    },
-  });
+  const cancel = useCancelRide();
+  const cancelRide = () =>
+    cancel.mutate(
+      { bookingId: booking.id, model: { cancellationReason: 'Cancelled by the rider' } },
+      {
+        onError: (error: unknown) => {
+          const message = (error as { response?: { data?: { message?: string } } })?.response?.data?.message;
+          setCancelError(message ?? 'We could not cancel that ride.');
+        },
+      }
+    );
 
   return (
     <div className="grid gap-6 lg:grid-cols-[minmax(0,460px)_1fr]">
@@ -386,7 +400,11 @@ function ActiveRide({ booking }: { booking: BookingDto }) {
           <CardHeader
             title={RIDE_STATUS_LABELS[booking.status] ?? booking.status}
             description={<span className="font-mono text-xs">{booking.bookingNumber}</span>}
-            action={<Badge tone={bookingStatusTone(booking.status)} dot pulse={booking.status === BookingStatusEnum.Pending}>{RIDE_STATUS_LABELS[booking.status]}</Badge>}
+            action={
+              <Badge tone={bookingStatusTone(booking.status)} dot pulse={booking.status === BookingStatusEnum.Pending}>
+                {RIDE_STATUS_LABELS[booking.status]}
+              </Badge>
+            }
           />
           <CardBody className="space-y-4">
             {booking.status === BookingStatusEnum.Pending ? <SearchingForDriver booking={booking} /> : <DriverCard booking={booking} />}
@@ -399,13 +417,19 @@ function ActiveRide({ booking }: { booking: BookingDto }) {
 
             <div className="space-y-3 rounded-xl border border-ink-100 p-4">
               <p className="flex gap-3 text-sm">
-                <span aria-hidden className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-ink-900 text-[10px] font-bold text-white">
+                <span
+                  aria-hidden
+                  className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-ink-900 text-[10px] font-bold text-white"
+                >
                   A
                 </span>
                 <span className="text-ink-700">{booking.pickupAddress}</span>
               </p>
               <p className="flex gap-3 text-sm">
-                <span aria-hidden className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-brand-400 text-[10px] font-bold text-ink-900">
+                <span
+                  aria-hidden
+                  className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-brand-400 text-[10px] font-bold text-ink-900"
+                >
                   B
                 </span>
                 <span className="text-ink-700">{booking.dropAddress}</span>
@@ -425,12 +449,7 @@ function ActiveRide({ booking }: { booking: BookingDto }) {
                 </Button>
               </Link>
               {canCancel ? (
-                <Button
-                  variant="ghost"
-                  className="text-red-600 hover:bg-red-50 hover:text-red-700"
-                  loading={cancel.isPending}
-                  onClick={() => cancel.mutate()}
-                >
+                <Button variant="ghost" className="text-red-600 hover:bg-red-50 hover:text-red-700" loading={cancel.isPending} onClick={cancelRide}>
                   Cancel ride
                 </Button>
               ) : null}
@@ -472,12 +491,8 @@ function ActiveRide({ booking }: { booking: BookingDto }) {
 /* ------------------------------------------------------------------ screen */
 
 export function BookRideScreen() {
-  const active = useQuery({
-    queryKey: ['ride-active'],
-    queryFn: async () => (await unitOfService.RideService.getActive()).data.data ?? null,
-    // A rider waiting for a driver should not have to refresh the page to find out.
-    refetchInterval: 15_000,
-  });
+  // Polls while mounted: a rider waiting for a driver should not have to refresh the page.
+  const active = useActiveRide();
 
   if (active.isLoading) return <LoadingState label="Loading your ride" />;
 

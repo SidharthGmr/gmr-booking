@@ -15,6 +15,7 @@ import {
   UpdateDriverVehicleModel,
   UpdateRideStatusModel,
   VehicleDto,
+  VehicleTypeListItemDto,
 } from '@cms/types';
 import { AxiosResponse } from 'axios';
 import { injectable } from 'inversify';
@@ -77,6 +78,10 @@ export default class DriverPortalService implements IDriverPortalService {
 
   getReviews(): Promise<AxiosResponse<Response<ListResponseDto<ReviewDto>>>> {
     return this.httpService.call().get<ListResponseDto<ReviewDto>, AxiosResponse<Response<ListResponseDto<ReviewDto>>>>('/driver/reviews');
+  }
+
+  getVehicleTypes(): Promise<AxiosResponse<Response<VehicleTypeListItemDto[]>>> {
+    return this.httpService.call().get<VehicleTypeListItemDto[], AxiosResponse<Response<VehicleTypeListItemDto[]>>>('/driver/vehicle-types');
   }
 
   getVehicles(): Promise<AxiosResponse<Response<VehicleDto[]>>> {

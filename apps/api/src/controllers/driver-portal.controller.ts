@@ -14,8 +14,10 @@ import {
   RideRequestDto,
   UpdateDriverProfileModel,
   UpdateDriverVehicleModel,
+  StatusEnum,
   UpdateRideStatusModel,
   VehicleDto,
+  VehicleTypeListItemDto,
 } from '@cms/types';
 import { Request, Response } from 'express';
 import { container } from '../config/ioc.config';
@@ -143,6 +145,19 @@ export class DriverPortalController {
 
     const data = await this.unitOfService.Vehicle.getForDriverUser(userId);
     return res.status(200).json({ success: true, message: 'Vehicles fetched successfully', data });
+  };
+
+  /**
+   * The cab classes a driver may file a vehicle under: published ones only. This exists so
+   * the driver portal never needs the admin vehicle-type listing, which also carries drafts
+   * and fleet counts that are nobody's business but the desk's.
+   */
+  getVehicleTypes = async (req: Request, res: Response): Promise<Response<CustomResponse<VehicleTypeListItemDto[]>>> => {
+    const userId = req.user?.userId;
+    if (!userId) return res.status(401).json(MISSING_USER_ID);
+
+    const list = await this.unitOfService.VehicleType.getAll({ status: StatusEnum.Published, showAllRecords: true });
+    return res.status(200).json({ success: true, message: 'Cab classes fetched successfully', data: list.data });
   };
 
   addVehicle = async (req: Request, res: Response): Promise<Response<CustomResponse<VehicleDto>>> => {

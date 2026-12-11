@@ -18,8 +18,14 @@
  */
 
 const TOKEN_URL = 'https://outpost.mappls.com/api/security/oauth/token';
-const SEARCH_BASE = 'https://atlas.mappls.com/api/places';
-const ROUTE_BASE = 'https://apis.mappls.com/advancedmaps/v1';
+/*
+ * Hosts. Token-style REST keys (the kind this install runs on) are only honoured as an
+ * `access_token` query parameter on these two hosts; the same key is rejected outright by
+ * atlas.mappls.com (Bearer auth) and by the key-in-path advancedmaps API - both verified
+ * against the live account, so do not "modernise" these URLs back to those styles.
+ */
+const SEARCH_BASE = 'https://search.mappls.com/search/places/autosuggest/json';
+const ROUTE_BASE = 'https://route.mappls.com/route/direction/route_adv/driving';
 
 /** Refresh a little before the real expiry so an in-flight request cannot race it. */
 const TOKEN_SKEW_MS = 60_000;
@@ -105,13 +111,10 @@ const toCoordinate = (value: string | number | undefined): number | null => {
 export async function autosuggest(query: string, location?: string): Promise<MapplsPlace[]> {
   const token = await getAccessToken();
 
-  const params = new URLSearchParams({ query });
+  const params = new URLSearchParams({ query, access_token: token });
   if (location) params.set('location', location);
 
-  const response = await fetch(`${SEARCH_BASE}/search/json?${params.toString()}`, {
-    headers: { Authorization: `Bearer ${token}` },
-    cache: 'no-store',
-  });
+  const response = await fetch(`${SEARCH_BASE}?${params.toString()}`, { cache: 'no-store' });
 
   if (!response.ok) {
     // A stale cached token is the common cause; drop it so the next call re-fetches.
@@ -125,7 +128,8 @@ export async function autosuggest(query: string, location?: string): Promise<Map
     eLoc: item.eLoc ?? null,
     placeName: item.placeName ?? '',
     placeAddress: item.placeAddress ?? '',
-    // Mappls returns the entry point separately; for a cab the entry point is the useful one.
+    // This endpoint usually returns no coordinates at all - just the eLoc. The picker
+    // resolves the point with resolveELoc() when a suggestion is chosen.
     latitude: toCoordinate(item.entryLatitude ?? item.latitude),
     longitude: toCoordinate(item.entryLongitude ?? item.longitude),
   }));
@@ -144,31 +148,88 @@ export interface MapplsRoute {
  * This is what the booking form fills `estimatedDistanceKm` from, which the fare quote is
  * then computed against — so a straight-line guess would under-price every hill road.
  */
+interface RouteAdvPayload {
+  routes?: { distance?: number; duration?: number; geometry?: { coordinates?: [number, number][] } }[];
+  waypoints?: { location?: [number, number] }[];
+}
+
+/** One call shape for everything route_adv answers: distance, geometry, waypoint snapping. */
+async function routeAdv(waypoints: string, extraParams: string): Promise<RouteAdvPayload> {
+  const token = await getAccessToken();
+  const response = await fetch(`${ROUTE_BASE}/${encodeURIComponent(waypoints)}?${extraParams}&access_token=${encodeURIComponent(token)}`, {
+    cache: 'no-store',
+  });
+
+  if (!response.ok) {
+    if (response.status === 401) cachedToken = null;
+    throw new MapplsError('Mappls route lookup failed', response.status === 401 ? 502 : response.status);
+  }
+
+  return (await response.json()) as RouteAdvPayload;
+}
+
+// Mappls takes lng,lat (not lat,lng), semicolon-separated, in the path.
+const toWaypoints = (from: { latitude: number; longitude: number }, to: { latitude: number; longitude: number }): string =>
+  `${from.longitude},${from.latitude};${to.longitude},${to.latitude}`;
+
 export async function routeDistance(
   from: { latitude: number; longitude: number },
   to: { latitude: number; longitude: number }
 ): Promise<MapplsRoute> {
-  const token = await getAccessToken();
+  const payload = await routeAdv(toWaypoints(from, to), 'overview=false&steps=false');
+  const route = payload.routes?.[0];
 
-  // Mappls takes lng,lat (not lat,lng), semicolon-separated, in the path.
-  const coordinates = `${from.longitude},${from.latitude};${to.longitude},${to.latitude}`;
-  const response = await fetch(`${ROUTE_BASE}/${token}/distance_matrix/driving/${coordinates}?rtype=0`, { cache: 'no-store' });
-
-  if (!response.ok) {
-    if (response.status === 401) cachedToken = null;
-    throw new MapplsError('Mappls distance lookup failed', response.status === 401 ? 502 : response.status);
-  }
-
-  const payload = (await response.json()) as { results?: { distances?: number[][]; durations?: number[][] } };
-
-  // A 1x1 matrix: the single cell is the trip. Metres and seconds.
-  const metres = payload.results?.distances?.[0]?.[1] ?? payload.results?.distances?.[0]?.[0];
-  const seconds = payload.results?.durations?.[0]?.[1] ?? payload.results?.durations?.[0]?.[0];
-
-  if (metres == null) throw new MapplsError('Mappls returned no distance for these points', 502);
+  if (route?.distance == null) throw new MapplsError('Mappls returned no distance for these points', 502);
 
   return {
-    distanceKm: Math.round((metres / 1000) * 10) / 10,
-    durationMinutes: seconds == null ? 0 : Math.round(seconds / 60),
+    distanceKm: Math.round((route.distance / 1000) * 10) / 10,
+    durationMinutes: route.duration == null ? 0 : Math.round(route.duration / 60),
+  };
+}
+
+/**
+ * The coordinates behind a Mappls place id (eLoc).
+ *
+ * The autosuggest endpoint hands back eLocs with no coordinates, but everything downstream
+ * of a picker - the fare estimate, the booking, the map - runs on latitude/longitude. There
+ * is no plain lookup endpoint a token-style key may call, so this asks the route engine for
+ * a zero-length trip from the place to itself and reads the snapped waypoint, which is the
+ * one route_adv feature that resolves an eLoc for us.
+ */
+export async function resolveELoc(eloc: string): Promise<{ latitude: number; longitude: number }> {
+  const payload = await routeAdv(`${eloc};${eloc}`, 'overview=false&steps=false');
+  const location = payload.waypoints?.[0]?.location;
+
+  if (!location || location.length < 2) throw new MapplsError('Mappls could not locate this place', 502);
+
+  return { latitude: location[1], longitude: location[0] };
+}
+
+export interface MapplsRoutePath extends MapplsRoute {
+  /** The driven path as GeoJSON positions - [longitude, latitude] pairs, ready to draw. */
+  coordinates: [number, number][];
+}
+
+/**
+ * The full driven route between two points: distance, time and the path geometry.
+ *
+ * `routeDistance` above answers "how far" with one number and is what the fare pipeline
+ * uses. This one exists for the booking map, which needs the shape of the road to draw it.
+ * The two stay separate so the map can never become a dependency of pricing.
+ */
+export async function routeGeometry(
+  from: { latitude: number; longitude: number },
+  to: { latitude: number; longitude: number }
+): Promise<MapplsRoutePath> {
+  const payload = await routeAdv(toWaypoints(from, to), 'geometries=geojson&overview=full&steps=false');
+  const route = payload.routes?.[0];
+  if (route?.distance == null || !route.geometry?.coordinates?.length) {
+    throw new MapplsError('Mappls returned no route for these points', 502);
+  }
+
+  return {
+    distanceKm: Math.round((route.distance / 1000) * 10) / 10,
+    durationMinutes: route.duration == null ? 0 : Math.round(route.duration / 60),
+    coordinates: route.geometry.coordinates,
   };
 }

@@ -345,6 +345,26 @@ driverPortalRouter.get("/reviews", authenticateToken, authorization(DRIVER_ONLY)
 
 /**
  * @swagger
+ * /driver/vehicle-types:
+ *   get:
+ *     summary: Published cab classes, for filing a vehicle under
+ *     tags: [Driver portal]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: header
+ *         name: clientId
+ *         schema:
+ *           type: string
+ *         required: true
+ *     responses:
+ *       200:
+ *         description: Cab classes fetched successfully
+ */
+driverPortalRouter.get("/vehicle-types", authenticateToken, authorization(DRIVER_ONLY), asyncHandler(driverPortalController.getVehicleTypes));
+
+/**
+ * @swagger
  * /driver/vehicles:
  *   get:
  *     summary: My garage

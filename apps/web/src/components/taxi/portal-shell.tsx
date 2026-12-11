@@ -1,52 +1,15 @@
 'use client';
 
 import { BRAND } from '@/data/theme.config';
+import { CustomerNavMenu, DriverNavMenu, type PortalNavItem } from '@/data/sidebarMenu';
 import { cn } from '@/lib/utils';
 import { homeUrlForRole, ROLE_LABELS, type Role } from '@cms/types';
-import {
-  BadgeIndianRupee,
-  Car,
-  CarTaxiFront,
-  Gauge,
-  History,
-  LogOut,
-  MapPinned,
-  Menu,
-  ReceiptText,
-  Star,
-  UserCircle2,
-  X,
-  type LucideIcon,
-} from 'lucide-react';
+import { CarTaxiFront, LogOut, Menu, X } from 'lucide-react';
 import { signOut, useSession } from 'next-auth/react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { Fragment, useState, type ReactNode } from 'react';
 import { Avatar } from './ui';
-
-interface NavItem {
-  href: string;
-  label: string;
-  icon: LucideIcon;
-  /** Only highlight on an exact match - otherwise the index item is lit on every child page. */
-  exact?: boolean;
-}
-
-const CUSTOMER_NAV: NavItem[] = [
-  { href: '/customer', label: 'Book a ride', icon: MapPinned, exact: true },
-  { href: '/customer/rides', label: 'My rides', icon: History },
-  { href: '/customer/payments', label: 'Payments', icon: ReceiptText },
-  { href: '/customer/profile', label: 'Profile', icon: UserCircle2 },
-];
-
-const DRIVER_NAV: NavItem[] = [
-  { href: '/driver', label: 'Dashboard', icon: Gauge, exact: true },
-  { href: '/driver/rides', label: 'Ride history', icon: History },
-  { href: '/driver/earnings', label: 'Earnings', icon: BadgeIndianRupee },
-  { href: '/driver/vehicles', label: 'My vehicles', icon: Car },
-  { href: '/driver/reviews', label: 'Ratings', icon: Star },
-  { href: '/driver/profile', label: 'Profile', icon: UserCircle2 },
-];
 
 /**
  * The shell around the rider and driver portals.
@@ -60,13 +23,13 @@ export function PortalShell({ nav, children }: { nav: 'customer' | 'driver'; chi
   const pathname = usePathname();
   const [mobileOpen, setMobileOpen] = useState(false);
 
-  const items = nav === 'driver' ? DRIVER_NAV : CUSTOMER_NAV;
+  const items = nav === 'driver' ? DriverNavMenu : CustomerNavMenu;
   const role = (session?.user?.role ?? '') as Role;
   const name = session?.user?.name ?? 'Signed in';
   const email = session?.user?.email ?? '';
   const home = homeUrlForRole(role);
 
-  const isActive = (item: NavItem) => (item.exact ? pathname === item.href : pathname === item.href || pathname.startsWith(`${item.href}/`));
+  const isActive = (item: PortalNavItem) => (item.exact ? pathname === item.href : pathname === item.href || pathname.startsWith(`${item.href}/`));
 
   const sidebar = (
     <div className="flex h-full flex-col bg-ink-900 text-ink-200">
