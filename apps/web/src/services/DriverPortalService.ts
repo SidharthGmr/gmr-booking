@@ -2,6 +2,7 @@ import { container } from '@/config/ioc';
 import { TYPES } from '@/config/types';
 import {
   BookingDto,
+  BookingFilterParams,
   BookingListItemDto,
   CustomResponse as Response,
   DriverAvailabilityDto,
@@ -60,7 +61,7 @@ export default class DriverPortalService implements IDriverPortalService {
     return this.httpService.call().get<BookingDto | null, AxiosResponse<Response<BookingDto | null>>>('/driver/rides/active');
   }
 
-  getRides(params?: { pageIndex?: number; pageSize?: number }): Promise<AxiosResponse<Response<ListResponseDto<BookingListItemDto>>>> {
+  getRides(params?: BookingFilterParams): Promise<AxiosResponse<Response<ListResponseDto<BookingListItemDto>>>> {
     return this.httpService
       .call()
       .get<ListResponseDto<BookingListItemDto>, AxiosResponse<Response<ListResponseDto<BookingListItemDto>>>>('/driver/rides', { params });

@@ -8,8 +8,8 @@
  * server-only code and must never be given the NEXT_PUBLIC_ prefix.
  */
 const config = {
-  appName: process.env.NEXT_PUBLIC_APP_NAME || 'Stocklivo',
-  appDescription: process.env.NEXT_PUBLIC_APP_DESCRIPTION || 'Product & Inventory Management System',
+  appName: process.env.NEXT_PUBLIC_APP_NAME || 'JahG Taxi',
+  appDescription: process.env.NEXT_PUBLIC_APP_DESCRIPTION || 'Fleet and cab booking management',
   appUrl: process.env.NEXT_PUBLIC_MAIN_DOMAIN_URL || '',
   // Two names have been used for this in .env files; accept either so an existing
   // deployment keeps its CDN after the rename. Empty falls back to /public.

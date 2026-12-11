@@ -1,10 +1,14 @@
 'use client';
 import StatusBadge from '@/components/common/status-badge';
 import { Button } from '@/components/ui/button';
-import { DriverListItemDto } from '@cms/types';
+import { container } from '@/config/ioc';
+import { TYPES } from '@/config/types';
+import IUnitOfService from '@/services/interfaces/IUnitOfService';
+import { DriverListItemDto, VerificationStatusEnum } from '@cms/types';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { ColumnDef } from '@tanstack/react-table';
-import { Pencil, Star, Trash2, UserRound } from 'lucide-react';
-import { useMemo } from 'react';
+import { BadgeCheck, BadgeX, Loader2, Pencil, Star, Trash2, UserRound } from 'lucide-react';
+import { useMemo, useState } from 'react';
 
 const HEADER = 'text-[11px] font-semibold uppercase tracking-wider text-muted-foreground';
 
@@ -19,6 +23,85 @@ const licenceState = (expiry: Date | string | null) => {
   if (days <= EXPIRY_WARNING_DAYS) return { label: `Expires in ${days}d`, tone: 'text-amber-600 dark:text-amber-400 font-semibold' };
   return { label: date.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: '2-digit' }), tone: 'text-muted-foreground' };
 };
+
+const unitOfService = container.get<IUnitOfService>(TYPES.IUnitOfService);
+
+/**
+ * Approve or reject a driver's licence, from the row.
+ *
+ * It is a two-button cell rather than a dropdown because there are exactly two answers and
+ * both are one click from the queue an admin is working through. The API refuses an admin
+ * verifying their own driver record, so the failure is shown rather than hidden.
+ */
+function VerificationCell({ driver }: { driver: DriverListItemDto }) {
+  const queryClient = useQueryClient();
+  const [error, setError] = useState<string | null>(null);
+
+  const decide = useMutation({
+    mutationFn: async (verificationStatus: VerificationStatusEnum) => unitOfService.DriverService.setVerification(driver.id, { verificationStatus }),
+    onSuccess: () => {
+      setError(null);
+      void queryClient.invalidateQueries({ queryKey: ['DriverService.getAll'] });
+    },
+    onError: (err: unknown) => {
+      const message = (err as { response?: { data?: { message?: string } } })?.response?.data?.message;
+      setError(message ?? 'Could not change that.');
+    },
+  });
+
+  const approved = driver.verificationStatus === VerificationStatusEnum.Approved;
+  const rejected = driver.verificationStatus === VerificationStatusEnum.Rejected;
+
+  return (
+    <div className="min-w-0">
+      <div className="flex items-center gap-1.5">
+        <span
+          className={
+            approved
+              ? 'text-[11px] font-semibold text-emerald-600 dark:text-emerald-400'
+              : rejected
+                ? 'text-[11px] font-semibold text-rose-600 dark:text-rose-400'
+                : 'text-[11px] font-semibold text-amber-600 dark:text-amber-400'
+          }
+        >
+          {approved ? 'Verified' : rejected ? 'Rejected' : 'Pending'}
+        </span>
+        {decide.isPending ? <Loader2 className="h-3 w-3 animate-spin text-muted-foreground" /> : null}
+      </div>
+      <div className="mt-1 flex items-center gap-0.5">
+        {!approved ? (
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon"
+            className="h-7 w-7 text-muted-foreground hover:text-emerald-600"
+            disabled={decide.isPending}
+            onClick={() => decide.mutate(VerificationStatusEnum.Approved)}
+            aria-label={`Approve ${driver.name}`}
+            title="Approve"
+          >
+            <BadgeCheck className="h-4 w-4" />
+          </Button>
+        ) : null}
+        {!rejected ? (
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon"
+            className="h-7 w-7 text-muted-foreground hover:text-rose-600"
+            disabled={decide.isPending}
+            onClick={() => decide.mutate(VerificationStatusEnum.Rejected)}
+            aria-label={`Reject ${driver.name}`}
+            title="Reject"
+          >
+            <BadgeX className="h-4 w-4" />
+          </Button>
+        ) : null}
+      </div>
+      {error ? <p className="mt-0.5 text-[10px] text-amber-600">{error}</p> : null}
+    </div>
+  );
+}
 
 export const useDriverColumns = (editRecord: (id: number) => void, deleteRecord: (id: number) => void) =>
   useMemo<ColumnDef<DriverListItemDto>[]>(
@@ -91,6 +174,13 @@ export const useDriverColumns = (editRecord: (id: number) => void, deleteRecord:
           </div>
         ),
         meta: { sortingKey: 'totalTrips', thClassName: 'hidden md:table-cell', tdClassName: 'hidden md:table-cell' },
+      },
+      {
+        id: 'verification',
+        enableSorting: false,
+        header: () => <span className={HEADER}>Verification</span>,
+        cell: ({ row }) => <VerificationCell driver={row.original} />,
+        meta: { thClassName: 'hidden md:table-cell', tdClassName: 'hidden md:table-cell' },
       },
       {
         id: 'status',

@@ -4,7 +4,8 @@ import { TYPES } from '@/config/types';
 
 
 
-import { CustomResponse as Response, UpdateProfileModel, LoginDto, refreshTokenResponseDto, PlainDto, LoginModel, CreateUserModel, UserDto, VerifyTokenModel, ForgotPasswordModel, ResetPasswordTokenModel } from '@cms/types';
+import {
+  RegisterCustomerModel, RegisterDriverModel, UpdatePasswordModel, CustomResponse as Response, UpdateProfileModel, LoginDto, refreshTokenResponseDto, PlainDto, LoginModel, CreateUserModel, UserDto, VerifyTokenModel, ForgotPasswordModel, ResetPasswordTokenModel } from '@cms/types';
 import { AxiosResponse } from 'axios';
 import { injectable } from 'inversify';
 import IAccountService from './interfaces/IAccountService';
@@ -69,5 +70,27 @@ export default class AccountService implements IAccountService {
 
   resetPassword(model: ResetPasswordTokenModel): Promise<AxiosResponse<Response<UserDto>>> {
     return this.httpService.call().post<UserDto, AxiosResponse<Response<UserDto>>>('/auth/reset-password', model);
+  }
+
+  registerCustomer(model: RegisterCustomerModel): Promise<AxiosResponse<Response<UserDto>>> {
+    return this.httpService.call().post<UserDto, AxiosResponse<Response<UserDto>>>('/auth/register/customer', model);
+  }
+
+  /**
+   * Driver sign-up.
+   *
+   * Nothing in the body says DRIVER: the endpoint is what decides the role. A `role` field
+   * on a public form is a field an attacker fills in with ADMIN.
+   */
+  registerDriver(model: RegisterDriverModel): Promise<AxiosResponse<Response<UserDto>>> {
+    return this.httpService.call().post<UserDto, AxiosResponse<Response<UserDto>>>('/auth/register/driver', model);
+  }
+
+  /**
+   * The caller is taken from the bearer token, so there is no user id to send - which is
+   * also why the current password has to be: a token alone is not proof of ownership.
+   */
+  changePassword(model: UpdatePasswordModel): Promise<AxiosResponse<Response<PlainDto>>> {
+    return this.httpService.call().post<PlainDto, AxiosResponse<Response<PlainDto>>>('/auth/change-password', model);
   }
 }

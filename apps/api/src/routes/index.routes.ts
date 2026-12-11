@@ -15,6 +15,7 @@ import vehicleRouter from "./vehicleRoutes";
 import bookingRouter from "./bookingRoutes";
 import rideRouter from "./rideRoutes";
 import driverPortalRouter from "./driverPortalRoutes";
+import fleetRouter, { tripLinkRouter } from "./ownFleetRoutes";
 import fareRuleRouter from "./fareRuleRoutes";
 import paymentRouter from "./paymentRoutes";
 import reviewRouter from "./reviewRoutes";
@@ -47,5 +48,8 @@ routes.use("/reports", reportRouter);
 // no path or query names whose rides, profile or money is being read.
 routes.use("/rides", rideRouter);
 routes.use("/driver", driverPortalRouter);
+routes.use("/fleet", fleetRouter);
+// The fleet driver's page: no bearer token, no role - the URL token is the credential.
+routes.use("/trip", tripLinkRouter);
 
 export default routes;

@@ -10,7 +10,6 @@ import {
   type BookingDto,
   type FareEstimateDto,
   type FareEstimateOptionDto,
-  type PlacePointLike,
 } from '@cms/types';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ArrowDownUp, CarTaxiFront, Clock3, Info, Phone, Users } from 'lucide-react';
@@ -345,16 +344,16 @@ function DriverCard({ booking }: { booking: BookingDto }) {
         <CarTaxiFront className="h-6 w-6" />
       </span>
       <div className="min-w-0 flex-1">
-        <p className="truncate font-semibold text-ink-900">{driver.fullName}</p>
+        <p className="truncate font-semibold text-ink-900">{driver.name}</p>
         <p className="truncate text-sm text-ink-500">
           {booking.vehicle ? `${booking.vehicle.registrationNumber}${booking.vehicle.make ? ` - ${booking.vehicle.make}` : ''}` : 'Cab details to follow'}
         </p>
       </div>
-      {driver.phoneNumber ? (
+      {driver.phone ? (
         <a
-          href={`tel:${driver.phoneNumber}`}
+          href={`tel:${driver.phone}`}
           className="flex h-10 w-10 items-center justify-center rounded-xl bg-ink-900 text-white hover:bg-ink-800"
-          aria-label={`Call ${driver.fullName}`}
+          aria-label={`Call ${driver.name}`}
         >
           <Phone className="h-4 w-4" />
         </a>

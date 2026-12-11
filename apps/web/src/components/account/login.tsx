@@ -2,7 +2,17 @@
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
-import { AUTH_CONTROL, AUTH_FIELD, AUTH_FIELD_INVALID, AUTH_LABEL, AuthAltAction, AuthCard, AuthCardHeader, AuthDivider, AuthFootnote } from './auth-ui';
+import {
+  AUTH_CONTROL,
+  AUTH_FIELD,
+  AUTH_FIELD_INVALID,
+  AUTH_LABEL,
+  AuthAltAction,
+  AuthCard,
+  AuthCardHeader,
+  AuthDivider,
+  AuthFootnote,
+} from './auth-ui';
 import { toast } from '@/components/ui/use-toast';
 import { useRoleRedirect } from '@/hooks/use-role-base-redirection';
 import { cn } from '@/lib/utils';
@@ -107,8 +117,6 @@ export default function LoginModule() {
     }
     setShowLoader(false);
 
-    // `authorize()` throws the API's own message and NextAuth hands it back here, so this
-    // shows what the backend actually said rather than a fixed string.
     toast({
       variant: 'destructive',
       title: 'Error',
@@ -118,7 +126,12 @@ export default function LoginModule() {
 
   return (
     <AuthCard>
-      <AuthCardHeader eyebrow="Welcome back" title="Sign in to your store" description="Use the work email your store admin invited you with." icon={ShieldCheck} />
+      <AuthCardHeader
+        eyebrow="Welcome back"
+        title="Sign in to your store"
+        description="Use the work email your store admin invited you with."
+        icon={ShieldCheck}
+      />
 
       <Form {...form}>
         <form autoComplete="off" onSubmit={handleSubmit(submitData)} className="mt-6 space-y-4">
@@ -153,7 +166,13 @@ export default function LoginModule() {
                 <FormControl>
                   <div className={cn(AUTH_FIELD, 'pr-1.5', fieldState.invalid && AUTH_FIELD_INVALID)}>
                     <Lock className="h-4 w-4 shrink-0 text-muted-foreground" />
-                    <input type={showPassword ? 'text' : 'password'} placeholder="Enter your password" autoComplete="current-password" className={AUTH_CONTROL} {...field} />
+                    <input
+                      type={showPassword ? 'text' : 'password'}
+                      placeholder="Enter your password"
+                      autoComplete="current-password"
+                      className={AUTH_CONTROL}
+                      {...field}
+                    />
                     <button
                       type="button"
                       onClick={() => setShowPassword((v) => !v)}
@@ -175,7 +194,13 @@ export default function LoginModule() {
             Keep me signed in
           </label>
 
-          <Button type="submit" size="lg" className="h-11 w-full gap-2 rounded-xl text-base shadow-lg shadow-primary/25" loading={showLoader} disabled={showLoader}>
+          <Button
+            type="submit"
+            size="lg"
+            className="h-11 w-full gap-2 rounded-xl text-base shadow-lg shadow-primary/25"
+            loading={showLoader}
+            disabled={showLoader}
+          >
             {showLoader ? 'Signing in…' : 'Sign in'}
             {!showLoader && <ArrowRight className="h-4 w-4" />}
           </Button>

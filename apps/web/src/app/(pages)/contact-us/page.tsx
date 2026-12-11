@@ -1,5 +1,5 @@
-import ContactForm from '@/components/storefront/contact-form';
-import PageBanner from '@/components/storefront/page-banner';
+import ContactForm from '@/components/site/contact-form';
+import PageBanner from '@/components/site/page-banner';
 import config from '@/config';
 import { ABOUT, BRAND, CONTACT } from '@/data/theme.config';
 import { Metadata } from 'next';

@@ -83,7 +83,9 @@ export default function Landing() {
   return (
     <main className="bg-white">
       {/* ---------------------------------------------------------------- Hero */}
-      <section className="relative overflow-hidden">
+      {/* `book` is the header's "Book a cab" target for anyone not signed in: the ride form
+          lives in this section, and it collects the trip before asking for an account. */}
+      <section id="book" className="relative overflow-hidden scroll-mt-24">
         <div className="mx-auto grid max-w-7xl items-center gap-12 px-4 py-16 sm:px-6 lg:grid-cols-2 lg:py-24">
           <div>
             <span className="inline-flex items-center gap-2 rounded-full bg-brand-100 px-3 py-1 text-xs font-semibold text-brand-800">

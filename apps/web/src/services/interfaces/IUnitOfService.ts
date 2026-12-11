@@ -17,6 +17,7 @@ import IVehicleTypeService from './IVehicleTypeService';
 import IRideService from './IRideService';
 import IDriverPortalService from './IDriverPortalService';
 import ITaxiAdminService from './ITaxiAdminService';
+import IFleetService from './IFleetService';
 import IDriverService from './IDriverService';
 import IVehicleService from './IVehicleService';
 import IBookingService from './IBookingService';
@@ -44,6 +45,8 @@ export default interface IUnitOfService {
   DriverPortalService: IDriverPortalService;
   /** Back-office pricing, takings and feedback. */
   TaxiAdminService: ITaxiAdminService;
+  /** Company-owned cars and counter rentals. */
+  FleetService: IFleetService;
   DriverService: IDriverService;
   VehicleService: IVehicleService;
   BookingService: IBookingService;

@@ -9,7 +9,7 @@ export interface StatusOption<T extends string | null = string | null> {
   dot?: string;
 }
 
-/** All / Published / Draft / Trash, the set every catalog list filters by. `null` = everything except Trash. */
+/** All / Published / Draft / Trash, the set every content list filters by. `null` = everything except Trash. */
 export const STATUS_FILTER_OPTIONS: StatusOption<'Published' | 'Draft' | 'Trash' | null>[] = [
   { label: 'All', value: null },
   { label: 'Published', value: 'Published', dot: 'bg-emerald-500' },

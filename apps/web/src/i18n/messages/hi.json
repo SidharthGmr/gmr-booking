@@ -55,88 +55,46 @@
       "deleted": "सूचना हटाई गई"
     }
   },
-  "cart": {
-    "title": "कार्ट",
-    "countLine": "({count} आइटम)",
-    "countLineOne": "(1 आइटम)",
-    "badgeTitle": "कार्ट में {count} आइटम",
-    "badgeTitleOne": "कार्ट में 1 आइटम",
-    "badgeTitleNone": "कार्ट खाली है",
-    "empty": "आपका कार्ट खाली है",
-    "emptyHint": "जोड़ी गई वस्तुएँ यहाँ दिखेंगी।",
-    "subtotal": "उप-योग",
-    "viewCart": "कार्ट देखें",
-    "checkout": "चेकआउट",
-    "remove": "हटाएँ",
-    "decrease": "मात्रा घटाएँ",
-    "increase": "मात्रा बढ़ाएँ"
-  },
   "time": {
     "justNow": "अभी",
     "minutes": "{count} मिनट पहले",
     "hours": "{count} घंटे पहले",
     "days": "{count} दिन पहले"
   },
-  "stock": {
-    "lowOnStock": "कम स्टॉक",
-    "receiveStock": "स्टॉक प्राप्त करें",
-    "alertsBelow": "{count} से कम पर अलर्ट",
-    "out": "खत्म",
-    "left": "{count} शेष",
-    "allAbove": "सभी वस्तुएँ अपनी न्यूनतम सीमा से ऊपर हैं।"
-  },
   "nav": {
     "groups": {
       "Overview": "अवलोकन",
-      "Catalog": "कैटलॉग",
-      "Sales": "बिक्री",
-      "Inventory": "इन्वेंटरी",
+      "Operations": "संचालन",
       "Content": "सामग्री",
-      "Customers": "ग्राहक",
-      "Shop": "दुकान",
-      "My Account": "मेरा खाता",
-      "Administration": "प्रशासन"
+      "Audience": "दर्शक",
+      "Administration": "प्रशासन",
+      "My Account": "मेरा खाता"
     },
     "items": {
       "Dashboard": "डैशबोर्ड",
-      "Notifications": "सूचनाएँ",
-      "Products": "उत्पाद",
+      "Bookings": "बुकिंग",
+      "Drivers": "ड्राइवर",
+      "Cabs": "कैब",
+      "Cab Classes": "कैब श्रेणियाँ",
+      "Fare Rules": "किराया नियम",
+      "Payments": "भुगतान",
+      "Ratings": "रेटिंग",
+      "Fleet Cars": "फ्लीट कारें",
+      "Fleet Drivers": "फ्लीट ड्राइवर",
+      "Fleet Bookings": "फ्लीट बुकिंग",
+      "Pages": "पृष्ठ",
+      "Posts": "पोस्ट",
       "Categories": "श्रेणियाँ",
-      "Brand Names": "ब्रांड नाम",
-      "Attributes": "विशेषताएँ",
-      "Master Attributes": "मास्टर विशेषताएँ",
-      "Master Entries": "मास्टर प्रविष्टियाँ",
-      "Orders": "ऑर्डर",
-      "Purchases": "खरीद",
-      "Purchase History": "खरीद इतिहास",
-      "Receive Stock": "स्टॉक प्राप्त करें",
-      "Price Histories": "मूल्य इतिहास",
-      "Pages": "पेज",
+      "Menus": "मेन्यू",
       "Media": "मीडिया",
-      "Reviews": "समीक्षाएँ",
       "Contact Messages": "संपर्क संदेश",
       "Subscribers": "सब्सक्राइबर",
+      "Notifications": "सूचनाएँ",
       "Users": "उपयोगकर्ता",
-      "Staff": "स्टाफ",
-      "Staff Salaries": "स्टाफ वेतन",
-      "Suppliers": "आपूर्तिकर्ता",
-      "Stores": "स्टोर",
+      "All Users": "सभी उपयोगकर्ता",
+      "My Profile": "मेरी प्रोफ़ाइल",
       "Settings": "सेटिंग्स",
-      "Profile": "प्रोफ़ाइल",
-      "Cart": "कार्ट",
-      "Checkout": "चेकआउट",
-      "Wishlist": "विशलिस्ट",
-      "POS": "पीओएस"
-    }
-  },
-  "order": {
-    "status": {
-      "PENDING": "लंबित",
-      "CONFIRMED": "पुष्ट",
-      "SHIPPED": "भेजा गया",
-      "DELIVERED": "वितरित",
-      "CANCELLED": "रद्द",
-      "RETURNED": "वापस"
+      "Profile": "प्रोफ़ाइल"
     }
   }
 }

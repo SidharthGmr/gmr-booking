@@ -20,6 +20,17 @@ export default withAuth(function middleware(req) {
   // future role that contains another one (SUPER_ADMIN contains ADMIN) inherit its pages.
   const accessControlMap: Record<string, Roles[]> = {
     '/admin/': [Roles.ADMIN, Roles.SUPER_ADMIN, Roles.EDITOR],
+    // Narrower than /admin/ above, and checked as well as it because the loop below tests
+    // every matching prefix. The company's own cars and its money are not an editor's
+    // business, which is what the API already answers - this just stops an editor landing
+    // on a page that would 403 on every call.
+    '/admin/fleet': [Roles.ADMIN, Roles.SUPER_ADMIN],
+    // The rider and driver portals. A driver who opens /customer is sent to
+    // /access-denied, the same as anyone else without the role - these are different jobs,
+    // not ranks, so holding one does not include the other. The API checks again on every
+    // call; this only decides which pages render.
+    '/customer': [Roles.CUSTOMER, Roles.USER],
+    '/driver': [Roles.DRIVER],
   };
 
   for (const [prefix, requiredRoles] of Object.entries(accessControlMap)) {
@@ -42,6 +53,10 @@ export default withAuth(function middleware(req) {
 export const config = {
   matcher: [
     '/admin/:path*',
+    '/customer',
+    '/customer/:path*',
+    '/driver',
+    '/driver/:path*',
     '/account/myprofile',
     '/access-denied',
     '/access-denied/',

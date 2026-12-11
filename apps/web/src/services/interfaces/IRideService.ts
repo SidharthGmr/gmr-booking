@@ -1,6 +1,7 @@
 import { AxiosResponse } from 'axios';
 import {
   BookingDto,
+  BookingFilterParams,
   BookingListItemDto,
   CustomerDashboardDto,
   CancelBookingModel,
@@ -10,6 +11,7 @@ import {
   FareEstimateDto,
   FareEstimateModel,
   ListResponseDto,
+  PaymentFilterParams,
   PaymentListItemDto,
   ReviewDto,
 } from '@cms/types';
@@ -20,10 +22,10 @@ export default interface IRideService {
   book(model: CreateRideBookingModel): Promise<AxiosResponse<Response<BookingDto>>>;
   /** The ride the rider is on or waiting for; `data` is null when there is none. */
   getActive(): Promise<AxiosResponse<Response<BookingDto | null>>>;
-  getMine(params?: { pageIndex?: number; pageSize?: number }): Promise<AxiosResponse<Response<ListResponseDto<BookingListItemDto>>>>;
+  getMine(params?: BookingFilterParams): Promise<AxiosResponse<Response<ListResponseDto<BookingListItemDto>>>>;
   getById(id: number | string): Promise<AxiosResponse<Response<BookingDto>>>;
   cancel(id: number | string, model: CancelBookingModel): Promise<AxiosResponse<Response<BookingDto>>>;
   review(model: CreateReviewModel): Promise<AxiosResponse<Response<ReviewDto>>>;
-  getMyPayments(params?: { pageIndex?: number; pageSize?: number }): Promise<AxiosResponse<Response<ListResponseDto<PaymentListItemDto>>>>;
+  getMyPayments(params?: PaymentFilterParams): Promise<AxiosResponse<Response<ListResponseDto<PaymentListItemDto>>>>;
   getDashboard(): Promise<AxiosResponse<Response<CustomerDashboardDto>>>;
 }

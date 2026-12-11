@@ -1,4 +1,4 @@
-import PageBanner from '@/components/storefront/page-banner';
+import PageBanner from '@/components/site/page-banner';
 import config from '@/config';
 import { PublicPostDto } from '@cms/types';
 import { Metadata } from 'next';

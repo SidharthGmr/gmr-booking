@@ -14,6 +14,7 @@ import { IVehicleService } from "./Ivehicle.service";
 import { IBookingService } from "./Ibooking.service";
 import { IFareService } from "./Ifare.service";
 import { IFareRuleService } from "./Ifare-rule.service";
+import { IOwnFleetService } from "./Iown-fleet.service";
 import { IPaymentService } from "./Ipayment.service";
 import { IReviewService } from "./Ireview.service";
 import { IReportService } from "./Ireport.service";
@@ -35,6 +36,8 @@ export default interface IUnitOfService {
   Booking: IBookingService;
   Fare: IFareService;
   FareRule: IFareRuleService;
+  /** Company-owned cars, employed drivers and counter rentals. */
+  OwnFleet: IOwnFleetService;
   Payment: IPaymentService;
   Review: IReviewService;
   Report: IReportService;

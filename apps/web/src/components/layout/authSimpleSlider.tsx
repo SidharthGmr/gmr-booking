@@ -2,7 +2,7 @@
 
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { cn } from '@/lib/utils';
-import { PackageSearch, ShieldCheck, Store } from 'lucide-react';
+import { CarTaxiFront, MapPinned, ShieldCheck } from 'lucide-react';
 import React from 'react';
 import Logo from '../common/Logo';
 
@@ -17,15 +17,15 @@ export interface AuthFullPageLayoutProps {
 }
 
 const FEATURES = [
-  { icon: Store, text: 'Run every store from a single dashboard' },
-  { icon: PackageSearch, text: 'Track stock and orders in real time' },
+  { icon: CarTaxiFront, text: 'Run the whole fleet from a single dashboard' },
+  { icon: MapPinned, text: 'Follow every trip from booking to drop-off' },
   { icon: ShieldCheck, text: 'Keep access safe with role-based permissions' },
 ];
 
 export default function AuthFullPageLayout({
   formComponent,
   title = 'Welcome back',
-  description = 'Login to continue your transcription certification journey.',
+  description = 'Log in to continue.',
   className,
 }: AuthFullPageLayoutProps) {
   return (
@@ -50,9 +50,9 @@ export default function AuthFullPageLayout({
           </div>
 
           <div className="max-w-md">
-            <h1 className="text-3xl font-semibold leading-tight tracking-tight text-white xl:text-4xl">Everything your stores need, in one place.</h1>
+            <h1 className="text-3xl font-semibold leading-tight tracking-tight text-white xl:text-4xl">Everything your fleet needs, in one place.</h1>
             <p className="mt-4 text-[15px] leading-relaxed text-white/80">
-              Products, inventory, orders and staff — managed from a single, unified system.
+              Cabs, drivers, bookings and fares — managed from a single, unified system.
             </p>
 
             <ul className="mt-8 space-y-4">

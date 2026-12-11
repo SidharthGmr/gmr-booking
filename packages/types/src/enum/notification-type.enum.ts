@@ -13,7 +13,9 @@ export type NotificationType =
   | 'BOOKING_STARTED'
   | 'PAYMENT_COLLECTED'
   | 'REVIEW_SUBMITTED'
-  | 'DRIVER_VERIFIED';
+  | 'DRIVER_VERIFIED'
+  | 'FLEET_RETURNING_EMPTY'
+  | 'FLEET_BACK_AT_BASE';
 
 export enum NotificationTypeEnum {
   UserRegistered = 'USER_REGISTERED',
@@ -31,4 +33,7 @@ export enum NotificationTypeEnum {
   PaymentCollected = 'PAYMENT_COLLECTED',
   ReviewSubmitted = 'REVIEW_SUBMITTED',
   DriverVerified = 'DRIVER_VERIFIED',
+  /** A one-way fleet car has dropped its customer and is driving back empty. */
+  FleetReturningEmpty = 'FLEET_RETURNING_EMPTY',
+  FleetBackAtBase = 'FLEET_BACK_AT_BASE',
 }

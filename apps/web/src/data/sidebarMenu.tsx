@@ -1,7 +1,9 @@
 import {
+  Banknote,
   Bell,
   CalendarCheck,
   Car,
+  CarTaxiFront,
   FileText,
   FolderTree,
   ContactRound,
@@ -11,7 +13,10 @@ import {
   ListTree,
   MailPlus,
   Newspaper,
+  SquareUser,
+  Star,
   Tags,
+  TicketPercent,
   UserCircle,
   UserCog,
   Users,
@@ -96,6 +101,57 @@ export const SideBarMenu: SideBarMenuDto[] = [
     icon: Tags,
     url: '/admin/vehicle-types/',
     group: 'Operations',
+    isActive: false,
+    role: [Roles.SUPER_ADMIN, Roles.ADMIN],
+  },
+  {
+    id: 'fare-rules',
+    title: 'Fare Rules',
+    icon: TicketPercent,
+    url: '/admin/fare-rules/',
+    group: 'Operations',
+    isActive: false,
+    role: [Roles.SUPER_ADMIN, Roles.ADMIN],
+  },
+  {
+    id: 'payments',
+    title: 'Payments',
+    icon: Banknote,
+    url: '/admin/payments/',
+    group: 'Operations',
+    isActive: false,
+    role: [Roles.SUPER_ADMIN, Roles.ADMIN],
+  },
+  {
+    id: 'reviews',
+    title: 'Ratings',
+    icon: Star,
+    url: '/admin/reviews/',
+    group: 'Operations',
+    isActive: false,
+    role: [Roles.SUPER_ADMIN, Roles.ADMIN],
+  },
+  /*
+   * The company's own cars, kept in their own group rather than under Operations.
+   * These are rented over the counter and never quoted to the public, so mixing them in
+   * with Bookings and Cabs - which are the marketplace's partner vehicles - invites the
+   * office to edit the wrong thing.
+   */
+  {
+    id: 'fleet-cars',
+    title: 'Fleet Cars',
+    icon: CarTaxiFront,
+    url: '/admin/fleet/cars/',
+    group: 'Own Fleet',
+    isActive: false,
+    role: [Roles.SUPER_ADMIN, Roles.ADMIN],
+  },
+  {
+    id: 'fleet-drivers',
+    title: 'Fleet Drivers',
+    icon: SquareUser,
+    url: '/admin/fleet/drivers/',
+    group: 'Own Fleet',
     isActive: false,
     role: [Roles.SUPER_ADMIN, Roles.ADMIN],
   },

@@ -2,6 +2,7 @@ import { container } from '@/config/ioc';
 import { TYPES } from '@/config/types';
 import {
   BookingDto,
+  BookingFilterParams,
   BookingListItemDto,
   CustomerDashboardDto,
   CancelBookingModel,
@@ -11,6 +12,7 @@ import {
   FareEstimateDto,
   FareEstimateModel,
   ListResponseDto,
+  PaymentFilterParams,
   PaymentListItemDto,
   ReviewDto,
 } from '@cms/types';
@@ -44,7 +46,7 @@ export default class RideService implements IRideService {
     return this.httpService.call().get<BookingDto | null, AxiosResponse<Response<BookingDto | null>>>('/rides/active');
   }
 
-  getMine(params?: { pageIndex?: number; pageSize?: number }): Promise<AxiosResponse<Response<ListResponseDto<BookingListItemDto>>>> {
+  getMine(params?: BookingFilterParams): Promise<AxiosResponse<Response<ListResponseDto<BookingListItemDto>>>> {
     return this.httpService
       .call()
       .get<ListResponseDto<BookingListItemDto>, AxiosResponse<Response<ListResponseDto<BookingListItemDto>>>>('/rides', { params });
@@ -63,7 +65,7 @@ export default class RideService implements IRideService {
   }
 
   /** The rider's own receipts. The API scopes the list to the caller; there is no id to pass. */
-  getMyPayments(params?: { pageIndex?: number; pageSize?: number }): Promise<AxiosResponse<Response<ListResponseDto<PaymentListItemDto>>>> {
+  getMyPayments(params?: PaymentFilterParams): Promise<AxiosResponse<Response<ListResponseDto<PaymentListItemDto>>>> {
     return this.httpService
       .call()
       .get<ListResponseDto<PaymentListItemDto>, AxiosResponse<Response<ListResponseDto<PaymentListItemDto>>>>('/payments', { params });

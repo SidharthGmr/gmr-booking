@@ -1,6 +1,7 @@
 import { AxiosResponse } from 'axios';
 import {
   BookingDto,
+  BookingFilterParams,
   BookingListItemDto,
   CustomResponse as Response,
   DriverAvailabilityDto,
@@ -33,7 +34,7 @@ export default interface IDriverPortalService {
   rejectRequest(bookingId: number | string): Promise<AxiosResponse<Response<null>>>;
 
   getActiveRide(): Promise<AxiosResponse<Response<BookingDto | null>>>;
-  getRides(params?: { pageIndex?: number; pageSize?: number }): Promise<AxiosResponse<Response<ListResponseDto<BookingListItemDto>>>>;
+  getRides(params?: BookingFilterParams): Promise<AxiosResponse<Response<ListResponseDto<BookingListItemDto>>>>;
   updateRideStatus(bookingId: number | string, model: UpdateRideStatusModel): Promise<AxiosResponse<Response<BookingDto>>>;
   collectCash(bookingId: number | string): Promise<AxiosResponse<Response<BookingDto>>>;
 

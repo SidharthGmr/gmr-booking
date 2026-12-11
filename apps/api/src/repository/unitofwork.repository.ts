@@ -18,6 +18,7 @@ import { IDriverRepository } from "./interfaces/idriver.repository";
 import { IVehicleRepository } from "./interfaces/ivehicle.repository";
 import { IBookingRepository } from "./interfaces/ibooking.repository";
 import { IFareRuleRepository } from "./interfaces/ifare-rule.repository";
+import { IFleetBookingRepository, IFleetCarRepository, IFleetDriverRepository } from "./interfaces/iown-fleet.repository";
 import { IPaymentRepository } from "./interfaces/ipayment.repository";
 import { IReviewRepository } from "./interfaces/ireview.repository";
 import { IReportRepository } from "./interfaces/ireport.repository";
@@ -38,6 +39,9 @@ export default class UnitOfWork implements IUnitOfWork {
   public Vehicle: IVehicleRepository;
   public Booking: IBookingRepository;
   public FareRule: IFareRuleRepository;
+  public FleetCar: IFleetCarRepository;
+  public FleetDriver: IFleetDriverRepository;
+  public FleetBooking: IFleetBookingRepository;
   public Payment: IPaymentRepository;
   public Review: IReviewRepository;
   public Report: IReportRepository;
@@ -58,6 +62,9 @@ export default class UnitOfWork implements IUnitOfWork {
     vehicle = container.get<IVehicleRepository>(TYPES.IVehicleRepository),
     booking = container.get<IBookingRepository>(TYPES.IBookingRepository),
     fareRule = container.get<IFareRuleRepository>(TYPES.IFareRuleRepository),
+    fleetCar = container.get<IFleetCarRepository>(TYPES.IFleetCarRepository),
+    fleetDriver = container.get<IFleetDriverRepository>(TYPES.IFleetDriverRepository),
+    fleetBooking = container.get<IFleetBookingRepository>(TYPES.IFleetBookingRepository),
     payment = container.get<IPaymentRepository>(TYPES.IPaymentRepository),
     review = container.get<IReviewRepository>(TYPES.IReviewRepository),
     report = container.get<IReportRepository>(TYPES.IReportRepository),
@@ -77,6 +84,9 @@ export default class UnitOfWork implements IUnitOfWork {
     this.Vehicle = vehicle;
     this.Booking = booking;
     this.FareRule = fareRule;
+    this.FleetCar = fleetCar;
+    this.FleetDriver = fleetDriver;
+    this.FleetBooking = fleetBooking;
     this.Payment = payment;
     this.Review = review;
     this.Report = report;

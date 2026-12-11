@@ -39,6 +39,24 @@ export const refreshLimiter = rateLimit({
  * `authLimiter` on top of this; this one only exists so a single client cannot
  * saturate the database with an unbounded read loop.
  */
+/**
+ * The fleet driver's trip link.
+ *
+ * Thirty a minute is generous for one driver tapping one button and mean for anyone
+ * walking the token space - which matters here more than anywhere else in the API,
+ * because this is the one route a bearer token does not guard.
+ */
+export const tripLinkLimiter = rateLimit({
+    windowMs: 60 * 1000,
+    max: 30,
+    standardHeaders: true,
+    legacyHeaders: false,
+    message: {
+        success: false,
+        message: "Too many requests. Please wait a moment and try again.",
+    },
+});
+
 export const apiLimiter = rateLimit({
     windowMs: 60 * 1000,
     max: 300,

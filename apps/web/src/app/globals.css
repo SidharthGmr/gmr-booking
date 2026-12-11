@@ -37,27 +37,27 @@
 
 
   
-    /* Storefront skin. Kept separate from the shadcn tokens above so the public shop can be
+    /* Public-site skin. Kept separate from the shadcn tokens above so the public pages can be
        rebranded per store without shifting the admin UI, and so every palette below keeps a
        matching set - a hard-coded orange hero would ignore .dark/.red/.green entirely. */
-    --storefront-hero-from: var(--primary);
-    --storefront-hero-to: var(--primary);
-    --storefront-hero-foreground: 0 0% 100%;
-    --storefront-hero-cta: 0 0% 100%;
-    --storefront-hero-cta-foreground: var(--primary);
-    --storefront-accent: var(--secondary);
-    --storefront-accent-foreground: var(--secondary-foreground);
-    --storefront-surface: 222.2 47.4% 11.2%;
-    --storefront-surface-heading: 0 0% 100%;
-    --storefront-surface-foreground: 212.7 26.8% 83.9%;
-    --storefront-surface-muted: 215 20.2% 65.1%;
-    --storefront-surface-border: 217.2 32.6% 17.5%;
-    --storefront-promo-1: var(--primary);
-    --storefront-promo-1-foreground: var(--primary-foreground);
-    --storefront-promo-2: 170.4 91.2% 35.7%;
-    --storefront-promo-2-foreground: 0 0% 100%;
-    --storefront-promo-3: 346.8 77.2% 49.8%;
-    --storefront-promo-3-foreground: 0 0% 100%;
+    --site-hero-from: var(--primary);
+    --site-hero-to: var(--primary);
+    --site-hero-foreground: 0 0% 100%;
+    --site-hero-cta: 0 0% 100%;
+    --site-hero-cta-foreground: var(--primary);
+    --site-accent: var(--secondary);
+    --site-accent-foreground: var(--secondary-foreground);
+    --site-surface: 222.2 47.4% 11.2%;
+    --site-surface-heading: 0 0% 100%;
+    --site-surface-foreground: 212.7 26.8% 83.9%;
+    --site-surface-muted: 215 20.2% 65.1%;
+    --site-surface-border: 217.2 32.6% 17.5%;
+    --site-promo-1: var(--primary);
+    --site-promo-1-foreground: var(--primary-foreground);
+    --site-promo-2: 170.4 91.2% 35.7%;
+    --site-promo-2-foreground: 0 0% 100%;
+    --site-promo-3: 346.8 77.2% 49.8%;
+    --site-promo-3-foreground: 0 0% 100%;
   }
 
   .dark {
@@ -94,27 +94,27 @@
 
 
   
-    /* Storefront skin. Kept separate from the shadcn tokens above so the public shop can be
+    /* Public-site skin. Kept separate from the shadcn tokens above so the public pages can be
        rebranded per store without shifting the admin UI, and so every palette below keeps a
        matching set - a hard-coded orange hero would ignore .dark/.red/.green entirely. */
-    --storefront-hero-from: var(--primary);
-    --storefront-hero-to: var(--primary);
-    --storefront-hero-foreground: 0 0% 100%;
-    --storefront-hero-cta: 0 0% 100%;
-    --storefront-hero-cta-foreground: var(--primary);
-    --storefront-accent: var(--secondary);
-    --storefront-accent-foreground: var(--secondary-foreground);
-    --storefront-surface: 24 9.8% 10%;
-    --storefront-surface-heading: 0 0% 98%;
-    --storefront-surface-foreground: 0 0% 85%;
-    --storefront-surface-muted: 240 5% 64.9%;
-    --storefront-surface-border: 240 3.7% 15.9%;
-    --storefront-promo-1: var(--primary);
-    --storefront-promo-1-foreground: var(--primary-foreground);
-    --storefront-promo-2: 170.4 80% 38%;
-    --storefront-promo-2-foreground: 0 0% 100%;
-    --storefront-promo-3: 345.3 82.7% 40.8%;
-    --storefront-promo-3-foreground: 0 0% 100%;
+    --site-hero-from: var(--primary);
+    --site-hero-to: var(--primary);
+    --site-hero-foreground: 0 0% 100%;
+    --site-hero-cta: 0 0% 100%;
+    --site-hero-cta-foreground: var(--primary);
+    --site-accent: var(--secondary);
+    --site-accent-foreground: var(--secondary-foreground);
+    --site-surface: 24 9.8% 10%;
+    --site-surface-heading: 0 0% 98%;
+    --site-surface-foreground: 0 0% 85%;
+    --site-surface-muted: 240 5% 64.9%;
+    --site-surface-border: 240 3.7% 15.9%;
+    --site-promo-1: var(--primary);
+    --site-promo-1-foreground: var(--primary-foreground);
+    --site-promo-2: 170.4 80% 38%;
+    --site-promo-2-foreground: 0 0% 100%;
+    --site-promo-3: 345.3 82.7% 40.8%;
+    --site-promo-3-foreground: 0 0% 100%;
   }
 
   .red {
@@ -148,27 +148,27 @@
     --sidebar-border: 220 13% 91%;
     --sidebar-ring: 0 72% 51%;
   
-    /* Storefront skin. Kept separate from the shadcn tokens above so the public shop can be
+    /* Public-site skin. Kept separate from the shadcn tokens above so the public pages can be
        rebranded per store without shifting the admin UI, and so every palette below keeps a
        matching set - a hard-coded orange hero would ignore .dark/.red/.green entirely. */
-    --storefront-hero-from: var(--primary);
-    --storefront-hero-to: var(--primary);
-    --storefront-hero-foreground: 0 0% 100%;
-    --storefront-hero-cta: 0 0% 100%;
-    --storefront-hero-cta-foreground: var(--primary);
-    --storefront-accent: var(--secondary);
-    --storefront-accent-foreground: var(--secondary-foreground);
-    --storefront-surface: 222.2 47.4% 11.2%;
-    --storefront-surface-heading: 0 0% 100%;
-    --storefront-surface-foreground: 212.7 26.8% 83.9%;
-    --storefront-surface-muted: 215 20.2% 65.1%;
-    --storefront-surface-border: 217.2 32.6% 17.5%;
-    --storefront-promo-1: var(--primary);
-    --storefront-promo-1-foreground: var(--primary-foreground);
-    --storefront-promo-2: 0 72% 51%;
-    --storefront-promo-2-foreground: 0 0% 100%;
-    --storefront-promo-3: 24.6 95% 53.1%;
-    --storefront-promo-3-foreground: 0 0% 100%;
+    --site-hero-from: var(--primary);
+    --site-hero-to: var(--primary);
+    --site-hero-foreground: 0 0% 100%;
+    --site-hero-cta: 0 0% 100%;
+    --site-hero-cta-foreground: var(--primary);
+    --site-accent: var(--secondary);
+    --site-accent-foreground: var(--secondary-foreground);
+    --site-surface: 222.2 47.4% 11.2%;
+    --site-surface-heading: 0 0% 100%;
+    --site-surface-foreground: 212.7 26.8% 83.9%;
+    --site-surface-muted: 215 20.2% 65.1%;
+    --site-surface-border: 217.2 32.6% 17.5%;
+    --site-promo-1: var(--primary);
+    --site-promo-1-foreground: var(--primary-foreground);
+    --site-promo-2: 0 72% 51%;
+    --site-promo-2-foreground: 0 0% 100%;
+    --site-promo-3: 24.6 95% 53.1%;
+    --site-promo-3-foreground: 0 0% 100%;
   }
 
   .green {
@@ -202,31 +202,31 @@
     --sidebar-border: 220 13% 91%;
     --sidebar-ring: 142 71% 45%;
   
-    /* Storefront skin. Kept separate from the shadcn tokens above so the public shop can be
+    /* Public-site skin. Kept separate from the shadcn tokens above so the public pages can be
        rebranded per store without shifting the admin UI, and so every palette below keeps a
        matching set - a hard-coded orange hero would ignore .dark/.red/.green entirely. */
-    --storefront-hero-from: var(--primary);
-    --storefront-hero-to: var(--primary);
-    --storefront-hero-foreground: 0 0% 100%;
-    --storefront-hero-cta: 0 0% 100%;
-    --storefront-hero-cta-foreground: var(--primary);
-    --storefront-accent: var(--secondary);
-    --storefront-accent-foreground: var(--secondary-foreground);
-    --storefront-surface: 222.2 47.4% 11.2%;
-    --storefront-surface-heading: 0 0% 100%;
-    --storefront-surface-foreground: 212.7 26.8% 83.9%;
-    --storefront-surface-muted: 215 20.2% 65.1%;
-    --storefront-surface-border: 217.2 32.6% 17.5%;
-    --storefront-promo-1: var(--primary);
-    --storefront-promo-1-foreground: var(--primary-foreground);
-    --storefront-promo-2: 142 71% 45%;
-    --storefront-promo-2-foreground: 0 0% 100%;
-    --storefront-promo-3: 200.4 98% 39.4%;
-    --storefront-promo-3-foreground: 0 0% 100%;
+    --site-hero-from: var(--primary);
+    --site-hero-to: var(--primary);
+    --site-hero-foreground: 0 0% 100%;
+    --site-hero-cta: 0 0% 100%;
+    --site-hero-cta-foreground: var(--primary);
+    --site-accent: var(--secondary);
+    --site-accent-foreground: var(--secondary-foreground);
+    --site-surface: 222.2 47.4% 11.2%;
+    --site-surface-heading: 0 0% 100%;
+    --site-surface-foreground: 212.7 26.8% 83.9%;
+    --site-surface-muted: 215 20.2% 65.1%;
+    --site-surface-border: 217.2 32.6% 17.5%;
+    --site-promo-1: var(--primary);
+    --site-promo-1-foreground: var(--primary-foreground);
+    --site-promo-2: 142 71% 45%;
+    --site-promo-2-foreground: 0 0% 100%;
+    --site-promo-3: 200.4 98% 39.4%;
+    --site-promo-3-foreground: 0 0% 100%;
   }
 
   /* Duotone palettes: unlike .red/.green, which recolor --primary alone, these set --primary and
-     --secondary as a pair, so buttons, charts and the storefront hero all carry both colors. */
+     --secondary as a pair, so buttons, charts and the site hero all carry both colors. */
   .sunset {
     --background: 0 0% 100%;
     --foreground: 222.2 47.4% 11.2%;
@@ -258,24 +258,24 @@
     --sidebar-border: 220 13% 91%;
     --sidebar-ring: 24.6 95% 53.1%;
 
-    --storefront-hero-from: var(--primary);
-    --storefront-hero-to: var(--secondary);
-    --storefront-hero-foreground: 0 0% 100%;
-    --storefront-hero-cta: 0 0% 100%;
-    --storefront-hero-cta-foreground: var(--primary);
-    --storefront-accent: var(--secondary);
-    --storefront-accent-foreground: var(--secondary-foreground);
-    --storefront-surface: 222.2 47.4% 11.2%;
-    --storefront-surface-heading: 0 0% 100%;
-    --storefront-surface-foreground: 212.7 26.8% 83.9%;
-    --storefront-surface-muted: 215 20.2% 65.1%;
-    --storefront-surface-border: 217.2 32.6% 17.5%;
-    --storefront-promo-1: var(--primary);
-    --storefront-promo-1-foreground: var(--primary-foreground);
-    --storefront-promo-2: var(--secondary);
-    --storefront-promo-2-foreground: 0 0% 100%;
-    --storefront-promo-3: 24.6 95% 53.1%;
-    --storefront-promo-3-foreground: 0 0% 100%;
+    --site-hero-from: var(--primary);
+    --site-hero-to: var(--secondary);
+    --site-hero-foreground: 0 0% 100%;
+    --site-hero-cta: 0 0% 100%;
+    --site-hero-cta-foreground: var(--primary);
+    --site-accent: var(--secondary);
+    --site-accent-foreground: var(--secondary-foreground);
+    --site-surface: 222.2 47.4% 11.2%;
+    --site-surface-heading: 0 0% 100%;
+    --site-surface-foreground: 212.7 26.8% 83.9%;
+    --site-surface-muted: 215 20.2% 65.1%;
+    --site-surface-border: 217.2 32.6% 17.5%;
+    --site-promo-1: var(--primary);
+    --site-promo-1-foreground: var(--primary-foreground);
+    --site-promo-2: var(--secondary);
+    --site-promo-2-foreground: 0 0% 100%;
+    --site-promo-3: 24.6 95% 53.1%;
+    --site-promo-3-foreground: 0 0% 100%;
   }
 
   .royal {
@@ -309,24 +309,24 @@
     --sidebar-border: 220 13% 91%;
     --sidebar-ring: 262 83% 58%;
 
-    --storefront-hero-from: var(--primary);
-    --storefront-hero-to: var(--secondary);
-    --storefront-hero-foreground: 0 0% 100%;
-    --storefront-hero-cta: 0 0% 100%;
-    --storefront-hero-cta-foreground: var(--primary);
-    --storefront-accent: var(--secondary);
-    --storefront-accent-foreground: var(--secondary-foreground);
-    --storefront-surface: 222.2 47.4% 11.2%;
-    --storefront-surface-heading: 0 0% 100%;
-    --storefront-surface-foreground: 212.7 26.8% 83.9%;
-    --storefront-surface-muted: 215 20.2% 65.1%;
-    --storefront-surface-border: 217.2 32.6% 17.5%;
-    --storefront-promo-1: var(--primary);
-    --storefront-promo-1-foreground: var(--primary-foreground);
-    --storefront-promo-2: var(--secondary);
-    --storefront-promo-2-foreground: 26 83% 14%;
-    --storefront-promo-3: 262 83% 58%;
-    --storefront-promo-3-foreground: 0 0% 100%;
+    --site-hero-from: var(--primary);
+    --site-hero-to: var(--secondary);
+    --site-hero-foreground: 0 0% 100%;
+    --site-hero-cta: 0 0% 100%;
+    --site-hero-cta-foreground: var(--primary);
+    --site-accent: var(--secondary);
+    --site-accent-foreground: var(--secondary-foreground);
+    --site-surface: 222.2 47.4% 11.2%;
+    --site-surface-heading: 0 0% 100%;
+    --site-surface-foreground: 212.7 26.8% 83.9%;
+    --site-surface-muted: 215 20.2% 65.1%;
+    --site-surface-border: 217.2 32.6% 17.5%;
+    --site-promo-1: var(--primary);
+    --site-promo-1-foreground: var(--primary-foreground);
+    --site-promo-2: var(--secondary);
+    --site-promo-2-foreground: 26 83% 14%;
+    --site-promo-3: 262 83% 58%;
+    --site-promo-3-foreground: 0 0% 100%;
   }
 
 
@@ -506,7 +506,7 @@
 
   }
 
-  /* Drives the step timer on the storefront showcase. */
+  /* Drives the step timer on the site showcase. */
   @keyframes showcase-progress {
     from {
       width: 0%;

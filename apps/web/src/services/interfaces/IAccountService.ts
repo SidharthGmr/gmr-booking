@@ -6,7 +6,10 @@
 
 
 
-import { CustomResponse as Response, UpdateProfileModel, LoginDto, refreshTokenResponseDto, PlainDto, UserDto, LoginModel, VerifyTokenModel, ForgotPasswordModel, ResetPasswordTokenModel, CreateUserModel } from '@cms/types';
+import {
+  RegisterCustomerModel,
+  RegisterDriverModel,
+  UpdatePasswordModel, CustomResponse as Response, UpdateProfileModel, LoginDto, refreshTokenResponseDto, PlainDto, UserDto, LoginModel, VerifyTokenModel, ForgotPasswordModel, ResetPasswordTokenModel, CreateUserModel } from '@cms/types';
 import { AxiosResponse } from 'axios';
 
 export default interface IAccountService {
@@ -20,4 +23,10 @@ export default interface IAccountService {
   verifyToken(model: VerifyTokenModel): Promise<AxiosResponse<Response<UserDto>>>;
   forgotPassword(model: ForgotPasswordModel): Promise<AxiosResponse<Response<PlainDto>>>;
   resetPassword(model: ResetPasswordTokenModel): Promise<AxiosResponse<Response<UserDto>>>;
+  /** Public rider sign-up. The role is the endpoint's, never the form's. */
+  registerCustomer(model: RegisterCustomerModel): Promise<AxiosResponse<Response<UserDto>>>;
+  /** Public driver sign-up: the account is created, the right to take rides waits on an admin. */
+  registerDriver(model: RegisterDriverModel): Promise<AxiosResponse<Response<UserDto>>>;
+  /** A signed-in user changing their own password; the current one is required. */
+  changePassword(model: UpdatePasswordModel): Promise<AxiosResponse<Response<PlainDto>>>;
 }

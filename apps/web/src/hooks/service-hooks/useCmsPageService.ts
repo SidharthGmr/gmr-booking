@@ -73,7 +73,7 @@ const useDeleteCmsPage = () => {
   });
 };
 
-/** Public storefront: unlock a password-protected page and get its content back. */
+/** Public site: unlock a password-protected page and get its content back. */
 const useUnlockCmsPage = () => {
   const unitOfService = container.get<IUnitOfService>(TYPES.IUnitOfService);
 

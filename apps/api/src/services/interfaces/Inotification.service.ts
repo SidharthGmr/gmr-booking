@@ -69,6 +69,18 @@ export interface BookingCompletedNotice {
  * taken by the back office does not - and `driverUserId` is the driver's. Either may be
  * null, and a notice with neither still reaches the admins.
  */
+/** A fleet car that has dropped its one-way customer and is driving back empty. */
+export interface FleetReturningEmptyNotice {
+  bookingId: number;
+  reference: string;
+  registrationNumber: string;
+  driverName: string;
+  customerName: string;
+  /** Where the customer got out, which is where the car is now. */
+  emptyAt: string;
+  droppedAt: Date;
+}
+
 export interface RideEventNotice {
   bookingId: number;
   bookingNumber: string;
@@ -133,6 +145,8 @@ export interface INotificationService {
 
   /** One step of a ride, told to the rider, the driver and - optionally - the admins. */
   notifyRideEvent(notice: RideEventNotice): Promise<void>;
+  /** A one-way fleet car is driving home empty: the office may be able to sell that leg. */
+  notifyFleetReturningEmpty(notice: FleetReturningEmptyNotice): Promise<void>;
   notifyDriverVerified(notice: DriverVerifiedNotice): Promise<void>;
   notifyPaymentCollected(notice: PaymentCollectedNotice): Promise<void>;
   notifyReviewSubmitted(notice: ReviewSubmittedNotice): Promise<void>;

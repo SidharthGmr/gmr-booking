@@ -34,7 +34,7 @@ const devanagari = Noto_Sans_Devanagari({
 // <link rel="manifest">, and declaring it here as well would be overridden anyway.
 export const metadata: Metadata = {
   title: config.appName,
-  description: 'Publish pages and posts, without fighting the tooling.',
+  description: 'Book a cab, track every trip, and run the fleet from one place.',
   appleWebApp: {
     capable: true,
     statusBarStyle: 'default' as const,

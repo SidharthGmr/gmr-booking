@@ -15,6 +15,7 @@ export * from "./params/fare-rule.params";
 export * from "./params/payment.params";
 export * from "./params/review.params";
 export * from "./params/report.params";
+export * from "./params/own-fleet.params";
 
 // dtos
 export * from "./dto/list-response.dto";
@@ -44,6 +45,7 @@ export * from "./dto/booking.dto";
 export * from "./dto/fare-rule.dto";
 export * from "./dto/payment.dto";
 export * from "./dto/review.dto";
+export * from "./dto/own-fleet.dto";
 export * from "./dto/dashboard.dto";
 
 // enums
@@ -55,6 +57,7 @@ export * from "./enum/contact-message-status.enum";
 export * from "./enum/notification-type.enum";
 export * from "./enum/menu-location.enum";
 export * from "./enum/booking.enum";
+export * from "./enum/own-fleet.enum";
 export * from "./enum/fleet.enum";
 
 // models
@@ -76,6 +79,7 @@ export * from "./model/booking.model";
 export * from "./model/fare-rule.model";
 export * from "./model/payment.model";
 export * from "./model/review.model";
+export * from "./model/own-fleet.model";
 export * from "./model/registration.model";
 
 // validators
@@ -92,6 +96,7 @@ export * from "./validator/driver.validator";
 export * from "./validator/vehicle.validator";
 export * from "./validator/booking.validator";
 export * from "./validator/fare-rule.validator";
+export * from "./validator/own-fleet.validator";
 export * from "./validator/payment.validator";
 export * from "./validator/review.validator";
 export * from "./validator/registration.validator";

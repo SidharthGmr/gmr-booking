@@ -26,6 +26,7 @@ import IBookingService from '@/services/interfaces/IBookingService';
 import IRideService from '@/services/interfaces/IRideService';
 import IDriverPortalService from '@/services/interfaces/IDriverPortalService';
 import ITaxiAdminService from '@/services/interfaces/ITaxiAdminService';
+import IFleetService from '@/services/interfaces/IFleetService';
 
 import AccountService from '@/services/AccountService';
 import CategoryService from '@/services/CategoryService';
@@ -50,6 +51,7 @@ import BookingService from '@/services/BookingService';
 import RideService from '@/services/RideService';
 import DriverPortalService from '@/services/DriverPortalService';
 import TaxiAdminService from '@/services/TaxiAdminService';
+import FleetService from '@/services/FleetService';
 
 const container = new Container();
 
@@ -76,5 +78,6 @@ container.bind<IBookingService>(TYPES.IBookingService).to(BookingService);
 container.bind<IRideService>(TYPES.IRideService).to(RideService);
 container.bind<IDriverPortalService>(TYPES.IDriverPortalService).to(DriverPortalService);
 container.bind<ITaxiAdminService>(TYPES.ITaxiAdminService).to(TaxiAdminService);
+container.bind<IFleetService>(TYPES.IFleetService).to(FleetService);
 
 export { container };

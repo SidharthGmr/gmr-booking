@@ -55,88 +55,46 @@
       "deleted": "Notification deleted"
     }
   },
-  "cart": {
-    "title": "Cart",
-    "countLine": "({count} items)",
-    "countLineOne": "(1 item)",
-    "badgeTitle": "{count} items in the cart",
-    "badgeTitleOne": "1 item in the cart",
-    "badgeTitleNone": "Cart is empty",
-    "empty": "Your cart is empty",
-    "emptyHint": "Items you add appear here.",
-    "subtotal": "Subtotal",
-    "viewCart": "View cart",
-    "checkout": "Checkout",
-    "remove": "Remove",
-    "decrease": "Decrease quantity",
-    "increase": "Increase quantity"
-  },
   "time": {
     "justNow": "just now",
     "minutes": "{count}m ago",
     "hours": "{count}h ago",
     "days": "{count}d ago"
   },
-  "stock": {
-    "lowOnStock": "Low on stock",
-    "receiveStock": "Receive stock",
-    "alertsBelow": "Alerts below {count}",
-    "out": "Out",
-    "left": "{count} left",
-    "allAbove": "Everything is above its low-stock threshold."
-  },
   "nav": {
     "groups": {
       "Overview": "Overview",
-      "Catalog": "Catalog",
-      "Sales": "Sales",
-      "Inventory": "Inventory",
+      "Operations": "Operations",
       "Content": "Content",
-      "Customers": "Customers",
-      "Shop": "Shop",
-      "My Account": "My Account",
-      "Administration": "Administration"
+      "Audience": "Audience",
+      "Administration": "Administration",
+      "My Account": "My Account"
     },
     "items": {
       "Dashboard": "Dashboard",
-      "Notifications": "Notifications",
-      "Products": "Products",
-      "Categories": "Categories",
-      "Brand Names": "Brand Names",
-      "Attributes": "Attributes",
-      "Master Attributes": "Master Attributes",
-      "Master Entries": "Master Entries",
-      "Orders": "Orders",
-      "Purchases": "Purchases",
-      "Purchase History": "Purchase History",
-      "Receive Stock": "Receive Stock",
-      "Price Histories": "Price Histories",
+      "Bookings": "Bookings",
+      "Drivers": "Drivers",
+      "Cabs": "Cabs",
+      "Cab Classes": "Cab Classes",
+      "Fare Rules": "Fare Rules",
+      "Payments": "Payments",
+      "Ratings": "Ratings",
+      "Fleet Cars": "Fleet Cars",
+      "Fleet Drivers": "Fleet Drivers",
+      "Fleet Bookings": "Fleet Bookings",
       "Pages": "Pages",
+      "Posts": "Posts",
+      "Categories": "Categories",
+      "Menus": "Menus",
       "Media": "Media",
-      "Reviews": "Reviews",
       "Contact Messages": "Contact Messages",
       "Subscribers": "Subscribers",
+      "Notifications": "Notifications",
       "Users": "Users",
-      "Staff": "Staff",
-      "Staff Salaries": "Staff Salaries",
-      "Suppliers": "Suppliers",
-      "Stores": "Stores",
+      "All Users": "All Users",
+      "My Profile": "My Profile",
       "Settings": "Settings",
-      "Profile": "Profile",
-      "Cart": "Cart",
-      "Checkout": "Checkout",
-      "Wishlist": "Wishlist",
-      "POS": "POS"
-    }
-  },
-  "order": {
-    "status": {
-      "PENDING": "Pending",
-      "CONFIRMED": "Confirmed",
-      "SHIPPED": "Shipped",
-      "DELIVERED": "Delivered",
-      "CANCELLED": "Cancelled",
-      "RETURNED": "Returned"
+      "Profile": "Profile"
     }
   }
 }

@@ -22,6 +22,7 @@ import IVehicleTypeService from './interfaces/IVehicleTypeService';
 import IRideService from './interfaces/IRideService';
 import IDriverPortalService from './interfaces/IDriverPortalService';
 import ITaxiAdminService from './interfaces/ITaxiAdminService';
+import IFleetService from './interfaces/IFleetService';
 import IDriverService from './interfaces/IDriverService';
 import IVehicleService from './interfaces/IVehicleService';
 import IBookingService from './interfaces/IBookingService';
@@ -47,6 +48,7 @@ export default class UnitOfService implements IUnitOfService {
   public RideService: IRideService;
   public DriverPortalService: IDriverPortalService;
   public TaxiAdminService: ITaxiAdminService;
+  public FleetService: IFleetService;
   public DriverService: IDriverService;
   public VehicleService: IVehicleService;
   public BookingService: IBookingService;
@@ -71,6 +73,7 @@ export default class UnitOfService implements IUnitOfService {
     rideService = container.get<IRideService>(TYPES.IRideService),
     driverPortalService = container.get<IDriverPortalService>(TYPES.IDriverPortalService),
     taxiAdminService = container.get<ITaxiAdminService>(TYPES.ITaxiAdminService),
+    fleetService = container.get<IFleetService>(TYPES.IFleetService),
     driverService = container.get<IDriverService>(TYPES.IDriverService),
     vehicleService = container.get<IVehicleService>(TYPES.IVehicleService),
     bookingService = container.get<IBookingService>(TYPES.IBookingService),
@@ -94,6 +97,7 @@ export default class UnitOfService implements IUnitOfService {
     this.RideService = rideService;
     this.DriverPortalService = driverPortalService;
     this.TaxiAdminService = taxiAdminService;
+    this.FleetService = fleetService;
     this.DriverService = driverService;
     this.VehicleService = vehicleService;
     this.BookingService = bookingService;

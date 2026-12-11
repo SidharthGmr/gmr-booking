@@ -359,6 +359,7 @@ model VehicleType {
   vehicles  Vehicle[]
   bookings  Booking[]
   fareRules FareRule[]
+  fleetCars FleetCar[]
 
   @@index([status])
   @@index([displayOrder])
@@ -866,4 +867,149 @@ enum NotificationType {
   PAYMENT_COLLECTED
   REVIEW_SUBMITTED
   DRIVER_VERIFIED
+  FLEET_RETURNING_EMPTY
+  FLEET_BACK_AT_BASE
+}
+
+// ------------------------------------------------------------------ own fleet
+
+ /// A car the company owns outright.
+ ///
+ /// Kept apart from `Vehicle`, which belongs to a partner driver and is what the public
+ /// booking flow quotes against. These never appear in a customer-facing list: they are
+ /// rented at the counter, by a person, at a price that person agrees.
+model FleetCar {
+  id                 Int       @id @default(autoincrement())
+  registrationNumber String    @unique
+  make               String?
+  model              String?
+  manufactureYear    Int?
+  color              String?
+  seatingCapacity    Int       @default(4)
+  /// Optional: the class this car is equivalent to, for the counter's own reference.
+  vehicleTypeId      Int?
+  /// Who normally drives it. The booking form starts here and can be overridden.
+  defaultDriverId    Int?
+  isActive           Boolean   @default(true)
+  notes              String?
+
+  createdById String?
+  updatedById String?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime? @updatedAt
+  deletedAt   DateTime?
+
+  vehicleType   VehicleType?   @relation(fields: [vehicleTypeId], references: [id], onDelete: SetNull)
+  defaultDriver FleetDriver?   @relation("FleetCarDefaultDriver", fields: [defaultDriverId], references: [id], onDelete: SetNull)
+  bookings      FleetBooking[]
+
+  @@index([isActive])
+  @@index([vehicleTypeId])
+  @@index([defaultDriverId])
+}
+
+ /// An employed driver.
+ ///
+ /// They have no login at all - no `userId`, nothing in `users`. They work from the trip
+ /// link the office sends them, which is why that token has to be unguessable.
+model FleetDriver {
+  id            Int       @id @default(autoincrement())
+  name          String
+  phone         String    @unique
+  licenseNumber String    @unique
+  licenseExpiry DateTime?
+  isActive      Boolean   @default(true)
+  notes         String?
+
+  createdById String?
+  updatedById String?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime? @updatedAt
+  deletedAt   DateTime?
+
+  defaultForCars FleetCar[]     @relation("FleetCarDefaultDriver")
+  bookings       FleetBooking[]
+
+  @@index([isActive])
+}
+
+ /// A counter rental of an own car.
+ ///
+ /// `slotStart`/`slotEnd` carry the window the car is held for, with a full day stored as
+ /// the whole of `bookingDate`. Storing both as timestamps rather than as a flag plus two
+ /// optional times means the clash test is one comparison - `start < otherEnd AND end >
+ /// otherStart` - for every kind of booking, and back-to-back slots fall out of it correctly
+ /// instead of needing a special case.
+model FleetBooking {
+  id        Int                @id @default(autoincrement())
+  reference String             @unique
+  status    FleetBookingStatus @default(CONFIRMED)
+  tripType  FleetTripType      @default(ONE_WAY)
+
+  carId    Int
+  driverId Int
+
+  customerName  String
+  customerPhone String
+
+  fromAddress String
+  toAddress   String
+
+  /// Midnight UTC of the booked calendar date, so "everything on the 11th" is an exact
+  /// equality test no offset change can disturb. The window actually held is slotStart/slotEnd.
+  bookingDate DateTime
+  isFullDay   Boolean  @default(false)
+  slotStart   DateTime
+  slotEnd     DateTime
+  /// Round trips only: when the customer leaves the destination to come back.
+  returnAt    DateTime?
+
+  price Decimal @db.Decimal(10, 2)
+
+  /// Unguessable; whoever holds it can see the trip, so it is rotated rather than reused.
+  tripToken String @unique
+
+  startedAt   DateTime?
+  droppedAt   DateTime?
+  completedAt DateTime?
+  cancelledAt DateTime?
+
+  cancellationReason String?
+  notes              String?
+
+  /// Set when a one-way car is driving home empty, cleared when it reaches base.
+  returningEmptyAt DateTime?
+  backAtBaseAt     DateTime?
+
+  /// The return leg sold off this trip's empty drive home. One per trip.
+  returnBookingId Int?          @unique
+  returnBooking   FleetBooking? @relation("FleetReturnLeg", fields: [returnBookingId], references: [id], onDelete: SetNull)
+  returnForTrip   FleetBooking? @relation("FleetReturnLeg")
+
+  createdById String?
+  updatedById String?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime? @updatedAt
+  deletedAt   DateTime?
+
+  car    FleetCar    @relation(fields: [carId], references: [id], onDelete: Restrict)
+  driver FleetDriver @relation(fields: [driverId], references: [id], onDelete: Restrict)
+
+  /// The clash test reads by car or driver across a window, and the board reads by status.
+  @@index([carId, slotStart, slotEnd])
+  @@index([driverId, slotStart, slotEnd])
+  @@index([status, bookingDate])
+  @@index([returningEmptyAt])
+}
+
+enum FleetTripType {
+  ONE_WAY
+  ROUND_TRIP
+}
+
+enum FleetBookingStatus {
+  CONFIRMED
+  ON_TRIP
+  COMPLETED
+  CANCELLED
 }

@@ -39,9 +39,8 @@ export async function getFooterColumns(): Promise<FooterColumn[]> {
 
   if (columns.length > 0) return columns;
 
-  // Placeholders, so they point at '#top' rather than pretending to be real destinations.
   return FOOTER_COLUMNS.map((column) => ({
     title: column.title,
-    links: column.links.map((label) => ({ label, href: '#top', target: '_self' })),
+    links: column.links.map((link) => ({ label: link.label, href: link.href, target: '_self' })),
   }));
 }

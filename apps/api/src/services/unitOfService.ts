@@ -17,6 +17,7 @@ import { IVehicleService } from "./interfaces/Ivehicle.service";
 import { IBookingService } from "./interfaces/Ibooking.service";
 import { IFareService } from "./interfaces/Ifare.service";
 import { IFareRuleService } from "./interfaces/Ifare-rule.service";
+import { IOwnFleetService } from "./interfaces/Iown-fleet.service";
 import { IPaymentService } from "./interfaces/Ipayment.service";
 import { IReviewService } from "./interfaces/Ireview.service";
 import { IReportService } from "./interfaces/Ireport.service";
@@ -38,6 +39,7 @@ export default class UnitOfService implements IUnitOfService {
   public Booking: IBookingService;
   public Fare: IFareService;
   public FareRule: IFareRuleService;
+  public OwnFleet: IOwnFleetService;
   public Payment: IPaymentService;
   public Review: IReviewService;
   public Report: IReportService;
@@ -59,6 +61,7 @@ export default class UnitOfService implements IUnitOfService {
     booking = container.get<IBookingService>(TYPES.IBookingService),
     fare = container.get<IFareService>(TYPES.IFareService),
     fareRule = container.get<IFareRuleService>(TYPES.IFareRuleService),
+    ownFleet = container.get<IOwnFleetService>(TYPES.IOwnFleetService),
     payment = container.get<IPaymentService>(TYPES.IPaymentService),
     review = container.get<IReviewService>(TYPES.IReviewService),
     report = container.get<IReportService>(TYPES.IReportService),
@@ -79,6 +82,7 @@ export default class UnitOfService implements IUnitOfService {
     this.Booking = booking;
     this.Fare = fare;
     this.FareRule = fareRule;
+    this.OwnFleet = ownFleet;
     this.Payment = payment;
     this.Review = review;
     this.Report = report;

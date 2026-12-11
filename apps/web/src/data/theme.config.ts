@@ -177,19 +177,19 @@ export const PROMO_TILES = [
     title: 'Long reads from the blog',
     from: 'Latest',
     badge: 'New each week',
-    tone: 'bg-storefront-promo-1 text-storefront-promo-1-foreground',
+    tone: 'bg-site-promo-1 text-site-promo-1-foreground',
   },
   {
     title: 'Guides and how-tos',
     from: 'Popular',
     badge: 'Start here',
-    tone: 'bg-storefront-promo-2 text-storefront-promo-2-foreground',
+    tone: 'bg-site-promo-2 text-site-promo-2-foreground',
   },
   {
     title: 'Behind the scenes',
     from: 'Notes',
     badge: 'Occasional',
-    tone: 'bg-storefront-promo-3 text-storefront-promo-3-foreground',
+    tone: 'bg-site-promo-3 text-site-promo-3-foreground',
   },
 ] as const;
 
@@ -305,10 +305,38 @@ export const CONTACT = {
   },
 } as const;
 
+/**
+ * The footer until an admin builds a FOOTER menu in /admin/menus.
+ *
+ * Every href points at a route that exists - the public pages, the two portals and the
+ * driver sign-up. A placeholder link that goes nowhere is worse than one less column.
+ */
 export const FOOTER_COLUMNS = [
-  { title: 'Your account', links: ['Search', 'About us', 'Contact', 'FAQs'] },
-  { title: 'Information', links: ['Legal notice', 'Sitemap'] },
-  { title: 'Quick links', links: ['Privacy policy', 'Terms of service'] },
+  {
+    title: 'Book a cab',
+    links: [
+      { label: 'Get a fare', href: '/#book' },
+      { label: 'How it works', href: '/#how-it-works' },
+      { label: 'My rides', href: '/customer/rides' },
+      { label: 'Contact us', href: '/contact-us' },
+    ],
+  },
+  {
+    title: 'Drive with us',
+    links: [
+      { label: 'Apply to drive', href: '/sign-up?role=driver' },
+      { label: 'Driver portal', href: '/driver' },
+      { label: 'What drivers earn', href: '/#drive' },
+    ],
+  },
+  {
+    title: 'Company',
+    links: [
+      { label: 'About us', href: '/about-us' },
+      { label: 'Blog', href: '/blog' },
+      { label: 'Sign in', href: '/login' },
+    ],
+  },
 ] as const;
 
 /** The blog index sorts over post columns. */

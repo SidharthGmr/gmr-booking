@@ -20,6 +20,7 @@ export const TYPES = {
   IRideService: Symbol.for('IRideService'),
   IDriverPortalService: Symbol.for('IDriverPortalService'),
   ITaxiAdminService: Symbol.for('ITaxiAdminService'),
+  IFleetService: Symbol.for('IFleetService'),
   IVehicleService: Symbol.for('IVehicleService'),
   IBookingService: Symbol.for('IBookingService'),
 };

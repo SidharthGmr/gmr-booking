@@ -2,7 +2,7 @@
 
 import { useLocale } from '@/i18n/locale-provider';
 import { NotificationType, NotificationTypeEnum } from '@cms/types';
-import { BadgeCheck, Bell, Banknote, CalendarCheck, CalendarX, CarFront, CircleCheckBig, FileText, Inbox, MailPlus, MapPin, Navigation, Newspaper, Star, UserPlus } from 'lucide-react';
+import { BadgeCheck, Bell, Banknote, CalendarCheck, CalendarX, CarFront, CarTaxiFront, CircleCheckBig, FileText, Home, Inbox, MailPlus, MapPin, Navigation, Newspaper, Star, UserPlus } from 'lucide-react';
 import { useCallback } from 'react';
 
 /**
@@ -26,6 +26,8 @@ export const NOTIFICATION_ICONS: Record<NotificationType, React.ElementType> = {
   [NotificationTypeEnum.PaymentCollected]: Banknote,
   [NotificationTypeEnum.ReviewSubmitted]: Star,
   [NotificationTypeEnum.DriverVerified]: BadgeCheck,
+  [NotificationTypeEnum.FleetReturningEmpty]: CarTaxiFront,
+  [NotificationTypeEnum.FleetBackAtBase]: Home,
 };
 
 export const NOTIFICATION_TONES: Record<NotificationType, string> = {
@@ -44,6 +46,8 @@ export const NOTIFICATION_TONES: Record<NotificationType, string> = {
   [NotificationTypeEnum.PaymentCollected]: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300',
   [NotificationTypeEnum.ReviewSubmitted]: 'bg-amber-100 text-amber-700 dark:bg-amber-500/15 dark:text-amber-300',
   [NotificationTypeEnum.DriverVerified]: 'bg-violet-100 text-violet-700 dark:bg-violet-500/15 dark:text-violet-300',
+  [NotificationTypeEnum.FleetReturningEmpty]: 'bg-amber-100 text-amber-700 dark:bg-amber-500/15 dark:text-amber-300',
+  [NotificationTypeEnum.FleetBackAtBase]: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300',
 };
 
 export const notificationIcon = (type: NotificationType): React.ElementType => NOTIFICATION_ICONS[type] ?? Bell;

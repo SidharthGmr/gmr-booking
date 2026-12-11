@@ -31,7 +31,7 @@ const useGetAllCategories = (params?: CategoryFilterParams, enabled: boolean = t
     });
 };
 
-/** Storefront listing - Published, non-deleted categories only, no login needed. */
+/** Public-site listing - Published, non-deleted categories only, no login needed. */
 const useGetAllPublicCategories = (params?: CategoryFilterParams, enabled: boolean = true) => {
     const unitOfService = container.get<IUnitOfService>(TYPES.IUnitOfService);
 

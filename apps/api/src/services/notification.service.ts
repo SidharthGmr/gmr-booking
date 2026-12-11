@@ -8,6 +8,7 @@ import NotFoundError from "../exceptions/not-found-error";
 import type IUnitOfWork from "../repository/interfaces/iunitofwork.repository";
 import logger from "../utils/logger";
 import {
+  FleetReturningEmptyNotice,
   BookingAssignedNotice,
   BookingCancelledNotice,
   BookingCompletedNotice,
@@ -256,6 +257,33 @@ export class NotificationService implements INotificationService {
   }
 
   /* ---------------------------------------------------------------- ride lifecycle */
+
+  /**
+   * The office hears that a one-way car is driving home empty.
+   *
+   * Admins only: there is no customer left on this trip, and the fleet driver has no
+   * account to be notified in. The alert carries the drop location because that is what
+   * decides whether there is a return customer worth calling.
+   */
+  async notifyFleetReturningEmpty(notice: FleetReturningEmptyNotice): Promise<void> {
+    try {
+      const admins = await this.adminIds();
+      if (admins.length === 0) return;
+
+      const rows: CreateNotificationModel[] = admins.map((recipientId) => ({
+        recipientId,
+        type: NotificationTypeEnum.FleetReturningEmpty,
+        title: 'Car returning empty',
+        message: `${notice.registrationNumber} (${notice.driverName}) dropped ${notice.customerName} at ${notice.emptyAt} and is driving back empty.`,
+        link: '/admin/fleet/bookings',
+        metadata: { bookingId: notice.bookingId, reference: notice.reference, registrationNumber: notice.registrationNumber },
+      }));
+
+      await this.write(rows, { event: 'fleet-returning-empty', bookingId: notice.bookingId });
+    } catch (error) {
+      logger.error('returning-empty notification failed', { bookingId: notice.bookingId, error: (error as Error)?.message });
+    }
+  }
 
   async notifyRideEvent(notice: RideEventNotice): Promise<void> {
     try {

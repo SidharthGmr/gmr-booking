@@ -14,6 +14,7 @@ import { IDriverRepository } from "./idriver.repository";
 import { IVehicleRepository } from "./ivehicle.repository";
 import { IBookingRepository } from "./ibooking.repository";
 import { IFareRuleRepository } from "./ifare-rule.repository";
+import { IFleetBookingRepository, IFleetCarRepository, IFleetDriverRepository } from "./iown-fleet.repository";
 import { IPaymentRepository } from "./ipayment.repository";
 import { IReviewRepository } from "./ireview.repository";
 import { IReportRepository } from "./ireport.repository";
@@ -34,6 +35,11 @@ export default interface IUnitOfWork {
   Vehicle: IVehicleRepository;
   Booking: IBookingRepository;
   FareRule: IFareRuleRepository;
+  /** The company's own cars - not the partner vehicles the marketplace quotes. */
+  FleetCar: IFleetCarRepository;
+  /** Employed drivers, who hold no login. */
+  FleetDriver: IFleetDriverRepository;
+  FleetBooking: IFleetBookingRepository;
   Payment: IPaymentRepository;
   Review: IReviewRepository;
   Report: IReportRepository;

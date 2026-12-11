@@ -23,7 +23,7 @@ export default function HeaderTopBar({ cssClassNames }: Propstype) {
           <div className="flex items-center gap-5">
             <span className="flex items-center gap-1.5">
               <Phone className="h-3.5 w-3.5" />
-              Call for order: {BRAND.phone}
+              Call to book: {BRAND.phone}
             </span>
             {status === 'loading' ? (
               <span aria-hidden className="h-3.5 w-24 animate-pulse rounded bg-muted-foreground/20" />

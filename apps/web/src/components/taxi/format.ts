@@ -33,6 +33,14 @@ export const formatDateTime = (value: Date | string | null | undefined): string 
   return date.toLocaleString('en-IN', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
 };
 
+/** A calendar day on its own: licence expiry, a booking's date, a schedule heading. */
+export const formatDate = (value: Date | string | null | undefined): string => {
+  if (!value) return '--';
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return '--';
+  return date.toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
+};
+
 export const formatTime = (value: Date | string | null | undefined): string => {
   if (!value) return '--';
   const date = new Date(value);
@@ -72,4 +80,17 @@ export const bookingStatusTone = (status: BookingStatus | string | null | undefi
     default:
       return 'neutral';
   }
+};
+
+/**
+ * The API's message when it wrote one, a plain sentence otherwise.
+ *
+ * Never the raw error: a network failure or a 500 carries text that means nothing to the
+ * person at the counter and can leak internals, so anything from 500 up falls back.
+ */
+export const messageOf = (error: unknown, fallback: string): string => {
+  const response = (error as { response?: { data?: { message?: unknown }; status?: number } })?.response;
+  if (response?.status && response.status >= 500) return fallback;
+  const message = response?.data?.message;
+  return typeof message === 'string' && message.trim().length > 0 ? message : fallback;
 };
