@@ -1,0 +1,142 @@
+{
+  "common": {
+    "language": "Language",
+    "loading": "Loading…",
+    "dismiss": "Dismiss",
+    "error": "Error"
+  },
+  "notifications": {
+    "title": "Notifications",
+    "unread": "({count} unread)",
+    "markAllRead": "Mark all read",
+    "emptyTitle": "You are all caught up",
+    "emptyHint": "New orders, signups and stock warnings land here.",
+    "badgeTitle": "{count} unread notifications",
+    "badgeTitleOne": "1 unread notification",
+    "badgeTitleNone": "No new notifications",
+    "ariaLabel": "Notifications",
+    "ariaLabelUnread": "Notifications, {count} unread",
+    "pageTitle": "Notifications",
+    "pageSubtitle": "Orders, signups and stock warnings for your store",
+    "countLine": "{total} total · {unread} unread",
+    "newBadge": "New",
+    "loadFailed": "Could not load notifications",
+    "loadFailedHint": "Check your connection and try again.",
+    "noMatches": "No notifications match these filters",
+    "noMatchesHint": "Try a different type, or clear the filters.",
+    "deleteHeading": "Delete notification",
+    "deleteBody": "Delete this notification? This cannot be undone.",
+    "viewAll": "View all notifications",
+    "filter": {
+      "all": "All",
+      "unread": "Unread",
+      "allTypes": "All types",
+      "searchPlaceholder": "Search notifications"
+    },
+    "type": {
+      "contactMessageReceived": "Contact messages",
+      "subscriberAdded": "New subscribers",
+      "pagePublished": "Pages published",
+      "postPublished": "Posts published",
+      "userRegistered": "New users",
+      "bookingCreated": "New bookings",
+      "bookingAssigned": "Bookings assigned",
+      "bookingCancelled": "Bookings cancelled",
+      "bookingCompleted": "Trips completed"
+    },
+    "sort": {
+      "received": "Received",
+      "type": "Type",
+      "title": "Title",
+      "readState": "Read state"
+    },
+    "toast": {
+      "allRead": "All notifications marked as read",
+      "deleted": "Notification deleted"
+    }
+  },
+  "cart": {
+    "title": "Cart",
+    "countLine": "({count} items)",
+    "countLineOne": "(1 item)",
+    "badgeTitle": "{count} items in the cart",
+    "badgeTitleOne": "1 item in the cart",
+    "badgeTitleNone": "Cart is empty",
+    "empty": "Your cart is empty",
+    "emptyHint": "Items you add appear here.",
+    "subtotal": "Subtotal",
+    "viewCart": "View cart",
+    "checkout": "Checkout",
+    "remove": "Remove",
+    "decrease": "Decrease quantity",
+    "increase": "Increase quantity"
+  },
+  "time": {
+    "justNow": "just now",
+    "minutes": "{count}m ago",
+    "hours": "{count}h ago",
+    "days": "{count}d ago"
+  },
+  "stock": {
+    "lowOnStock": "Low on stock",
+    "receiveStock": "Receive stock",
+    "alertsBelow": "Alerts below {count}",
+    "out": "Out",
+    "left": "{count} left",
+    "allAbove": "Everything is above its low-stock threshold."
+  },
+  "nav": {
+    "groups": {
+      "Overview": "Overview",
+      "Catalog": "Catalog",
+      "Sales": "Sales",
+      "Inventory": "Inventory",
+      "Content": "Content",
+      "Customers": "Customers",
+      "Shop": "Shop",
+      "My Account": "My Account",
+      "Administration": "Administration"
+    },
+    "items": {
+      "Dashboard": "Dashboard",
+      "Notifications": "Notifications",
+      "Products": "Products",
+      "Categories": "Categories",
+      "Brand Names": "Brand Names",
+      "Attributes": "Attributes",
+      "Master Attributes": "Master Attributes",
+      "Master Entries": "Master Entries",
+      "Orders": "Orders",
+      "Purchases": "Purchases",
+      "Purchase History": "Purchase History",
+      "Receive Stock": "Receive Stock",
+      "Price Histories": "Price Histories",
+      "Pages": "Pages",
+      "Media": "Media",
+      "Reviews": "Reviews",
+      "Contact Messages": "Contact Messages",
+      "Subscribers": "Subscribers",
+      "Users": "Users",
+      "Staff": "Staff",
+      "Staff Salaries": "Staff Salaries",
+      "Suppliers": "Suppliers",
+      "Stores": "Stores",
+      "Settings": "Settings",
+      "Profile": "Profile",
+      "Cart": "Cart",
+      "Checkout": "Checkout",
+      "Wishlist": "Wishlist",
+      "POS": "POS"
+    }
+  },
+  "order": {
+    "status": {
+      "PENDING": "Pending",
+      "CONFIRMED": "Confirmed",
+      "SHIPPED": "Shipped",
+      "DELIVERED": "Delivered",
+      "CANCELLED": "Cancelled",
+      "RETURNED": "Returned"
+    }
+  }
+}

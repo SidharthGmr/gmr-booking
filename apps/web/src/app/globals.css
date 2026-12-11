@@ -1,0 +1,526 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+
+    --background: 0 0% 100%;
+    --foreground: 222.2 47.4% 11.2%;
+    --muted: 210 40% 96.1%;
+    --muted-foreground: 215.4 16.3% 46.9%;
+    --primary: 214.4 85.4% 18.8%;
+    --primary-foreground: 0 0% 100%;
+    --secondary: 170.4 91.2% 35.7%;
+    --secondary-foreground: 214.4 85.4% 12%;
+    --popover: 0 0% 100%;
+    --popover-foreground: 222.2 47.4% 11.2%;
+    --input: 214.3 31.8% 91.4%;
+    --accent: 210 40% 96.1%;
+    --accent-foreground: 222.2 47.4% 11.2%;
+    --card: 0 0% 100%;
+    --card-foreground: 222.2 47.4% 11.2%;
+    --border: 214.3 31.8% 91.4%;
+    --destructive: 0 100% 50%;
+    --destructive-foreground: 210 40% 98%;
+    --ring: 214.4 70% 45%;
+    --radius: 0.5rem;
+
+    --sidebar-background: 0 0% 98%;
+    --sidebar-foreground: 240 5.3% 26.1%;
+    --sidebar-primary: 214.4 85.4% 18.8%;
+    --sidebar-primary-foreground: 0 0% 100%;
+    --sidebar-accent: 240 4.8% 95.9%;
+    --sidebar-accent-foreground: 240 5.9% 10%;
+    --sidebar-border: 220 13% 91%;
+    --sidebar-ring: 217.2 91.2% 59.8%;
+
+
+  
+    /* Storefront skin. Kept separate from the shadcn tokens above so the public shop can be
+       rebranded per store without shifting the admin UI, and so every palette below keeps a
+       matching set - a hard-coded orange hero would ignore .dark/.red/.green entirely. */
+    --storefront-hero-from: var(--primary);
+    --storefront-hero-to: var(--primary);
+    --storefront-hero-foreground: 0 0% 100%;
+    --storefront-hero-cta: 0 0% 100%;
+    --storefront-hero-cta-foreground: var(--primary);
+    --storefront-accent: var(--secondary);
+    --storefront-accent-foreground: var(--secondary-foreground);
+    --storefront-surface: 222.2 47.4% 11.2%;
+    --storefront-surface-heading: 0 0% 100%;
+    --storefront-surface-foreground: 212.7 26.8% 83.9%;
+    --storefront-surface-muted: 215 20.2% 65.1%;
+    --storefront-surface-border: 217.2 32.6% 17.5%;
+    --storefront-promo-1: var(--primary);
+    --storefront-promo-1-foreground: var(--primary-foreground);
+    --storefront-promo-2: 170.4 91.2% 35.7%;
+    --storefront-promo-2-foreground: 0 0% 100%;
+    --storefront-promo-3: 346.8 77.2% 49.8%;
+    --storefront-promo-3-foreground: 0 0% 100%;
+  }
+
+  .dark {
+    --background: 20 14.3% 4.1%;
+    --foreground: 0 0% 95%;
+    --card: 24 9.8% 10%;
+    --card-foreground: 0 0% 95%;
+    --popover: 0 0% 9%;
+    --popover-foreground: 0 0% 95%;
+    --primary: 213 65% 58%;
+    --primary-foreground: 214.4 85% 10%;
+    --secondary: 170.4 80% 42%;
+    --secondary-foreground: 170 90% 8%;
+    --muted: 0 0% 15%;
+    --muted-foreground: 240 5% 64.9%;
+    --accent: 12 6.5% 15.1%;
+    --accent-foreground: 0 0% 98%;
+    --destructive: 0 62.8% 30.6%;
+    --destructive-foreground: 0 85.7% 97.3%;
+    --border: 240 3.7% 15.9%;
+    --input: 240 3.7% 15.9%;
+    --ring: 213 65% 58%;
+    --radius: 0.5rem;
+
+    --sidebar-background: 240 5.9% 10%;
+    --sidebar-foreground: 240 4.8% 95.9%;
+    --sidebar-primary: 213 65% 58%;
+    --sidebar-primary-foreground: 214.4 85% 10%;
+    --sidebar-accent: 240 3.7% 15.9%;
+    --sidebar-accent-foreground: 240 4.8% 95.9%;
+    --sidebar-border: 240 3.7% 15.9%;
+    --sidebar-ring: 217.2 91.2% 59.8%;
+
+
+
+  
+    /* Storefront skin. Kept separate from the shadcn tokens above so the public shop can be
+       rebranded per store without shifting the admin UI, and so every palette below keeps a
+       matching set - a hard-coded orange hero would ignore .dark/.red/.green entirely. */
+    --storefront-hero-from: var(--primary);
+    --storefront-hero-to: var(--primary);
+    --storefront-hero-foreground: 0 0% 100%;
+    --storefront-hero-cta: 0 0% 100%;
+    --storefront-hero-cta-foreground: var(--primary);
+    --storefront-accent: var(--secondary);
+    --storefront-accent-foreground: var(--secondary-foreground);
+    --storefront-surface: 24 9.8% 10%;
+    --storefront-surface-heading: 0 0% 98%;
+    --storefront-surface-foreground: 0 0% 85%;
+    --storefront-surface-muted: 240 5% 64.9%;
+    --storefront-surface-border: 240 3.7% 15.9%;
+    --storefront-promo-1: var(--primary);
+    --storefront-promo-1-foreground: var(--primary-foreground);
+    --storefront-promo-2: 170.4 80% 38%;
+    --storefront-promo-2-foreground: 0 0% 100%;
+    --storefront-promo-3: 345.3 82.7% 40.8%;
+    --storefront-promo-3-foreground: 0 0% 100%;
+  }
+
+  .red {
+    --background: 0 0% 100%;
+    --foreground: 222.2 47.4% 11.2%;
+    --muted: 210 40% 96.1%;
+    --muted-foreground: 215.4 16.3% 46.9%;
+    --primary: 0 72% 51%;
+    --primary-foreground: 0 0% 100%;
+    --secondary: 210 40% 96.1%;
+    --secondary-foreground: 222.2 47.4% 11.2%;
+    --popover: 0 0% 100%;
+    --popover-foreground: 222.2 47.4% 11.2%;
+    --input: 214.3 31.8% 91.4%;
+    --accent: 210 40% 96.1%;
+    --accent-foreground: 222.2 47.4% 11.2%;
+    --card: 0 0% 100%;
+    --card-foreground: 222.2 47.4% 11.2%;
+    --border: 214.3 31.8% 91.4%;
+    --destructive: 0 100% 50%;
+    --destructive-foreground: 210 40% 98%;
+    --ring: 0 72% 51%;
+    --radius: 0.5rem;
+
+    --sidebar-background: 0 0% 98%;
+    --sidebar-foreground: 240 5.3% 26.1%;
+    --sidebar-primary: 0 72% 51%;
+    --sidebar-primary-foreground: 0 0% 98%;
+    --sidebar-accent: 240 4.8% 95.9%;
+    --sidebar-accent-foreground: 240 5.9% 10%;
+    --sidebar-border: 220 13% 91%;
+    --sidebar-ring: 0 72% 51%;
+  
+    /* Storefront skin. Kept separate from the shadcn tokens above so the public shop can be
+       rebranded per store without shifting the admin UI, and so every palette below keeps a
+       matching set - a hard-coded orange hero would ignore .dark/.red/.green entirely. */
+    --storefront-hero-from: var(--primary);
+    --storefront-hero-to: var(--primary);
+    --storefront-hero-foreground: 0 0% 100%;
+    --storefront-hero-cta: 0 0% 100%;
+    --storefront-hero-cta-foreground: var(--primary);
+    --storefront-accent: var(--secondary);
+    --storefront-accent-foreground: var(--secondary-foreground);
+    --storefront-surface: 222.2 47.4% 11.2%;
+    --storefront-surface-heading: 0 0% 100%;
+    --storefront-surface-foreground: 212.7 26.8% 83.9%;
+    --storefront-surface-muted: 215 20.2% 65.1%;
+    --storefront-surface-border: 217.2 32.6% 17.5%;
+    --storefront-promo-1: var(--primary);
+    --storefront-promo-1-foreground: var(--primary-foreground);
+    --storefront-promo-2: 0 72% 51%;
+    --storefront-promo-2-foreground: 0 0% 100%;
+    --storefront-promo-3: 24.6 95% 53.1%;
+    --storefront-promo-3-foreground: 0 0% 100%;
+  }
+
+  .green {
+    --background: 0 0% 100%;
+    --foreground: 222.2 47.4% 11.2%;
+    --muted: 210 40% 96.1%;
+    --muted-foreground: 215.4 16.3% 46.9%;
+    --primary: 142 71% 45%;
+    --primary-foreground: 0 0% 100%;
+    --secondary: 210 40% 96.1%;
+    --secondary-foreground: 222.2 47.4% 11.2%;
+    --popover: 0 0% 100%;
+    --popover-foreground: 222.2 47.4% 11.2%;
+    --input: 214.3 31.8% 91.4%;
+    --accent: 210 40% 96.1%;
+    --accent-foreground: 222.2 47.4% 11.2%;
+    --card: 0 0% 100%;
+    --card-foreground: 222.2 47.4% 11.2%;
+    --border: 214.3 31.8% 91.4%;
+    --destructive: 0 100% 50%;
+    --destructive-foreground: 210 40% 98%;
+    --ring: 142 71% 45%;
+    --radius: 0.5rem;
+
+    --sidebar-background: 0 0% 98%;
+    --sidebar-foreground: 240 5.3% 26.1%;
+    --sidebar-primary: 142 71% 45%;
+    --sidebar-primary-foreground: 0 0% 98%;
+    --sidebar-accent: 240 4.8% 95.9%;
+    --sidebar-accent-foreground: 240 5.9% 10%;
+    --sidebar-border: 220 13% 91%;
+    --sidebar-ring: 142 71% 45%;
+  
+    /* Storefront skin. Kept separate from the shadcn tokens above so the public shop can be
+       rebranded per store without shifting the admin UI, and so every palette below keeps a
+       matching set - a hard-coded orange hero would ignore .dark/.red/.green entirely. */
+    --storefront-hero-from: var(--primary);
+    --storefront-hero-to: var(--primary);
+    --storefront-hero-foreground: 0 0% 100%;
+    --storefront-hero-cta: 0 0% 100%;
+    --storefront-hero-cta-foreground: var(--primary);
+    --storefront-accent: var(--secondary);
+    --storefront-accent-foreground: var(--secondary-foreground);
+    --storefront-surface: 222.2 47.4% 11.2%;
+    --storefront-surface-heading: 0 0% 100%;
+    --storefront-surface-foreground: 212.7 26.8% 83.9%;
+    --storefront-surface-muted: 215 20.2% 65.1%;
+    --storefront-surface-border: 217.2 32.6% 17.5%;
+    --storefront-promo-1: var(--primary);
+    --storefront-promo-1-foreground: var(--primary-foreground);
+    --storefront-promo-2: 142 71% 45%;
+    --storefront-promo-2-foreground: 0 0% 100%;
+    --storefront-promo-3: 200.4 98% 39.4%;
+    --storefront-promo-3-foreground: 0 0% 100%;
+  }
+
+  /* Duotone palettes: unlike .red/.green, which recolor --primary alone, these set --primary and
+     --secondary as a pair, so buttons, charts and the storefront hero all carry both colors. */
+  .sunset {
+    --background: 0 0% 100%;
+    --foreground: 222.2 47.4% 11.2%;
+    --muted: 210 40% 96.1%;
+    --muted-foreground: 215.4 16.3% 46.9%;
+    --primary: 24.6 95% 53.1%;
+    --primary-foreground: 0 0% 100%;
+    --secondary: 346.8 77.2% 49.8%;
+    --secondary-foreground: 0 0% 100%;
+    --popover: 0 0% 100%;
+    --popover-foreground: 222.2 47.4% 11.2%;
+    --input: 214.3 31.8% 91.4%;
+    --accent: 210 40% 96.1%;
+    --accent-foreground: 222.2 47.4% 11.2%;
+    --card: 0 0% 100%;
+    --card-foreground: 222.2 47.4% 11.2%;
+    --border: 214.3 31.8% 91.4%;
+    --destructive: 0 100% 50%;
+    --destructive-foreground: 210 40% 98%;
+    --ring: 24.6 95% 53.1%;
+    --radius: 0.5rem;
+
+    --sidebar-background: 0 0% 98%;
+    --sidebar-foreground: 240 5.3% 26.1%;
+    --sidebar-primary: 24.6 95% 53.1%;
+    --sidebar-primary-foreground: 0 0% 98%;
+    --sidebar-accent: 240 4.8% 95.9%;
+    --sidebar-accent-foreground: 240 5.9% 10%;
+    --sidebar-border: 220 13% 91%;
+    --sidebar-ring: 24.6 95% 53.1%;
+
+    --storefront-hero-from: var(--primary);
+    --storefront-hero-to: var(--secondary);
+    --storefront-hero-foreground: 0 0% 100%;
+    --storefront-hero-cta: 0 0% 100%;
+    --storefront-hero-cta-foreground: var(--primary);
+    --storefront-accent: var(--secondary);
+    --storefront-accent-foreground: var(--secondary-foreground);
+    --storefront-surface: 222.2 47.4% 11.2%;
+    --storefront-surface-heading: 0 0% 100%;
+    --storefront-surface-foreground: 212.7 26.8% 83.9%;
+    --storefront-surface-muted: 215 20.2% 65.1%;
+    --storefront-surface-border: 217.2 32.6% 17.5%;
+    --storefront-promo-1: var(--primary);
+    --storefront-promo-1-foreground: var(--primary-foreground);
+    --storefront-promo-2: var(--secondary);
+    --storefront-promo-2-foreground: 0 0% 100%;
+    --storefront-promo-3: 24.6 95% 53.1%;
+    --storefront-promo-3-foreground: 0 0% 100%;
+  }
+
+  .royal {
+    --background: 0 0% 100%;
+    --foreground: 222.2 47.4% 11.2%;
+    --muted: 210 40% 96.1%;
+    --muted-foreground: 215.4 16.3% 46.9%;
+    --primary: 262 83% 58%;
+    --primary-foreground: 0 0% 100%;
+    --secondary: 38 92% 50%;
+    --secondary-foreground: 26 83% 14%;
+    --popover: 0 0% 100%;
+    --popover-foreground: 222.2 47.4% 11.2%;
+    --input: 214.3 31.8% 91.4%;
+    --accent: 210 40% 96.1%;
+    --accent-foreground: 222.2 47.4% 11.2%;
+    --card: 0 0% 100%;
+    --card-foreground: 222.2 47.4% 11.2%;
+    --border: 214.3 31.8% 91.4%;
+    --destructive: 0 100% 50%;
+    --destructive-foreground: 210 40% 98%;
+    --ring: 262 83% 58%;
+    --radius: 0.5rem;
+
+    --sidebar-background: 0 0% 98%;
+    --sidebar-foreground: 240 5.3% 26.1%;
+    --sidebar-primary: 262 83% 58%;
+    --sidebar-primary-foreground: 0 0% 98%;
+    --sidebar-accent: 240 4.8% 95.9%;
+    --sidebar-accent-foreground: 240 5.9% 10%;
+    --sidebar-border: 220 13% 91%;
+    --sidebar-ring: 262 83% 58%;
+
+    --storefront-hero-from: var(--primary);
+    --storefront-hero-to: var(--secondary);
+    --storefront-hero-foreground: 0 0% 100%;
+    --storefront-hero-cta: 0 0% 100%;
+    --storefront-hero-cta-foreground: var(--primary);
+    --storefront-accent: var(--secondary);
+    --storefront-accent-foreground: var(--secondary-foreground);
+    --storefront-surface: 222.2 47.4% 11.2%;
+    --storefront-surface-heading: 0 0% 100%;
+    --storefront-surface-foreground: 212.7 26.8% 83.9%;
+    --storefront-surface-muted: 215 20.2% 65.1%;
+    --storefront-surface-border: 217.2 32.6% 17.5%;
+    --storefront-promo-1: var(--primary);
+    --storefront-promo-1-foreground: var(--primary-foreground);
+    --storefront-promo-2: var(--secondary);
+    --storefront-promo-2-foreground: 26 83% 14%;
+    --storefront-promo-3: 262 83% 58%;
+    --storefront-promo-3-foreground: 0 0% 100%;
+  }
+
+
+  /*!---- Loader CSS ----*/
+  .loader-dots div {
+    animation-timing-function: cubic-bezier(0, 1, 1, 0);
+  }
+
+  .loader-dots div:nth-child(1) {
+    left: 8px;
+    animation: loader-dots1 0.6s infinite;
+  }
+
+  .loader-dots div:nth-child(2) {
+    left: 8px;
+    animation: loader-dots2 0.6s infinite;
+  }
+
+  .loader-dots div:nth-child(3) {
+    left: 32px;
+    animation: loader-dots2 0.6s infinite;
+  }
+
+  .loader-dots div:nth-child(4) {
+    left: 56px;
+    animation: loader-dots3 0.6s infinite;
+  }
+
+  @keyframes loader-dots1 {
+    0% {
+      transform: scale(0);
+    }
+
+    100% {
+      transform: scale(1);
+    }
+  }
+
+  @keyframes loader-dots3 {
+    0% {
+      transform: scale(1);
+    }
+
+    100% {
+      transform: scale(0);
+    }
+  }
+
+  @keyframes loader-dots2 {
+    0% {
+      transform: translate(0, 0);
+    }
+
+    100% {
+      transform: translate(24px, 0);
+    }
+  }
+
+  /* Custom gradient animation */
+  @keyframes gradient {
+
+    0%,
+    100% {
+      background-position: 0% 50%;
+    }
+
+    50% {
+      background-position: 100% 50%;
+    }
+  }
+
+  .animate-gradient {
+    background-size: 200% 200%;
+    animation: gradient 8s ease infinite;
+  }
+
+  * {
+    transition: background-color 0.3s ease;
+  }
+
+  /* Custom scrollbar */
+  /* scrollbar-width: thin;
+  scrollbar-color: rgba(148, 163, 184, 0.8) rgba(148, 163, 184, 0.12); */
+
+  ::-webkit-scrollbar {
+    width: 10px;
+  }
+
+  ::-webkit-scrollbar-track {
+    background: rgba(148, 163, 184, 0.12);
+  }
+
+  ::-webkit-scrollbar-thumb {
+    background: rgba(148, 163, 184, 0.8);
+    border-radius: 9999px;
+    border: 2px solid rgba(255, 255, 255, 0.1);
+  }
+
+  ::-webkit-scrollbar-thumb:hover {
+    background: rgba(148, 163, 184, 0.95);
+  }
+
+  /* Headings inherit their colour: `body` already sets `text-foreground`, so light pages are
+     unchanged, while a heading inside a dark section takes that section's colour instead of
+     being forced back to near-black. */
+  h1,
+  h2,
+  h3,
+  h4,
+  h5,
+  h6 {
+    @apply font-normal;
+    color: inherit;
+  }
+
+  h1 {
+    @apply text-lg lg:text-xl !leading-tight;
+  }
+
+  h2 {
+    @apply text-sm lg:text-lg;
+  }
+
+  h3 {
+    @apply text-sm lg:text-lg;
+  }
+
+  h4 {
+    @apply text-lg;
+  }
+
+  h5 {
+    @apply text-sm;
+  }
+
+  h6 {
+    @apply text-sm;
+  }
+
+  /* p {
+    @apply text-sm leading-relaxed font-normal text-muted-foreground mb-3;
+  } */
+  p {
+    @apply text-[15px] leading-[25px] font-normal mb-[8px];
+  }
+
+  li {
+    @apply text-[15px] leading-[25px] font-normal;
+  }
+
+  a {
+    @apply text-primary;
+  }
+
+  small {
+    @apply leading-5 text-xs;
+  }
+
+
+
+  .gradient-bg {
+    background: linear-gradient(90deg, hsl(var(--blue)), hsl(var(--cyan)), hsl(var(--blue)), hsl(var(--cyan)));
+    background-size: 400% 400%;
+  }
+
+
+
+
+}
+
+
+
+@layer base {
+  * {
+    @apply border-border;
+
+
+  }
+
+  /* Drives the step timer on the storefront showcase. */
+  @keyframes showcase-progress {
+    from {
+      width: 0%;
+    }
+    to {
+      width: 100%;
+    }
+  }
+
+  body {
+    @apply bg-background text-foreground;
+
+
+  }
+
+
+}

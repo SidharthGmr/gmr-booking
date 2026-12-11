@@ -1,0 +1,34 @@
+{
+  "name": "cms",
+  "private": true,
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "dev": "concurrently -n api,web -c blue,green \"npm run dev:api\" \"npm run dev:web\"",
+    "dev:web": "npm run dev -w @cms/web",
+    "dev:api": "npm run dev -w @cms/api",
+    "build": "npm run build:types && npm run build -w @cms/api && npm run build -w @cms/web",
+    "build:types": "npm run build -w @cms/types",
+    "build:web": "npm run build:types && npm run build -w @cms/web",
+    "build:api": "npm run build:types && npm run build -w @cms/api",
+    "typecheck": "npm run typecheck -w @cms/api && npm run typecheck -w @cms/web",
+    "lint": "npm run lint -w @cms/web",
+    "start:api": "npm run start -w @cms/api",
+    "start:web": "npm run start -w @cms/web",
+    "migrate:deploy": "npm run migrate:deploy -w @cms/api"
+  },
+  "devDependencies": {
+    "concurrently": "^10.0.3",
+    "prettier": "^3.7.4",
+    "typescript": "5.9.2"
+  },
+  "overrides": {
+    "@types/react": "^18",
+    "@types/react-dom": "^18"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}
