@@ -1,15 +1,13 @@
-import HeaderDashboard from '@/components/Header/dashboard/page';
-import { AppSidebar } from '@/components/Header/dashboard/sidebar/app-sidebar';
-import { SidebarInset, SidebarProvider } from '@/components/ui/sidebar';
+'use client';
 
-export default function AdminLayout({ children }: { children: React.ReactNode }) {
+import type { ReactNode } from 'react';
+import { AppShell } from '@/components/layout/AppShell';
+import { ProtectedRoute } from '@/components/layout/RouteGuards';
+
+export default function AdminLayout({ children }: { children: ReactNode }) {
   return (
-    <SidebarProvider>
-      <AppSidebar />
-      <SidebarInset>
-        <HeaderDashboard />
-        <div className="flex-1 p-3 sm:p-4 lg:p-6">{children}</div>
-      </SidebarInset>
-    </SidebarProvider>
+    <ProtectedRoute roles={['ADMIN']}>
+      <AppShell>{children}</AppShell>
+    </ProtectedRoute>
   );
 }

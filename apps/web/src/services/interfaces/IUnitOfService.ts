@@ -1,53 +1,30 @@
-import IAccountService from './IAccountService';
-import ICategoryService from './ICategoryService';
-import ICmsPageService from './ICmsPageService';
-import IContactMessageService from './IContactMessageService';
-import IDateTimeService from './IDateTimeService';
-import IErrorHandlerService from './IErrorHandlerService';
-import IEmailService from './IEmailService';
-import IMapService from './IMapService';
-import IHttpService from './IHttpService';
-import IMediaService from './IMediaService';
-import IMenuService from './IMenuService';
-import INotificationService from './INotificationService';
-import IPostService from './IPostService';
-import ISubscriberService from './ISubscriberService';
-import IUserListService from './IUserListService.ts';
-import IVehicleTypeService from './IVehicleTypeService';
-import IRideService from './IRideService';
-import IDriverPortalService from './IDriverPortalService';
-import ITaxiAdminService from './ITaxiAdminService';
-import IFleetService from './IFleetService';
-import IDriverService from './IDriverService';
-import IVehicleService from './IVehicleService';
-import IBookingService from './IBookingService';
+import type IAuthService from './IAuthService';
+import type IBookingService from './IBookingService';
+import type IDashboardService from './IDashboardService';
+import type IDriverService from './IDriverService';
+import type IDriverTripService from './IDriverTripService';
+import type IFareService from './IFareService';
+import type IFleetService from './IFleetService';
+import type IGeocodingService from './IGeocodingService';
+import type IPaymentService from './IPaymentService';
+import type IReviewService from './IReviewService';
+import type IRoutingService from './IRoutingService';
+import type IUserService from './IUserService';
+import type IVehicleService from './IVehicleService';
 
+/** Every service behind one resolvable object — hooks depend on this alone. */
 export default interface IUnitOfService {
-  HttpService: IHttpService;
-  AccountService: IAccountService;
-  DateTimeService: IDateTimeService;
-  ErrorHandlerService: IErrorHandlerService;
-  EmailService: IEmailService;
-  MapService: IMapService;
-  UserListService: IUserListService;
-  CategoryService: ICategoryService;
-  PostService: IPostService;
-  CmsPageService: ICmsPageService;
-  ContactMessageService: IContactMessageService;
-  SubscriberService: ISubscriberService;
-  NotificationService: INotificationService;
-  MediaService: IMediaService;
-  MenuService: IMenuService;
-  VehicleTypeService: IVehicleTypeService;
-  /** The rider's own rides: quotes, booking, cancelling, rating. */
-  RideService: IRideService;
-  /** The driver's own portal: requests, trips, garage, ratings. */
-  DriverPortalService: IDriverPortalService;
-  /** Back-office pricing, takings and feedback. */
-  TaxiAdminService: ITaxiAdminService;
-  /** Company-owned cars and counter rentals. */
-  FleetService: IFleetService;
-  DriverService: IDriverService;
-  VehicleService: IVehicleService;
+  AuthService: IAuthService;
   BookingService: IBookingService;
+  DashboardService: IDashboardService;
+  DriverService: IDriverService;
+  DriverTripService: IDriverTripService;
+  FareService: IFareService;
+  FleetService: IFleetService;
+  GeocodingService: IGeocodingService;
+  PaymentService: IPaymentService;
+  ReviewService: IReviewService;
+  RoutingService: IRoutingService;
+  UserService: IUserService;
+  VehicleService: IVehicleService;
 }

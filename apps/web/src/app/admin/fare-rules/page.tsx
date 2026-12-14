@@ -1,5 +1,7 @@
-import { FareRulesScreen } from '@/components/taxi/admin/fare-rules';
+'use client';
 
-export default function AdminFareRulesPage() {
-  return <FareRulesScreen />;
+import { FareRulesPage } from '@/components/features/admin/FareRulesPage';
+
+export default function Page() {
+  return <FareRulesPage />;
 }

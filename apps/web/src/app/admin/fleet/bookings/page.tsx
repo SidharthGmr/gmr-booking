@@ -1,5 +1,7 @@
-import FleetBookingsScreen from '@/components/taxi/fleet/bookings';
+'use client';
 
-export default function AdminFleetBookingsPage() {
-  return <FleetBookingsScreen />;
+import { FleetBookingsPage } from '@/components/features/admin/fleet/FleetBookingsPage';
+
+export default function Page() {
+  return <FleetBookingsPage />;
 }

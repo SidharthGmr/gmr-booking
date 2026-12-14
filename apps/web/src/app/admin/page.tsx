@@ -1,15 +1,7 @@
-import AdminDashboard from '@/components/admin-home/dashboard';
-import config from '@/config';
-import { Metadata } from 'next';
+'use client';
 
-export const metadata: Metadata = {
-  title: `Dashboard - ${config.appName}`,
-};
+import { AdminDashboardPage } from '@/components/features/admin/AdminDashboardPage';
 
-export default function AdminPage() {
-  return (
-    <div className="mx-auto w-full max-w-7xl">
-      <AdminDashboard />
-    </div>
-  );
+export default function Page() {
+  return <AdminDashboardPage />;
 }

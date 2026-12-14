@@ -1,5 +1,7 @@
-import { AdminReviewsScreen } from '@/components/taxi/admin/reviews';
+'use client';
 
-export default function AdminReviewsPage() {
-  return <AdminReviewsScreen />;
+import { AdminReviewsPage } from '@/components/features/admin/AdminReviewsPage';
+
+export default function Page() {
+  return <AdminReviewsPage />;
 }

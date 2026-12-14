@@ -1,5 +1,0 @@
--- AlterTable
-ALTER TABLE "Booking" ADD COLUMN     "fareRuleId" INTEGER,
-ADD COLUMN     "minimumFare" DECIMAL(10,2) NOT NULL DEFAULT 0,
-ADD COLUMN     "perKmRate" DECIMAL(10,2) NOT NULL DEFAULT 0;
-

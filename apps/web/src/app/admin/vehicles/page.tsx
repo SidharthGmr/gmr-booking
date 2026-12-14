@@ -1,11 +1,7 @@
-import VehicleListingWrapper from '@/components/features/vehicles/listing-wrapper';
-import config from '@/config';
-import { Metadata } from 'next';
+'use client';
 
-export const metadata: Metadata = {
-  title: `Cabs - ${config.appName}`,
-};
+import { AdminVehiclesPage } from '@/components/features/admin/AdminVehiclesPage';
 
-export default function AdminVehiclesPage() {
-  return <VehicleListingWrapper />;
+export default function Page() {
+  return <AdminVehiclesPage />;
 }

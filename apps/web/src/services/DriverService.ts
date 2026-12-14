@@ -1,20 +1,19 @@
+import type {
+  ApiResponse,
+  DriverListParams,
+  DriverStatsDto,
+  IDriver,
+  PaginatedData,
+  UpdateAvailabilityDto,
+  UpdateDriverProfileDto,
+  VerifyDriverDto,
+} from '@taxi/shared';
 import { injectable } from 'inversify';
-import { AxiosResponse } from 'axios';
-import { TYPES } from '@/config/types';
 import { container } from '@/config/ioc';
-import IHttpService from './interfaces/IHttpService';
-import IDriverService from './interfaces/IDriverService';
-import {
-  DriverVerificationModel,
-  CreateDriverModel,
-  CustomResponse as Response,
-  DriverDto,
-  DriverFilterParams,
-  DriverListItemDto,
-  DriverOptionDto,
-  ListResponseDto,
-  UpdateDriverModel,
-} from '@cms/types';
+import { TYPES } from '@/config/types';
+import { cleanParams } from './api-client';
+import type IDriverService from './interfaces/IDriverService';
+import type IHttpService from './interfaces/IHttpService';
 
 @injectable()
 export default class DriverService implements IDriverService {
@@ -24,39 +23,46 @@ export default class DriverService implements IDriverService {
     this.httpService = httpService;
   }
 
-  create(model: CreateDriverModel): Promise<AxiosResponse<Response<DriverDto>>> {
-    return this.httpService.call().post<DriverDto, AxiosResponse<Response<DriverDto>>>('/drivers', model);
+  async getMe(): Promise<IDriver> {
+    const { data } = await this.httpService.call().get<ApiResponse<IDriver>>('/drivers/me');
+    return data.data;
   }
 
-  getAll(params?: DriverFilterParams): Promise<AxiosResponse<Response<ListResponseDto<DriverListItemDto>>>> {
-    return this.httpService
+  async updateMe(dto: UpdateDriverProfileDto): Promise<IDriver> {
+    const { data } = await this.httpService.call().patch<ApiResponse<IDriver>>('/drivers/me', dto);
+    return data.data;
+  }
+
+  async updateAvailability(dto: UpdateAvailabilityDto): Promise<IDriver> {
+    const { data } = await this.httpService
       .call()
-      .get<ListResponseDto<DriverListItemDto>, AxiosResponse<Response<ListResponseDto<DriverListItemDto>>>>('/drivers', { params });
+      .patch<ApiResponse<IDriver>>('/drivers/me/availability', dto);
+    return data.data;
   }
 
-  getById(id: number | string): Promise<AxiosResponse<Response<DriverDto>>> {
-    return this.httpService.call().get<DriverDto, AxiosResponse<Response<DriverDto>>>(`/drivers/${id}`);
+  async getStats(): Promise<DriverStatsDto> {
+    const { data } = await this.httpService
+      .call()
+      .get<ApiResponse<DriverStatsDto>>('/drivers/me/stats');
+    return data.data;
   }
 
-  getOptions(): Promise<AxiosResponse<Response<DriverOptionDto[]>>> {
-    return this.httpService.call().get<DriverOptionDto[], AxiosResponse<Response<DriverOptionDto[]>>>('/drivers/options');
+  async list(params: DriverListParams): Promise<PaginatedData<IDriver>> {
+    const { data } = await this.httpService
+      .call()
+      .get<ApiResponse<PaginatedData<IDriver>>>('/drivers', { params: cleanParams(params) });
+    return data.data;
   }
 
-  update(id: number | string, model: UpdateDriverModel): Promise<AxiosResponse<Response<DriverDto>>> {
-    return this.httpService.call().put<DriverDto, AxiosResponse<Response<DriverDto>>>(`/drivers/${id}`, model);
+  async getById(id: string): Promise<IDriver> {
+    const { data } = await this.httpService.call().get<ApiResponse<IDriver>>(`/drivers/${id}`);
+    return data.data;
   }
 
-  delete(id: number | string): Promise<AxiosResponse<Response<DriverDto>>> {
-    return this.httpService.call().delete<DriverDto, AxiosResponse<Response<DriverDto>>>(`/drivers/${id}`);
-  }
-
-  /**
-   * Approving or rejecting a driver's licence.
-   *
-   * Admin-only at the API, and refused on the caller's own driver record - a driver who
-   * could approve themselves is not verified by anyone.
-   */
-  setVerification(id: number | string, model: DriverVerificationModel): Promise<AxiosResponse<Response<DriverDto>>> {
-    return this.httpService.call().patch<DriverDto, AxiosResponse<Response<DriverDto>>>(`/drivers/${id}/verification`, model);
+  async verify(id: string, dto: VerifyDriverDto): Promise<IDriver> {
+    const { data } = await this.httpService
+      .call()
+      .patch<ApiResponse<IDriver>>(`/drivers/${id}/verification`, dto);
+    return data.data;
   }
 }

@@ -1,0 +1,7 @@
+{
+  "/(guest)/login/page": "app/(guest)/login/page.js",
+  "/customer/page": "app/customer/page.js",
+  "/admin/page": "app/admin/page.js",
+  "/driver/page": "app/driver/page.js",
+  "/(public)/page": "app/(public)/page.js"
+}

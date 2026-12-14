@@ -1,11 +1,7 @@
-import BookingListingWrapper from '@/components/features/bookings/listing-wrapper';
-import config from '@/config';
-import { Metadata } from 'next';
+'use client';
 
-export const metadata: Metadata = {
-  title: `Bookings - ${config.appName}`,
-};
+import { AdminBookingsPage } from '@/components/features/admin/AdminBookingsPage';
 
-export default function AdminBookingsPage() {
-  return <BookingListingWrapper />;
+export default function Page() {
+  return <AdminBookingsPage />;
 }

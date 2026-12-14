@@ -1,5 +1,7 @@
-import { AdminPaymentsScreen } from '@/components/taxi/admin/payments';
+'use client';
 
-export default function AdminPaymentsPage() {
-  return <AdminPaymentsScreen />;
+import { AdminPaymentsPage } from '@/components/features/admin/AdminPaymentsPage';
+
+export default function Page() {
+  return <AdminPaymentsPage />;
 }

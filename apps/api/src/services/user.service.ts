@@ -1,158 +1,53 @@
-import { Role as PrismaRole, Status as PrismaStatus, users } from "@prisma/client";
-import { inject, injectable } from "inversify";
-import { TYPES } from "../config/ioc.types";
+import {
+  IUser,
+  PaginatedData,
+  UpdateProfileDto,
+  UpdateUserStatusDto,
+  UserListParams,
+} from '@taxi/shared';
+import { inject, injectable } from 'inversify';
+import { TYPES } from '../container/types';
+import { AuthUser } from '../interfaces/common/auth-user.interface';
+import { IUserRepository } from '../interfaces/repositories';
+import { IUserService } from '../interfaces/services';
+import { toUserModel } from '../mappers/user.mapper';
+import { AppError } from '../utils/app-error';
+import { toPaginated } from '../utils/pagination';
 
-import type IUnitOfWork from "../repository/interfaces/iunitofwork.repository";
-import type { IDateTimeService } from "./interfaces/idatetime.service";
-import type { IUserService } from "./interfaces/Iuser.service";
-
-import type { UserWithProfile } from "../repository/user-profile.mapper";
-import { ListResponseDto, UpdateUserDto, UserDto, UserFilterParams } from '@cms/types';
 @injectable()
 export class UserService implements IUserService {
-  constructor(
-    @inject(TYPES.IUnitOfWork) private unitOfWork: IUnitOfWork,
-    @inject(TYPES.IDateTimeService)
-    private dateTime: IDateTimeService
-  ) { }
+  constructor(@inject(TYPES.UserRepository) private readonly userRepository: IUserRepository) {}
 
-
-  async getAll(filters: UserFilterParams): Promise<ListResponseDto<UserDto>> {
-    return this.unitOfWork.User.findAll(filters);
+  async getProfile(userId: string): Promise<IUser> {
+    return this.getById(userId);
   }
 
-  async getUserById(userId: string): Promise<UserDto | null> {
-    const user = await this.unitOfWork.User.findById(userId);
-    if (!user) {
-      return null;
+  async updateProfile(userId: string, dto: UpdateProfileDto): Promise<IUser> {
+    if (dto.phone) {
+      const owner = await this.userRepository.findByPhone(dto.phone);
+      if (owner && owner.id !== userId) {
+        throw AppError.conflict('This phone number is already used by another account');
+      }
     }
-    return user;
+    const user = await this.userRepository.update(userId, { name: dto.name, phone: dto.phone });
+    return toUserModel(user);
   }
 
-  async getByEmail(email: string): Promise<UserDto | null> {
-    const user = await this.unitOfWork.User.findByEmail(email);
-
-    if (!user) {
-      return null;
-    }
-    return user;
+  async list(params: UserListParams): Promise<PaginatedData<IUser>> {
+    const result = await this.userRepository.findMany(params);
+    return toPaginated(result, params, toUserModel);
   }
 
-  async update(userId: string, updatedData: UpdateUserDto): Promise<UserDto | null> {
-    const user = await this.unitOfWork.User.update(userId, { ...updatedData, });
-    if (!user) {
-      return null;
-    }
-    return user;
+  async getById(id: string): Promise<IUser> {
+    const user = await this.userRepository.findById(id);
+    if (!user) throw AppError.notFound('User');
+    return toUserModel(user);
   }
 
-  async updateStatus(userId: string, updatedData: UpdateUserDto): Promise<UserDto | null> {
-    const user = await this.unitOfWork.User.updateStatus(userId, { ...updatedData });
-    if (!user) {
-      return null;
-    }
-    return user;
-  }
-
-  async updateActiveStatus(userId: string, isActive: boolean): Promise<UserDto | null> {
-    const user = await this.unitOfWork.User.updateActiveStatus(userId, isActive);
-    if (!user) {
-      return null;
-    }
-    return user;
-  }
-
-  async delete(userId: string): Promise<UserDto | null> {
-    const user = await this.unitOfWork.User.delete(userId);
-    return user;
-  }
-
-  async updateRole(userId: string, role: PrismaRole): Promise<UserDto | null> {
-    const user = await this.unitOfWork.User.updateRole(userId, role);
-    if (!user) {
-      return null;
-    }
-    return user;
-  }
-
-  async updateUserByIdentifier(
-    identifier: { email?: string; userId?: string; phone?: string },
-    data: { role?: PrismaRole; status?: PrismaStatus }
-  ): Promise<UserDto | null> {
-    const { email, userId, phone } = identifier;
-
-    let user: UserDto | null = null;
-
-    if (userId) {
-      user = await this.unitOfWork.User.findById(userId);
-    } else if (email) {
-      user = await this.unitOfWork.User.findByEmail(email);
-    } else if (phone) {
-      user = await this.unitOfWork.User.findByPhone(phone);
-    }
-
-    if (!user) {
-      return null;
-    }
-
-    let result: UserDto | null = user;
-
-    if (data.role) {
-      result = await this.unitOfWork.User.updateRole(user.userId, data.role);
-    }
-
-    if (data.status) {
-      result = await this.unitOfWork.User.update(user.userId, { status: data.status });
-    }
-
-    return result;
-  }
-
-  async getUserOtp(userId: string): Promise<UserDto | null> {
-    const user = await this.unitOfWork.User.findById(userId);
-    if (!user) {
-      return null;
-    }
-    return user;
-  }
-
-  convertToDto(user: UserWithProfile, includePassword: boolean = false, token: boolean = false, refreshToken: boolean = false,): UserDto {
-    const profile = user.UserProfile;
-    return {
-      id: user.id,
-      userId: user.userId,
-      // The web client reads `usersId`; it is the same value as `userId`.
-      usersId: user.userId,
-      name: user.name,
-      userName: profile?.userName ?? '',
-      email: user.email,
-      phone: user.phone,
-      password: includePassword ? user.password : '',
-      role: user.role,
-      isActive: user.isActive,
-      isEmailVerified: user.isEmailVerified,
-      isPhoneVerified: user.isPhoneVerified,
-      loginAttempts: user.loginAttempts,
-      lastLoginAt: user.lastLoginAt,
-      lastLoginIP: user.lastLoginIP,
-      emailVerificationToken: user.emailVerificationToken,
-      emailVerificationExpires: user.emailVerificationExpires,
-      profileImageUrl: profile?.profileImageUrl ?? null,
-      createdAt: user.createdAt,
-      updatedAt: user.updatedAt,
-      status: user.status,
-      token: token ? user.token : null,
-      tokenUpdated: user.tokenUpdated,
-      refreshToken: token ? user.refreshToken : null,
-      dateOfBirth: profile?.dateOfBirth || null,
-      address: profile?.address || null,
-      city: profile?.city || null,
-      state: profile?.state || null,
-      country: profile?.country || null,
-      pincode: profile?.pincode || null,
-      bio: profile?.bio || null,
-    };
+  async updateStatus(actor: AuthUser, id: string, dto: UpdateUserStatusDto): Promise<IUser> {
+    if (actor.id === id) throw AppError.badRequest('You cannot change the status of your own account');
+    await this.getById(id);
+    const user = await this.userRepository.update(id, { status: dto.status });
+    return toUserModel(user);
   }
 }
-
-export default UserService;

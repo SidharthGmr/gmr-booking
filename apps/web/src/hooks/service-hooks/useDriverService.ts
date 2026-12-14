@@ -1,89 +1,93 @@
+import type {
+  DriverListParams,
+  UpdateAvailabilityDto,
+  UpdateDriverProfileDto,
+  VerifyDriverDto,
+} from '@taxi/shared';
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { toast } from 'sonner';
 import { container } from '@/config/ioc';
 import { TYPES } from '@/config/types';
-import { CreateDriverModel, DriverFilterParams, UpdateDriverModel } from '@cms/types';
+import type IUnitOfService from '@/services/interfaces/IUnitOfService';
+import { queryKeys } from '../query-keys';
 
-import IUnitOfService from '@/services/interfaces/IUnitOfService';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+const unitOfService = () => container.get<IUnitOfService>(TYPES.IUnitOfService);
 
-const useCreateDriver = () => {
-  const unitOfService = container.get<IUnitOfService>(TYPES.IUnitOfService);
-  const queryClient = useQueryClient();
-
-  return useMutation({
-    mutationFn: (model: CreateDriverModel) => unitOfService.DriverService.create(model),
-    onSettled: (response) => {
-      if (response && response.status === 201) {
-        queryClient.invalidateQueries({ queryKey: ['DriverService.getAll'] });
-        queryClient.invalidateQueries({ queryKey: ['DriverService.getOptions'] });
-      }
-    },
-    onError: (error) => error,
-  });
-};
-
-const useGetAllDrivers = (params?: DriverFilterParams, enabled: boolean = true) => {
-  const unitOfService = container.get<IUnitOfService>(TYPES.IUnitOfService);
-
+export function useMyDriverProfile() {
   return useQuery({
-    queryKey: ['DriverService.getAll', params],
-    queryFn: () => unitOfService.DriverService.getAll(params),
-    enabled,
+    queryKey: queryKeys.drivers.me,
+    queryFn: () => unitOfService().DriverService.getMe(),
   });
-};
+}
 
-/** The booking form's driver picker. Cached on its own key: it is read on every booking edit. */
-const useGetDriverOptions = (enabled: boolean = true) => {
-  const unitOfService = container.get<IUnitOfService>(TYPES.IUnitOfService);
-
+export function useDriverStats() {
   return useQuery({
-    queryKey: ['DriverService.getOptions'],
-    queryFn: () => unitOfService.DriverService.getOptions(),
-    enabled,
+    queryKey: queryKeys.drivers.stats,
+    queryFn: () => unitOfService().DriverService.getStats(),
+    refetchInterval: 30_000,
   });
-};
+}
 
-const useGetDriverById = (id: number | string, enabled: boolean = true) => {
-  const unitOfService = container.get<IUnitOfService>(TYPES.IUnitOfService);
+export function useUpdateDriverProfile() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (dto: UpdateDriverProfileDto) => unitOfService().DriverService.updateMe(dto),
+    onSuccess: (driver) => {
+      qc.setQueryData(queryKeys.drivers.me, driver);
+      qc.invalidateQueries({ queryKey: queryKeys.auth.me });
+      toast.success(
+        driver.verificationStatus === 'PENDING'
+          ? 'Licence updated — it will be re-verified by our team'
+          : 'Driver profile updated',
+      );
+    },
+  });
+}
 
+export function useUpdateAvailability() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (dto: UpdateAvailabilityDto) => unitOfService().DriverService.updateAvailability(dto),
+    onSuccess: (driver) => {
+      qc.setQueryData(queryKeys.drivers.me, driver);
+      qc.invalidateQueries({ queryKey: queryKeys.bookings.requests });
+      toast.success(
+        driver.availability?.status === 'ONLINE'
+          ? "You're online — ride requests will appear here"
+          : "You're offline",
+      );
+    },
+  });
+}
+
+export function useDrivers(params: DriverListParams) {
   return useQuery({
-    queryKey: ['DriverService.getById', id],
-    queryFn: () => unitOfService.DriverService.getById(id),
-    enabled: enabled && !!id,
+    queryKey: queryKeys.drivers.list(params),
+    queryFn: () => unitOfService().DriverService.list(params),
+    placeholderData: keepPreviousData,
   });
-};
+}
 
-type UpdateDriverArgs = { id: number | string; model: UpdateDriverModel };
+export function useDriver(id: string | undefined) {
+  return useQuery({
+    queryKey: queryKeys.drivers.detail(id ?? ''),
+    queryFn: () => unitOfService().DriverService.getById(id!),
+    enabled: !!id,
+  });
+}
 
-const useUpdateDriver = () => {
-  const unitOfService = container.get<IUnitOfService>(TYPES.IUnitOfService);
-  const queryClient = useQueryClient();
-
+export function useVerifyDriver() {
+  const qc = useQueryClient();
   return useMutation({
-    mutationFn: ({ id, model }: UpdateDriverArgs) => unitOfService.DriverService.update(id, model),
-    onSettled: (response) => {
-      if (response && response.status === 200) {
-        queryClient.invalidateQueries({ queryKey: ['DriverService.getAll'] });
-        queryClient.invalidateQueries({ queryKey: ['DriverService.getOptions'] });
-      }
+    mutationFn: ({ id, dto }: { id: string; dto: VerifyDriverDto }) =>
+      unitOfService().DriverService.verify(id, dto),
+    onSuccess: (driver) => {
+      qc.invalidateQueries({ queryKey: queryKeys.drivers.all });
+      toast.success(
+        driver.verificationStatus === 'VERIFIED'
+          ? `${driver.user.name} is verified and can start driving`
+          : `${driver.user.name}'s application was rejected`,
+      );
     },
-    onError: (error) => error,
   });
-};
-
-const useDeleteDriver = () => {
-  const unitOfService = container.get<IUnitOfService>(TYPES.IUnitOfService);
-  const queryClient = useQueryClient();
-
-  return useMutation({
-    mutationFn: (id: number | string) => unitOfService.DriverService.delete(id),
-    onSettled: (response) => {
-      if (response && response.status === 200) {
-        queryClient.invalidateQueries({ queryKey: ['DriverService.getAll'] });
-        queryClient.invalidateQueries({ queryKey: ['DriverService.getOptions'] });
-      }
-    },
-    onError: (error) => error,
-  });
-};
-
-export { useCreateDriver, useGetAllDrivers, useGetDriverOptions, useGetDriverById, useUpdateDriver, useDeleteDriver };
+}

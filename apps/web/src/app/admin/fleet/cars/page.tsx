@@ -1,5 +1,7 @@
-import FleetCarsScreen from '@/components/taxi/fleet/cars';
+'use client';
 
-export default function AdminFleetCarsPage() {
-  return <FleetCarsScreen />;
+import { FleetCarsPage } from '@/components/features/admin/fleet/FleetCarsPage';
+
+export default function Page() {
+  return <FleetCarsPage />;
 }

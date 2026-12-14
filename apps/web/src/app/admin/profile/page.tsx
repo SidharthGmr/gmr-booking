@@ -1,11 +1,7 @@
-import AdminProfilePage from '@/components/features/profile/AdminProfilePage';
-import config from '@/config';
-import { Metadata } from 'next';
+'use client';
 
-export const metadata: Metadata = {
-  title: `Edit Profile - ${config.appName}`,
-};
+import { ProfilePage } from '@/components/features/shared/ProfilePage';
 
-export default function ProfilePage() {
-  return <AdminProfilePage />;
+export default function Page() {
+  return <ProfilePage />;
 }

@@ -1,0 +1,17 @@
+# Optional: local PostgreSQL matching apps/api/.env.example
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: taxi-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: user
+      POSTGRES_PASSWORD: password
+      POSTGRES_DB: taxi-db
+    ports:
+      - "5432:5432"
+    volumes:
+      - taxi-db-data:/var/lib/postgresql/data
+
+volumes:
+  taxi-db-data:

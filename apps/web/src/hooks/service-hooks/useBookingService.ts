@@ -1,136 +1,158 @@
+import {
+  ACTIVE_BOOKING_STATUSES,
+  type BookingListParams,
+  type CancelBookingDto,
+  type CreateBookingDto,
+  type IBooking,
+  type UpdateBookingStatusDto,
+} from '@taxi/shared';
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { toast } from 'sonner';
 import { container } from '@/config/ioc';
 import { TYPES } from '@/config/types';
-import { AssignBookingModel, BookingFilterParams, CreateBookingModel, FareQuoteModel, UpdateBookingModel, UpdateBookingStatusModel } from '@cms/types';
+import type IUnitOfService from '@/services/interfaces/IUnitOfService';
+import { queryKeys } from '../query-keys';
 
-import IUnitOfService from '@/services/interfaces/IUnitOfService';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+const unitOfService = () => container.get<IUnitOfService>(TYPES.IUnitOfService);
 
-/** Every write touches the list, the summary strip and the booking itself. */
-const invalidateBooking = (queryClient: ReturnType<typeof useQueryClient>, id?: number | string) => {
-  queryClient.invalidateQueries({ queryKey: ['BookingService.getAll'] });
-  queryClient.invalidateQueries({ queryKey: ['BookingService.getSummary'] });
-  if (id !== undefined) queryClient.invalidateQueries({ queryKey: ['BookingService.getById', id] });
+/** No sockets in v1 — active rides poll so both sides see status changes quickly. */
+const LIVE_POLL_MS = 5_000;
+
+const isLive = (b: IBooking | null | undefined) => !!b && ACTIVE_BOOKING_STATUSES.includes(b.status);
+
+const useInvalidateBookings = () => {
+  const qc = useQueryClient();
+  return (booking?: IBooking) => {
+    qc.invalidateQueries({ queryKey: queryKeys.bookings.all });
+    qc.invalidateQueries({ queryKey: queryKeys.drivers.me });
+    qc.invalidateQueries({ queryKey: queryKeys.drivers.stats });
+    qc.invalidateQueries({ queryKey: queryKeys.payments.all });
+    if (booking) qc.setQueryData(queryKeys.bookings.detail(booking.id), booking);
+  };
 };
 
-const useCreateBooking = () => {
-  const unitOfService = container.get<IUnitOfService>(TYPES.IUnitOfService);
-  const queryClient = useQueryClient();
+// ── Customer ──────────────────────────────────────────────
 
+export function useCreateBooking() {
+  const invalidate = useInvalidateBookings();
   return useMutation({
-    mutationFn: (model: CreateBookingModel) => unitOfService.BookingService.create(model),
-    onSettled: (response) => {
-      if (response && response.status === 201) invalidateBooking(queryClient);
+    mutationFn: (dto: CreateBookingDto) => unitOfService().BookingService.create(dto),
+    onSuccess: (booking) => {
+      invalidate(booking);
+      toast.success('Ride requested — finding a driver near you');
     },
-    onError: (error) => error,
   });
-};
+}
 
-const useGetAllBookings = (params?: BookingFilterParams, enabled: boolean = true) => {
-  const unitOfService = container.get<IUnitOfService>(TYPES.IUnitOfService);
-
+export function useMyBookings(params: BookingListParams) {
   return useQuery({
-    queryKey: ['BookingService.getAll', params],
-    queryFn: () => unitOfService.BookingService.getAll(params),
+    queryKey: queryKeys.bookings.mine(params),
+    queryFn: () => unitOfService().BookingService.listMine(params),
+    placeholderData: keepPreviousData,
+  });
+}
+
+export function useCancelBooking() {
+  const invalidate = useInvalidateBookings();
+  return useMutation({
+    mutationFn: ({ id, dto }: { id: string; dto: CancelBookingDto }) =>
+      unitOfService().BookingService.cancel(id, dto),
+    onSuccess: (booking) => {
+      invalidate(booking);
+      toast.success('Ride cancelled');
+    },
+  });
+}
+
+// ── Shared ────────────────────────────────────────────────
+
+export function useActiveBooking(enabled = true) {
+  return useQuery({
+    queryKey: queryKeys.bookings.active,
+    queryFn: () => unitOfService().BookingService.getActive(),
     enabled,
+    refetchInterval: LIVE_POLL_MS,
+    staleTime: 0,
   });
-};
+}
 
-const useGetBookingById = (id: number | string, enabled: boolean = true) => {
-  const unitOfService = container.get<IUnitOfService>(TYPES.IUnitOfService);
-
+export function useBooking(id: string | undefined) {
   return useQuery({
-    queryKey: ['BookingService.getById', id],
-    queryFn: () => unitOfService.BookingService.getById(id),
-    enabled: enabled && !!id,
+    queryKey: queryKeys.bookings.detail(id ?? ''),
+    queryFn: () => unitOfService().BookingService.getById(id!),
+    enabled: !!id,
+    refetchInterval: (query) => (isLive(query.state.data) ? LIVE_POLL_MS : false),
   });
-};
+}
 
-const useGetBookingSummary = (enabled: boolean = true) => {
-  const unitOfService = container.get<IUnitOfService>(TYPES.IUnitOfService);
+// ── Driver ────────────────────────────────────────────────
 
+export function useRideRequests(enabled: boolean) {
   return useQuery({
-    queryKey: ['BookingService.getSummary'],
-    queryFn: () => unitOfService.BookingService.getSummary(),
+    queryKey: queryKeys.bookings.requests,
+    queryFn: () => unitOfService().BookingService.listRequests(),
     enabled,
+    refetchInterval: enabled ? LIVE_POLL_MS : false,
+    staleTime: 0,
   });
-};
+}
 
-type UpdateBookingArgs = { id: number | string; model: UpdateBookingModel };
+export function useDriverBookings(params: BookingListParams) {
+  return useQuery({
+    queryKey: queryKeys.bookings.driver(params),
+    queryFn: () => unitOfService().BookingService.listForDriver(params),
+    placeholderData: keepPreviousData,
+  });
+}
 
-const useUpdateBooking = () => {
-  const unitOfService = container.get<IUnitOfService>(TYPES.IUnitOfService);
-  const queryClient = useQueryClient();
-
+export function useAcceptBooking() {
+  const invalidate = useInvalidateBookings();
   return useMutation({
-    mutationFn: ({ id, model }: UpdateBookingArgs) => unitOfService.BookingService.update(id, model),
-    onSettled: (response, _error, variables) => {
-      if (response && response.status === 200) invalidateBooking(queryClient, variables.id);
+    mutationFn: (id: string) => unitOfService().BookingService.accept(id),
+    onSuccess: (booking) => {
+      invalidate(booking);
+      toast.success(`Ride accepted — pick up ${booking.customer.name.split(' ')[0]}`);
     },
-    onError: (error) => error,
+    onError: () => invalidate(),
   });
-};
+}
 
-type AssignBookingArgs = { id: number | string; model: AssignBookingModel };
-
-const useAssignBooking = () => {
-  const unitOfService = container.get<IUnitOfService>(TYPES.IUnitOfService);
-  const queryClient = useQueryClient();
-
+export function useRejectBooking() {
+  const qc = useQueryClient();
   return useMutation({
-    mutationFn: ({ id, model }: AssignBookingArgs) => unitOfService.BookingService.assign(id, model),
-    onSettled: (response, _error, variables) => {
-      if (response && response.status === 200) invalidateBooking(queryClient, variables.id);
+    mutationFn: (id: string) => unitOfService().BookingService.reject(id),
+    onMutate: async (id) => {
+      // Optimistically hide the declined request.
+      await qc.cancelQueries({ queryKey: queryKeys.bookings.requests });
+      qc.setQueryData<IBooking[]>(queryKeys.bookings.requests, (old) => old?.filter((b) => b.id !== id));
     },
-    onError: (error) => error,
+    onSettled: () => qc.invalidateQueries({ queryKey: queryKeys.bookings.requests }),
   });
-};
+}
 
-type ChangeBookingStatusArgs = { id: number | string; model: UpdateBookingStatusModel };
-
-const useChangeBookingStatus = () => {
-  const unitOfService = container.get<IUnitOfService>(TYPES.IUnitOfService);
-  const queryClient = useQueryClient();
-
+export function useUpdateBookingStatus() {
+  const invalidate = useInvalidateBookings();
   return useMutation({
-    mutationFn: ({ id, model }: ChangeBookingStatusArgs) => unitOfService.BookingService.changeStatus(id, model),
-    onSettled: (response, _error, variables) => {
-      if (response && response.status === 200) invalidateBooking(queryClient, variables.id);
+    mutationFn: ({ id, dto }: { id: string; dto: UpdateBookingStatusDto }) =>
+      unitOfService().BookingService.updateStatus(id, dto),
+    onSuccess: (booking) => {
+      invalidate(booking);
+      const messages: Record<string, string> = {
+        ARRIVED: 'Customer notified that you have arrived',
+        STARTED: 'Trip started — drive safe!',
+        COMPLETED: 'Trip completed. Remember to collect the cash fare.',
+      };
+      toast.success(messages[booking.status] ?? 'Ride updated');
     },
-    onError: (error) => error,
   });
-};
+}
 
-const useDeleteBooking = () => {
-  const unitOfService = container.get<IUnitOfService>(TYPES.IUnitOfService);
-  const queryClient = useQueryClient();
+// ── Admin ─────────────────────────────────────────────────
 
-  return useMutation({
-    mutationFn: (id: number | string) => unitOfService.BookingService.delete(id),
-    onSettled: (response) => {
-      if (response && response.status === 200) invalidateBooking(queryClient);
-    },
-    onError: (error) => error,
+export function useAllBookings(params: BookingListParams) {
+  return useQuery({
+    queryKey: queryKeys.bookings.list(params),
+    queryFn: () => unitOfService().BookingService.listAll(params),
+    placeholderData: keepPreviousData,
   });
-};
-
-/** A quote is a POST but changes nothing, so it is a mutation with no invalidation. */
-const useQuoteFare = () => {
-  const unitOfService = container.get<IUnitOfService>(TYPES.IUnitOfService);
-
-  return useMutation({
-    mutationFn: (model: FareQuoteModel) => unitOfService.BookingService.quoteFare(model),
-    onError: (error) => error,
-  });
-};
-
-export {
-  useCreateBooking,
-  useGetAllBookings,
-  useGetBookingById,
-  useGetBookingSummary,
-  useUpdateBooking,
-  useAssignBooking,
-  useChangeBookingStatus,
-  useDeleteBooking,
-  useQuoteFare,
-};
+}

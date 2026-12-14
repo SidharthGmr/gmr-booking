@@ -1,11 +1,7 @@
-import DriverListingWrapper from '@/components/features/drivers/listing-wrapper';
-import config from '@/config';
-import { Metadata } from 'next';
+'use client';
 
-export const metadata: Metadata = {
-  title: `Drivers - ${config.appName}`,
-};
+import { DriversPage } from '@/components/features/admin/DriversPage';
 
-export default function AdminDriversPage() {
-  return <DriverListingWrapper />;
+export default function Page() {
+  return <DriversPage />;
 }
