@@ -29,6 +29,7 @@ import { Logo } from '@/components/common/Logo';
 import { AvailabilityBadge } from '@/components/common/StatusBadge';
 import { Avatar } from '@/components/ui';
 import { AlertBell } from './AlertBell';
+import { ConnectionPill } from './ConnectionPill';
 import { homePathFor, useAuth } from '@/hooks/useAuth';
 import { useMyDriverProfile } from '@/hooks/service-hooks/useDriverService';
 import { cn } from '@/lib/utils';
@@ -187,6 +188,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             <Logo to={homePathFor(user.role)} />
           </div>
           <div className="ml-auto flex items-center gap-3">
+            <ConnectionPill />
             {user.role === 'DRIVER' && <DriverStatusPill />}
             {user.role === 'ADMIN' && <AlertBell />}
             <span className="hidden text-sm text-ink-500 sm:inline">

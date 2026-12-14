@@ -23,6 +23,7 @@ import { Alert, Button, Card, CardBody, CardHeader, PageLoader, Skeleton } from 
 import { useUserLocation } from '@/hooks/useUserLocation';
 import { useAuth } from '@/hooks/useAuth';
 import { useActiveBooking, useCreateBooking } from '@/hooks/service-hooks/useBookingService';
+import { useLiveDriverLocation } from '@/hooks/useLiveDriverLocation';
 import { useFareEstimate } from '@/hooks/service-hooks/useFareService';
 import { container } from '@/config/ioc';
 import { TYPES } from '@/config/types';
@@ -202,6 +203,8 @@ function SearchingForDriver({ booking }: { booking: IBooking }) {
 function ActiveRide({ booking }: { booking: IBooking }) {
   const [cancelOpen, setCancelOpen] = useState(false);
   const canCancel = CUSTOMER_CANCELLABLE_STATUSES.includes(booking.status);
+  // Nothing to follow until a driver is on the ride.
+  const driverLocation = useLiveDriverLocation(booking.id, !!booking.driverId);
 
   return (
     <div className="grid gap-6 lg:grid-cols-[420px_1fr]">
@@ -217,6 +220,12 @@ function ActiveRide({ booking }: { booking: IBooking }) {
               <SearchingForDriver booking={booking} />
             ) : (
               booking.driver && <DriverCard driver={booking.driver} vehicle={booking.vehicle} />
+            )}
+            {driverLocation && booking.status !== 'ARRIVED' && (
+              <p className="flex items-center gap-2 text-xs font-medium text-emerald-700">
+                <span className="h-2 w-2 animate-pulse rounded-full bg-emerald-500" />
+                Following your driver live on the map
+              </p>
             )}
             {booking.status === 'ARRIVED' && (
               <Alert tone="success" title="Your driver is here">
@@ -257,6 +266,7 @@ function ActiveRide({ booking }: { booking: IBooking }) {
       <RouteMap
         pickup={booking.pickupLocation}
         dropoff={booking.dropoffLocation}
+        driver={driverLocation}
         className="h-[420px] lg:h-[calc(100vh-180px)]"
       />
       <CancelRideDialog bookingId={booking.id} open={cancelOpen} onClose={() => setCancelOpen(false)} />

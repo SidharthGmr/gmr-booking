@@ -1,6 +1,7 @@
 import {
   AvailabilityStatus,
   BOOKING_REQUEST_TTL_MINUTES,
+  BookingEventType,
   BookingListParams,
   BookingStatus,
   canTransitionBooking,
@@ -28,7 +29,12 @@ import {
   ILocationRepository,
   IPaymentRepository,
 } from '../interfaces/repositories';
-import { IBookingService, IDriverService, IFareService } from '../interfaces/services';
+import {
+  IBookingService,
+  IDriverService,
+  IFareService,
+  IRealtimeService,
+} from '../interfaces/services';
 import { toBookingModel } from '../mappers/booking.mapper';
 import { AppError } from '../utils/app-error';
 import { generateBookingNumber } from '../utils/booking-number';
@@ -48,6 +54,7 @@ export class BookingService implements IBookingService {
     private readonly availabilityRepository: IDriverAvailabilityRepository,
     @inject(TYPES.DriverService) private readonly driverService: IDriverService,
     @inject(TYPES.FareService) private readonly fareService: IFareService,
+    @inject(TYPES.RealtimeService) private readonly realtime: IRealtimeService,
     @inject(TYPES.TransactionManager) private readonly transactions: ITransactionManager,
   ) {}
 
@@ -82,6 +89,11 @@ export class BookingService implements IBookingService {
         tx,
       );
     });
+
+    // The rider watches "finding a driver"; every online driver gets a nudge to
+    // refetch the queue (the queue itself stays behind the REST check).
+    this.announce(booking, BookingEventType.REQUESTED);
+    this.realtime.notifyRideRequestsChanged(booking.id, 'NEW');
 
     return toBookingModel(booking);
   }
@@ -155,6 +167,12 @@ export class BookingService implements IBookingService {
       return updated;
     });
 
+    this.announce(cancelled, BookingEventType.CANCELLED);
+    if (booking.status === BookingStatus.REQUESTED) {
+      // It was still in the open queue — take it off every driver's screen.
+      this.realtime.notifyRideRequestsChanged(id, 'CANCELLED');
+    }
+
     return toBookingModel(cancelled);
   }
 
@@ -206,6 +224,10 @@ export class BookingService implements IBookingService {
       return this.bookingRepository.findById(id, tx);
     });
 
+    this.announce(accepted!, BookingEventType.ACCEPTED);
+    // Whoever else had it on screen loses it now.
+    this.realtime.notifyRideRequestsChanged(id, 'TAKEN');
+
     return toBookingModel(accepted!);
   }
 
@@ -231,13 +253,14 @@ export class BookingService implements IBookingService {
     if (dto.status === BookingStatus.ARRIVED) {
       // Issue the one-time start code. Only the customer's reads reveal it;
       // the rider shares it in person, which proves the pickup happened.
-      return toBookingModel(
-        await this.bookingRepository.update(id, {
-          status: dto.status,
-          arrivedAt: now,
-          startOtp: generateStartOtp(),
-        }),
-      );
+      const arrived = await this.bookingRepository.update(id, {
+        status: dto.status,
+        arrivedAt: now,
+        startOtp: generateStartOtp(),
+      });
+      // The customer's copy of this event carries the fresh start code.
+      this.announce(arrived, BookingEventType.ARRIVED);
+      return toBookingModel(arrived);
     }
     if (dto.status === BookingStatus.STARTED) {
       // Rides from before the start-code feature have none stored — let them through.
@@ -253,10 +276,14 @@ export class BookingService implements IBookingService {
           );
         }
       }
-      return toBookingModel(
-        // The code is one-time: clear it the moment the trip starts.
-        await this.bookingRepository.update(id, { status: dto.status, startedAt: now, startOtp: null }),
-      );
+      // The code is one-time: clear it the moment the trip starts.
+      const started = await this.bookingRepository.update(id, {
+        status: dto.status,
+        startedAt: now,
+        startOtp: null,
+      });
+      this.announce(started, BookingEventType.STARTED);
+      return toBookingModel(started);
     }
 
     // COMPLETED: settle fare, open a cash payment, free the driver — atomically.
@@ -280,6 +307,8 @@ export class BookingService implements IBookingService {
       await this.availabilityRepository.setStatus(driver.id, AvailabilityStatus.ONLINE, tx);
       return this.bookingRepository.findById(id, tx);
     });
+
+    this.announce(completed!, BookingEventType.COMPLETED);
 
     return toBookingModel(completed!);
   }
@@ -334,6 +363,22 @@ export class BookingService implements IBookingService {
     if (availability?.status === AvailabilityStatus.ON_TRIP) {
       await this.availabilityRepository.setStatus(driverId, AvailabilityStatus.ONLINE, tx);
     }
+  }
+
+  /**
+   * Push one ride change over the socket.
+   *
+   * The booking is mapped twice on purpose: the customer's copy may carry the
+   * start code, the driver's and the admins' never may. Fire-and-forget — a
+   * realtime hiccup must never fail the request that caused it, and every
+   * client still polls as a safety net.
+   */
+  private announce(booking: BookingWithRelations, event: BookingEventType): void {
+    this.realtime.broadcastBooking({
+      event,
+      forCustomer: toBookingModel(booking, true),
+      forStaff: toBookingModel(booking),
+    });
   }
 
   private requestCutoff(): Date {

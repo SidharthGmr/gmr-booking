@@ -27,6 +27,21 @@ const pin = (color: string, label: string) =>
 const pickupIcon = pin('#FFC21F', 'A');
 const dropoffIcon = pin('#34D399', 'B');
 
+/** The live car. Rotated to the reported heading when the device supplies one. */
+const carIcon = (heading: number | null) =>
+  L.divIcon({
+    className: 'map-car',
+    iconSize: [40, 40],
+    iconAnchor: [20, 20],
+    html: `
+      <div style="position:relative;width:40px;height:40px">
+        <span style="position:absolute;inset:0;border-radius:999px;background:rgba(37,99,235,.25);animation:swiftcab-pulse 1.8s ease-out infinite"></span>
+        <span style="position:absolute;inset:6px;display:flex;align-items:center;justify-content:center;border-radius:999px;background:#2563EB;border:3px solid #fff;box-shadow:0 4px 12px rgba(15,23,42,.35);transform:rotate(${heading ?? 0}deg)">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="#fff" aria-hidden="true"><path d="M12 2 4 21l8-4 8 4z"/></svg>
+        </span>
+      </div>`,
+  });
+
 const toLatLng = (p: ICoordinates): [number, number] => [p.latitude, p.longitude];
 
 function ClickHandler({ onClick }: { onClick: (p: ICoordinates) => void }) {
@@ -76,11 +91,13 @@ function CenterOnUser({ location, hasPoints }: { location: ICoordinates | null; 
 interface RouteMapProps {
   pickup?: ICoordinates | null;
   dropoff?: ICoordinates | null;
+  /** The driver's live position, when a ride is under way and they are sharing it. */
+  driver?: (ICoordinates & { heading?: number | null }) | null;
   onMapClick?: (point: ICoordinates) => void;
   className?: string;
 }
 
-export function RouteMap({ pickup, dropoff, onMapClick, className }: RouteMapProps) {
+export function RouteMap({ pickup, dropoff, driver, onMapClick, className }: RouteMapProps) {
   const points = useMemo(
     () => [pickup, dropoff].filter((p): p is ICoordinates => !!p),
     [pickup, dropoff],
@@ -115,6 +132,15 @@ export function RouteMap({ pickup, dropoff, onMapClick, className }: RouteMapPro
         <CenterOnUser location={location} hasPoints={points.length > 0} />
         {pickup && <Marker position={toLatLng(pickup)} icon={pickupIcon} />}
         {dropoff && <Marker position={toLatLng(dropoff)} icon={dropoffIcon} />}
+        {driver && (
+          // Keyed on the position so Leaflet redraws the rotation as the car turns.
+          <Marker
+            key={`car-${driver.latitude},${driver.longitude},${driver.heading ?? 0}`}
+            position={toLatLng(driver)}
+            icon={carIcon(driver.heading ?? null)}
+            zIndexOffset={1000}
+          />
+        )}
         {/* Alternative road routes, drawn under the primary one. */}
         {pickup &&
           dropoff &&

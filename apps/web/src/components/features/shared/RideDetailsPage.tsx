@@ -30,9 +30,10 @@ import {
   StarRating,
 } from '@/components/ui';
 import { useAuth } from '@/hooks/useAuth';
+import { useLiveDriverLocation } from '@/hooks/useLiveDriverLocation';
 import { useBooking } from '@/hooks/service-hooks/useBookingService';
 import { useUpdatePaymentStatus } from '@/hooks/service-hooks/usePaymentService';
-import { formatDate, formatMoney, humanize } from '@/lib/utils';
+import { cn, formatDate, formatMoney, humanize, timeAgo } from '@/lib/utils';
 
 function PaymentCard({ booking, isAdmin }: { booking: IBooking; isAdmin: boolean }) {
   const updatePayment = useUpdatePaymentStatus();
@@ -81,6 +82,15 @@ export function RideDetailsPage() {
   const { data: booking, isLoading, error, refetch } = useBooking(id);
   const [cancelOpen, setCancelOpen] = useState(false);
 
+  // Worth a subscription only while the ride is running and has a driver on it
+  // — and never for the driver on that ride: they are the source of the
+  // positions, and leaving the room on unmount would cut their own stream.
+  const isSourceDriver = !!booking?.driver && booking.driver.userId === user?.id;
+  const driverLocation = useLiveDriverLocation(
+    booking?.id,
+    !!booking?.driverId && !isSourceDriver && ACTIVE_BOOKING_STATUSES.includes(booking.status),
+  );
+
   if (isLoading) return <PageLoader />;
   if (error || !booking) return <ErrorState message={error?.message ?? 'Ride not found'} onRetry={refetch} />;
 
@@ -114,7 +124,25 @@ export function RideDetailsPage() {
 
       <div className="grid gap-6 lg:grid-cols-3">
         <div className="space-y-6 lg:col-span-2">
-          <RouteMap pickup={booking.pickupLocation} dropoff={booking.dropoffLocation} className="h-80" />
+          <RouteMap
+            pickup={booking.pickupLocation}
+            dropoff={booking.dropoffLocation}
+            driver={driverLocation}
+            className="h-80"
+          />
+          {isLive && booking.driver && (
+            <p className="-mt-3 flex items-center gap-2 text-xs font-medium text-ink-500">
+              <span
+                className={cn(
+                  'h-2 w-2 rounded-full',
+                  driverLocation ? 'animate-pulse bg-emerald-500' : 'bg-ink-300',
+                )}
+              />
+              {driverLocation
+                ? `Live — driver's position updated ${timeAgo(driverLocation.at)}`
+                : 'Waiting for the driver to share their position…'}
+            </p>
+          )}
           <Card>
             <CardHeader title="Route" />
             <CardBody>

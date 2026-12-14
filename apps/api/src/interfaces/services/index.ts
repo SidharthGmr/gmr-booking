@@ -10,3 +10,4 @@ export * from './payment.service.interface';
 export * from './review.service.interface';
 export * from './dashboard.service.interface';
 export * from './fleet.service.interface';
+export * from './realtime.service.interface';

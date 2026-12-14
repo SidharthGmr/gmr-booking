@@ -1425,6 +1425,9 @@ video {
 .-mr-2 {
   margin-right: -0.5rem;
 }
+.-mt-3 {
+  margin-top: -0.75rem;
+}
 .mb-0 {
   margin-bottom: 0px;
 }
@@ -2138,6 +2141,10 @@ video {
 .bg-amber-50\/60 {
   background-color: rgb(255 251 235 / 0.6);
 }
+.bg-amber-500 {
+  --tw-bg-opacity: 1;
+  background-color: rgb(245 158 11 / var(--tw-bg-opacity, 1));
+}
 .bg-brand-100 {
   --tw-bg-opacity: 1;
   background-color: rgb(255 240 191 / var(--tw-bg-opacity, 1));
@@ -2203,6 +2210,10 @@ video {
 .bg-ink-200 {
   --tw-bg-opacity: 1;
   background-color: rgb(213 217 226 / var(--tw-bg-opacity, 1));
+}
+.bg-ink-300 {
+  --tw-bg-opacity: 1;
+  background-color: rgb(176 184 201 / var(--tw-bg-opacity, 1));
 }
 .bg-ink-50 {
   --tw-bg-opacity: 1;
@@ -2813,6 +2824,9 @@ video {
 .duration-150 {
   transition-duration: 150ms;
 }
+.ease-out {
+  transition-timing-function: cubic-bezier(0, 0, 0.2, 1);
+}
 .\[animation-delay\:400ms\] {
   animation-delay: 400ms;
 }
@@ -2828,6 +2842,21 @@ video {
 .map-pin {
   background: transparent;
   border: none;
+}
+.map-car {
+  background: transparent;
+  border: none;
+}
+/* Halo around the live car marker, so a moving ride reads as moving. */
+@keyframes swiftcab-pulse {
+  0% {
+    transform: scale(0.6);
+    opacity: 0.9;
+  }
+  100% {
+    transform: scale(1.4);
+    opacity: 0;
+  }
 }
 @media (min-width: 768px) {
   .md\:table-cell {
@@ -3003,6 +3032,10 @@ video {
 
   .sm\:flex {
     display: flex;
+  }
+
+  .sm\:inline-flex {
+    display: inline-flex;
   }
 
   .sm\:w-1\/2 {

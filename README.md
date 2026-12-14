@@ -193,8 +193,8 @@ The sign-in page has one-click buttons that fill these in.
 
 1. Sign in as the **driver** in one browser and **Go online**.
 2. Sign in as the **customer** in another browser (or private window), pick pickup and drop-off by search or by clicking the map, review the fare and **Request ride**.
-3. The driver sees the request appear (polling every 5 seconds). **Accept** it. The first driver to accept wins; this is enforced atomically in the database.
-4. Driver: **Arrived → Start trip → Complete trip**. A cash payment is created on completion. Mark it **Cash collected**.
+3. The driver sees the request appear instantly (pushed over Socket.IO) and is nudged with a toast. **Accept** it. The first driver to accept wins; this is enforced atomically in the database.
+4. Driver: **Arrived → Start trip → Complete trip**. Each step reaches the rider's screen immediately, and the rider follows the car on the map while the driver's browser shares its position. A cash payment is created on completion. Mark it **Cash collected**.
 5. Customer: rate the driver from 1 to 5 stars with optional feedback. The driver's average rating is recalculated.
 6. **Admin**: see it all on the dashboard, verify drivers, manage fares, bookings, payments and reviews.
 
@@ -207,7 +207,36 @@ The sign-in page has one-click buttons that fill these in.
 - **Fare snapshot.** Distance (Haversine), base fare, per-km rate and the estimate are copied onto each booking, so editing fare rules never changes past rides. Formula: `max(base + km × rate, minimum)`, shared by the API and the UI preview.
 - **Stale requests.** A request nobody accepts within 15 minutes is auto-cancelled lazily, with no cron needed.
 - **Security.** bcrypt hashing, JWT with issuer check, blocked users lose access immediately (the account is re-checked per request), role-based guards, rate limiting on auth, helmet, CORS allow-list, and a unified error format.
-- **Live updates** use polling in v1. The doc lists Socket.IO as a future enhancement.
+- **Live updates** are pushed over **Socket.IO**, mounted on the API's own HTTP server at `/realtime`. See [Realtime](#realtime-socketio) below.
+
+## Realtime (Socket.IO)
+
+Riders, drivers and admins are told about ride changes as they happen instead of waiting for the next poll.
+
+**How it fits together**
+
+- The gateway (`apps/api/src/realtime/socket-gateway.ts`) shares the API's HTTP server and port, under the path `/realtime`.
+- The handshake carries the same JWT as REST (`auth: { token }`) and re-checks the account exactly as `AuthMiddleware` does, so a socket can never outlive or outrank the session that opened it.
+- Each socket joins a room for its own user and one for its role. Ride rooms are joined on request, and only after `BookingService.getById` says the user may see that ride — the same check the REST route uses.
+- `RealtimeService` is an ordinary injectable, so services emit without knowing sockets exist. Until a socket server is attached at boot, every emit is a no-op (scripts and tests need no special casing).
+
+**What travels over the wire**
+
+| Event | Direction | Who receives it |
+|---|---|---|
+| `booking:updated` | server → client | The ride's customer, its driver, and admins — each gets a copy mapped for them. Only the rider's copy carries the start code. |
+| `booking:requests-changed` | server → client | Drivers. Carries only a booking id and a reason; the queue itself is still fetched over REST, so who may see a ride stays one decision in one place. |
+| `driver:location` | server → client | Everyone subscribed to that ride. |
+| `booking:join` / `booking:leave` | client → server | Subscribe to one ride's live channel. |
+| `driver:location:push` | client → server | The assigned driver only, and only while the ride is `ACCEPTED`, `ARRIVED` or `STARTED`. |
+
+**Live location.** A driver's browser streams its GPS position every 6 seconds while a trip is under way, and the rider sees the car move on the map. Positions are relayed, never stored: the marker appears with the first reading and disappears once the readings stop or go stale (60s). If the driver blocks location access, everything else works exactly as before — there is simply no car on the map.
+
+**If the socket is down.** Nothing breaks. Every live view still polls — slowly (45s) while the socket is healthy, and back to 5s the moment it drops — so the app degrades to exactly the behaviour it had before. A "Reconnecting" pill appears in the header while the connection is down.
+
+**Configuration.** The handshake honours the API's `CORS_ORIGIN` allow-list. The web app derives the socket URL from the origin of `NEXT_PUBLIC_API_URL`; set `NEXT_PUBLIC_SOCKET_URL` only if the socket is served from somewhere else.
+
+> Note: this needs a long-lived Node process. It works with `npm run dev` and `npm start`, but not on a platform that runs the API as serverless functions — there, point `NEXT_PUBLIC_SOCKET_URL` at a persistent host or keep polling.
 
 ## Scripts
 

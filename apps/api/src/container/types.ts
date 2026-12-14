@@ -40,6 +40,7 @@ export const TYPES = {
   FleetCarService: Symbol.for('FleetCarService'),
   FleetBookingService: Symbol.for('FleetBookingService'),
   AdminAlertService: Symbol.for('AdminAlertService'),
+  RealtimeService: Symbol.for('RealtimeService'),
 
   // Controllers
   AuthController: Symbol.for('AuthController'),

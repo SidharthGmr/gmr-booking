@@ -1,5 +1,7 @@
 import {
   ACTIVE_BOOKING_STATUSES,
+  LIVE_FALLBACK_POLL_MS,
+  LIVE_POLL_MS,
   type BookingListParams,
   type CancelBookingDto,
   type CreateBookingDto,
@@ -10,13 +12,17 @@ import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tansta
 import { toast } from 'sonner';
 import { container } from '@/config/ioc';
 import { TYPES } from '@/config/types';
+import { useRealtime } from '@/context/realtime';
 import type IUnitOfService from '@/services/interfaces/IUnitOfService';
 import { queryKeys } from '../query-keys';
 
 const unitOfService = () => container.get<IUnitOfService>(TYPES.IUnitOfService);
 
-/** No sockets in v1 — active rides poll so both sides see status changes quickly. */
-const LIVE_POLL_MS = 5_000;
+/**
+ * Sockets push every ride change, so polling drops to a slow safety net while
+ * one is connected — and goes straight back to the old cadence if it drops.
+ */
+const useLivePollMs = () => (useRealtime().isConnected ? LIVE_FALLBACK_POLL_MS : LIVE_POLL_MS);
 
 const isLive = (b: IBooking | null | undefined) => !!b && ACTIVE_BOOKING_STATUSES.includes(b.status);
 
@@ -67,32 +73,35 @@ export function useCancelBooking() {
 // ── Shared ────────────────────────────────────────────────
 
 export function useActiveBooking(enabled = true) {
+  const pollMs = useLivePollMs();
   return useQuery({
     queryKey: queryKeys.bookings.active,
     queryFn: () => unitOfService().BookingService.getActive(),
     enabled,
-    refetchInterval: LIVE_POLL_MS,
+    refetchInterval: pollMs,
     staleTime: 0,
   });
 }
 
 export function useBooking(id: string | undefined) {
+  const pollMs = useLivePollMs();
   return useQuery({
     queryKey: queryKeys.bookings.detail(id ?? ''),
     queryFn: () => unitOfService().BookingService.getById(id!),
     enabled: !!id,
-    refetchInterval: (query) => (isLive(query.state.data) ? LIVE_POLL_MS : false),
+    refetchInterval: (query) => (isLive(query.state.data) ? pollMs : false),
   });
 }
 
 // ── Driver ────────────────────────────────────────────────
 
 export function useRideRequests(enabled: boolean) {
+  const pollMs = useLivePollMs();
   return useQuery({
     queryKey: queryKeys.bookings.requests,
     queryFn: () => unitOfService().BookingService.listRequests(),
     enabled,
-    refetchInterval: enabled ? LIVE_POLL_MS : false,
+    refetchInterval: enabled ? pollMs : false,
     staleTime: 0,
   });
 }

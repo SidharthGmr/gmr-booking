@@ -1,5 +1,22 @@
+const API_URL = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:5000/api/v1';
+
+/**
+ * The socket lives on the API's host, not under its `/api/v1` prefix, so by
+ * default we take just the origin of the REST URL. Override it only when the
+ * socket is served from somewhere else.
+ */
+const socketOrigin = (): string => {
+  if (process.env.NEXT_PUBLIC_SOCKET_URL) return process.env.NEXT_PUBLIC_SOCKET_URL;
+  try {
+    return new URL(API_URL).origin;
+  } catch {
+    return 'http://localhost:5000';
+  }
+};
+
 export const env = {
-  apiUrl: process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:5000/api/v1',
+  apiUrl: API_URL,
+  socketUrl: socketOrigin(),
   currency: process.env.NEXT_PUBLIC_CURRENCY ?? 'INR',
   locale: process.env.NEXT_PUBLIC_LOCALE ?? 'en-IN',
   geocoderUrl: process.env.NEXT_PUBLIC_GEOCODER_URL ?? 'https://nominatim.openstreetmap.org',

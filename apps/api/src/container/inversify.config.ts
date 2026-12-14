@@ -47,6 +47,7 @@ import {
   IFleetCarService,
   IFleetDriverService,
   IPasswordService,
+  IRealtimeService,
   IPaymentService,
   IReviewService,
   ITokenService,
@@ -62,6 +63,7 @@ import { FleetBookingService } from '../services/fleet-booking.service';
 import { FleetCarService } from '../services/fleet-car.service';
 import { FleetDriverService } from '../services/fleet-driver.service';
 import { PasswordService } from '../services/password.service';
+import { RealtimeService } from '../realtime/realtime.service';
 import { PaymentService } from '../services/payment.service';
 import { ReviewService } from '../services/review.service';
 import { TokenService } from '../services/token.service';
@@ -129,6 +131,8 @@ container.bind<IFleetDriverService>(TYPES.FleetDriverService).to(FleetDriverServ
 container.bind<IFleetCarService>(TYPES.FleetCarService).to(FleetCarService);
 container.bind<IFleetBookingService>(TYPES.FleetBookingService).to(FleetBookingService);
 container.bind<IAdminAlertService>(TYPES.AdminAlertService).to(AdminAlertService);
+// Bound before the socket server exists: emits are no-ops until `attach` runs at boot.
+container.bind<IRealtimeService>(TYPES.RealtimeService).to(RealtimeService);
 
 // Controllers
 container.bind<AuthController>(TYPES.AuthController).to(AuthController);
