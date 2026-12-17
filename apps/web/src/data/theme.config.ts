@@ -32,20 +32,15 @@ import {
  * -------------------------------------------------------------------------------------- */
 
 export const BRAND = {
-  name: 'JahG Taxi',
+  name: 'Gaddiwala',
   tagline: 'A cab, a fixed fare, and a driver who is actually on the road.',
   utilityMessage: 'Cabs booked in under a minute',
 
-  // PLACEHOLDER - not a real number. See the TODO above.
-  phone: '+91 00000 00000',
-  // PLACEHOLDER - not a real number. See the TODO above.
-  whatsapp: '+91 00000 00000',
-  // PLACEHOLDER - not a real inbox. See the TODO above.
-  email: 'hello@example-not-set.test',
-  // PLACEHOLDER - not a real address. See the TODO above.
-  address: 'Office address not set',
-  // PLACEHOLDER - the cities you actually serve. See the TODO above.
-  serviceArea: 'Service area not set',
+  phone: '+91 70707 02021',
+  whatsapp: '+91 70707 02021',
+  email: 'websidharth@gmail.com',
+  address: 'Atal Path, Patna, Bihar',
+  serviceArea: 'Patna, Bihar',
   // PLACEHOLDER - your real hours. See the TODO above.
   operatingHours: 'Operating hours not set',
 
@@ -109,7 +104,7 @@ export const LANDING = {
     subtitle:
       'Book a verified driver in seconds, see your fare before you go, and follow every step of the trip - from pickup to drop-off.',
     primaryCta: 'Book a ride',
-    secondaryCta: `Drive with ${'JahG Taxi'}`,
+    secondaryCta: `Drive with Gaddiwala`,
     trust: ['Upfront fares', 'Verified drivers', 'Pay in cash'],
   },
 
@@ -290,11 +285,11 @@ export const CONTACT = {
   banner: {
     eyebrow: 'Get in touch',
     title: 'Contact us',
-    description: 'A question about something we published, or an idea for a piece - write to us and a real person answers.',
+    description: 'A question about a booking, a fare, lost property, or driving with us - write to us and a real person answers.',
   },
   form: {
     title: 'Send us a message',
-    body: 'Fill this in and it lands straight in the site admin. We reply to the email you give here.',
+    body: 'Fill this in and it lands straight at the desk. We reply to the email you give here.',
     cta: 'Send message',
     successTitle: 'Message sent',
     successBody: 'Thanks for writing in. We have your message and will reply to your email shortly.',

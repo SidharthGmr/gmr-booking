@@ -1,3 +1,4 @@
+import AnchorSmoothScroll from '@/components/common/anchor-smooth-scroll';
 import Footer from '@/components/Header/Footer';
 import Header from '@/components/Header/Header';
 import { getFooterColumns } from '@/lib/footer-columns';
@@ -9,6 +10,7 @@ export default async function PublicLayout({ children }: { children: React.React
 
   return (
     <>
+      <AnchorSmoothScroll />
       <Header />
       {children}
       <Footer columns={footerColumns} />

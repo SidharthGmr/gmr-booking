@@ -1,4 +1,4 @@
-# JahG Taxi Booking — Advance Booking System
+# Gaddiwala — Advance Booking System
 
 **Synopsis of the change.** Written before implementation; kept as the reference for what was
 built and why.
@@ -60,7 +60,7 @@ query for.
 An **advance** booking: it is created for a `pickupAt` in the future, and moves through a
 lifecycle until the trip is done.
 
-- **Identity** — `bookingNumber`, unique and human-readable (`JAHG-20261207-0001`), because
+- **Identity** — `bookingNumber`, unique and human-readable (`GADDI-20261207-0001`), because
   a phone caller quotes a number, not a row id.
 - **Trip** — `tripType` (`ONE_WAY | ROUND_TRIP | HOURLY | AIRPORT_PICKUP | AIRPORT_DROP |
   OUTSTATION`), `status` (`PENDING | CONFIRMED | ASSIGNED | ON_TRIP | COMPLETED | CANCELLED
@@ -105,7 +105,7 @@ assigns straight in) plus a matching runtime enum (what components compare again
 
 ## 3. Business rules enforced in the service layer
 
-1. **`bookingNumber` is generated, never supplied.** `JAHG-<yyyymmdd>-<4-digit sequence>`,
+1. **`bookingNumber` is generated, never supplied.** `GADDI-<yyyymmdd>-<4-digit sequence>`,
    allocated inside the create transaction against that day's count.
 2. **`pickupAt` must be in the future on create.** It is an *advance* booking system; a
    past pickup is a data-entry slip, caught by the validator.

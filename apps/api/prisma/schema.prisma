@@ -323,7 +323,7 @@ model Notification {
 }
 
 // ---------------------------------------------------------------------------
-// JahG Taxi Booking - advance booking domain
+// Gaddiwala Booking - advance booking domain
 // ---------------------------------------------------------------------------
 
 /// A cab class (Sedan, SUV, Hatchback, Tempo Traveller) and its price card. Fares live here
@@ -490,7 +490,7 @@ model Vehicle {
 /// must not drift.
 model Booking {
   id            Int           @id @default(autoincrement())
-  /// Human-readable and unique, e.g. JAHG-20261207-0001. A caller quotes this, not an id.
+  /// Human-readable and unique, e.g. GADDI-20261207-0001. A caller quotes this, not an id.
   bookingNumber String        @unique @db.VarChar(40)
   tripType      TripType      @default(ONE_WAY)
   status        BookingStatus @default(PENDING)

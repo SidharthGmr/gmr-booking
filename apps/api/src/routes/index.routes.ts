@@ -34,7 +34,7 @@ routes.use("/subscribers", subscriberRouter);
 routes.use("/notifications", notificationRouter);
 routes.use("/menus", menuRouter);
 
-// JahG Taxi Booking
+// Gaddiwala Booking
 routes.use("/vehicle-types", vehicleTypeRouter);
 routes.use("/drivers", driverRouter);
 routes.use("/vehicles", vehicleRouter);

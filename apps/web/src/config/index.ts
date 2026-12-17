@@ -1,6 +1,6 @@
  
 const config = {
-  appName: process.env.NEXT_PUBLIC_APP_NAME || 'JahG Taxi',
+  appName: process.env.NEXT_PUBLIC_APP_NAME || 'Gaddiwala',
   appDescription: process.env.NEXT_PUBLIC_APP_DESCRIPTION || 'Fleet and cab booking management',
   appUrl: process.env.NEXT_PUBLIC_MAIN_DOMAIN_URL || '', 
   cdnUrl: (process.env.NEXT_PUBLIC_CDN_BASE_URL || process.env.NEXT_PUBLIC_CDN_MAIN_DOMAIN_URL || '').replace(/\/$/, ''),

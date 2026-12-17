@@ -894,7 +894,7 @@ export class BookingService implements IBookingService {
   }
 
   /**
-   * `JAHG-<yyyymmdd>-<4-digit sequence>`.
+   * `GADDI-<yyyymmdd>-<4-digit sequence>`.
    *
    * Allocated inside the caller's transaction from that day's count, then probed for a
    * clash: two bookings created in the same instant would otherwise land on the same
@@ -912,14 +912,14 @@ export class BookingService implements IBookingService {
     const todayCount = await transactionClient.booking.count({ where: { createdAt: { gte: start, lt: end } } });
 
     for (let offset = 1; offset <= 50; offset += 1) {
-      const candidate = `JAHG-${stamp}-${String(todayCount + offset).padStart(4, '0')}`;
+      const candidate = `GADDI-${stamp}-${String(todayCount + offset).padStart(4, '0')}`;
       const taken = await transactionClient.booking.findUnique({ where: { bookingNumber: candidate }, select: { id: true } });
       if (!taken) return candidate;
     }
 
     // Fifty collisions in one transaction is not a sequence problem; fall back to something
     // that cannot collide rather than spinning.
-    return `JAHG-${stamp}-${Date.now().toString().slice(-6)}`;
+    return `GADDI-${stamp}-${Date.now().toString().slice(-6)}`;
   }
 
   /**

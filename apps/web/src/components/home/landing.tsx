@@ -1,5 +1,6 @@
+import DistanceExplorer from '@/components/home/distance-explorer';
 import { BRAND, LANDING } from '@/data/theme.config';
-import { ArrowRight, CheckCircle2, MapPinned, Star } from 'lucide-react';
+import { ArrowRight, CarTaxiFront, CheckCircle2, MapPinned, Phone, Star } from 'lucide-react';
 import Link from 'next/link';
 
 /**
@@ -129,6 +130,8 @@ export default function Landing() {
         </div>
       </section>
 
+ <DistanceExplorer />
+ 
       {/* ------------------------------------------------------------ Features */}
       <section className="border-y border-ink-100 bg-ink-50">
         <div className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:py-20">
@@ -168,6 +171,9 @@ export default function Landing() {
         </ol>
       </section>
 
+      {/* ------------------------------------------------- Distance explorer */}
+     
+
       {/* ------------------------------------------------------------- Drivers */}
       <section id="drive" className="bg-ink-900 text-white">
         <div className="mx-auto grid max-w-7xl items-center gap-10 px-4 py-16 sm:px-6 lg:grid-cols-2 lg:py-20">
@@ -199,19 +205,48 @@ export default function Landing() {
       </section>
 
       {/* ----------------------------------------------------------- Final CTA */}
-      <section className="mx-auto max-w-7xl px-4 py-16 text-center sm:px-6 lg:py-20">
-        <h2 className="text-3xl font-bold tracking-tight text-ink-900 sm:text-4xl">{finalCta.title}</h2>
-        <p className="mx-auto mt-3 max-w-md text-ink-600">{finalCta.body}</p>
+      {/* The closing statement: one black card, the brand overline, the headline, and the two
+          ways to act on it - sign up, or just call. The dashed route and the watermark cab are
+          decoration only, hidden from readers. */}
+      <section className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8 lg:py-20">
+        <div className="relative overflow-hidden rounded-[2.5rem] bg-gradient-to-br from-ink-900 via-ink-800 to-ink-950 px-6 py-16 text-center text-white shadow-lift ring-1 ring-inset ring-white/10 sm:px-12 lg:py-20">
+          <span aria-hidden className="pointer-events-none absolute -left-20 -top-24 h-72 w-72 rounded-full bg-brand-400/15 blur-3xl" />
+          <span aria-hidden className="pointer-events-none absolute -bottom-24 -right-16 h-72 w-72 rounded-full bg-brand-400/10 blur-3xl" />
+          <span aria-hidden className="pointer-events-none absolute -bottom-8 -left-6 text-white/[0.05]">
+            <CarTaxiFront className="h-44 w-44" strokeWidth={1} />
+          </span>
+          {/* A dashed A-to-B route drawn across the card, echoing the hero illustration. */}
+          <svg aria-hidden viewBox="0 0 600 60" className="pointer-events-none absolute inset-x-0 top-6 mx-auto hidden w-full max-w-xl text-brand-400/40 sm:block">
+            <path d="M20 45 C 150 55, 250 10, 380 25 S 540 15, 580 20" stroke="currentColor" strokeWidth="2.5" fill="none" strokeDasharray="6 8" strokeLinecap="round" />
+            <circle cx="20" cy="45" r="5" fill="currentColor" />
+            <circle cx="580" cy="20" r="5" fill="currentColor" />
+          </svg>
 
-        <Link
-          href="/sign-up"
-          className="mt-8 inline-flex h-12 items-center gap-2 rounded-xl bg-ink-900 px-6 text-sm font-bold text-white transition-colors hover:bg-ink-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink-400"
-        >
-          {finalCta.cta}
-          <ArrowRight className="h-4 w-4" />
-        </Link>
+          <div className="relative">
+            <p className="text-xs font-bold uppercase tracking-[0.2em] text-brand-300">{BRAND.name}</p>
+            <h2 className="mx-auto mt-3 max-w-2xl text-4xl font-extrabold tracking-tight sm:text-5xl">{finalCta.title}</h2>
+            <p className="mx-auto mt-4 max-w-md text-white/70">{finalCta.body}</p>
 
-        <p className="mt-6 text-xs text-ink-400">{BRAND.tagline}</p>
+            <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
+              <Link
+                href="/sign-up"
+                className="inline-flex h-12 items-center gap-2 rounded-full bg-brand-400 px-7 text-sm font-bold text-ink-950 shadow-md shadow-brand-500/25 transition hover:brightness-95 motion-safe:hover:-translate-y-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-300 focus-visible:ring-offset-2 focus-visible:ring-offset-ink-900"
+              >
+                {finalCta.cta}
+                <ArrowRight className="h-4 w-4" />
+              </Link>
+              <a
+                href={`tel:${BRAND.phone.replace(/[^\d+]/g, '')}`}
+                className="inline-flex h-12 items-center gap-2 rounded-full border border-white/20 px-7 text-sm font-semibold text-white transition hover:border-white/40 hover:bg-white/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-300 focus-visible:ring-offset-2 focus-visible:ring-offset-ink-900"
+              >
+                <Phone className="h-4 w-4" />
+                {BRAND.phone}
+              </a>
+            </div>
+
+            <p className="mt-8 text-xs text-white/40">{BRAND.tagline}</p>
+          </div>
+        </div>
       </section>
     </main>
   );

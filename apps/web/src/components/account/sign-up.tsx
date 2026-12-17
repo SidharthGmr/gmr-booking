@@ -9,8 +9,8 @@ import { container } from '@/config/ioc';
 import { TYPES } from '@/config/types';
 import IUnitOfService from '@/services/interfaces/IUnitOfService';
 import { RegisterDriverModel, registerCustomerFields, registerDriverFields } from '@cms/types';
-import { AUTH_CONTROL, AUTH_FIELD, AUTH_FIELD_INVALID, AUTH_LABEL, AuthAltAction, AuthCard, AuthCardHeader, AuthDivider, AuthFootnote } from './auth-ui';
-import { ArrowRight, CalendarDays, CarTaxiFront, Contact, Eye, EyeOff, Lock, Mail, MapPin, Phone, UserRound } from 'lucide-react';
+import { AUTH_CONTROL, AUTH_FIELD, AUTH_FIELD_INVALID, AUTH_LABEL, AuthCard } from './auth-ui';
+import { ArrowRight, CalendarDays, CarTaxiFront, Check, Contact, Eye, EyeOff, Lock, Mail, MapPin, Phone, UserRound } from 'lucide-react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { useState } from 'react';
@@ -80,7 +80,7 @@ export default function SignUpModule() {
         <span aria-hidden className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-primary/10 text-primary">
           <CarTaxiFront className="h-6 w-6" />
         </span>
-        <h1 className="mt-4 text-2xl font-bold tracking-tight">Account created</h1>
+        {/* <h1 className="mt-4 text-2xl font-bold tracking-tight">Account created</h1> */}
         <p className="mt-2 text-sm text-muted-foreground">
           {kind === 'driver'
             ? 'Sign in to set up your cab. You can take rides once the office has verified your licence.'
@@ -97,38 +97,62 @@ export default function SignUpModule() {
   }
 
   return (
-    <AuthCard>
-      <AuthCardHeader
-        eyebrow="Join us"
-        title="Create your account"
-        description="Riding with us, or driving for us? Pick one to get started."
-        icon={CarTaxiFront}
-      />
+    <>
+     
 
+      {/* The role picker: the chosen card goes full black with the yellow icon tile - the same
+          selected language the rest of the product uses - so the state reads at a glance. */}
       <div className="mt-6 grid grid-cols-2 gap-3" role="radiogroup" aria-label="Account type">
         {(
           [
-            { value: 'customer', label: 'I need rides', icon: UserRound },
-            { value: 'driver', label: 'I want to drive', icon: CarTaxiFront },
-          ] satisfies Array<{ value: Kind; label: string; icon: typeof UserRound }>
-        ).map((option) => (
-          <button
-            key={option.value}
-            type="button"
-            role="radio"
-            aria-checked={kind === option.value}
-            onClick={() => chooseKind(option.value)}
-            className={cn(
-              'flex flex-col items-center gap-2 rounded-xl border p-4 text-sm font-semibold transition-all',
-              kind === option.value
-                ? 'border-primary bg-primary/5 text-foreground ring-2 ring-primary/20'
-                : 'border-border text-muted-foreground hover:border-muted-foreground/40'
-            )}
-          >
-            <option.icon className="h-5 w-5" />
-            {option.label}
-          </button>
-        ))}
+            { value: 'customer', label: 'I need rides', hint: 'Book cabs around town', icon: UserRound },
+            { value: 'driver', label: 'I want to drive', hint: 'Earn with your car', icon: CarTaxiFront },
+          ] satisfies Array<{ value: Kind; label: string; hint: string; icon: typeof UserRound }>
+        ).map((option) => {
+          const selected = kind === option.value;
+          return (
+            <button
+              key={option.value}
+              type="button"
+              role="radio"
+              aria-checked={selected}
+              onClick={() => chooseKind(option.value)}
+              className={cn(
+                'relative flex flex-col items-start gap-2.5 overflow-hidden rounded-2xl border p-4 text-left transition-all duration-200',
+                'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2',
+                selected
+                  ? 'border-ink-900 bg-gradient-to-br from-ink-900 via-ink-800 to-ink-950 text-white shadow-lift'
+                  : 'border-border bg-card text-foreground hover:border-ink-300 hover:shadow-card motion-safe:hover:-translate-y-0.5'
+              )}
+            >
+              {/* Selection badge: a yellow tick, not just a tint, so it survives a quick scan. */}
+              <span
+                aria-hidden
+                className={cn(
+                  'absolute right-3 top-3 flex h-5 w-5 items-center justify-center rounded-full transition-all duration-200',
+                  selected ? 'scale-100 bg-brand-400 text-ink-950 opacity-100' : 'scale-50 bg-muted text-transparent opacity-0'
+                )}
+              >
+                <Check className="h-3.5 w-3.5" strokeWidth={3} />
+              </span>
+
+              <span
+                aria-hidden
+                className={cn(
+                  'flex h-10 w-10 items-center justify-center rounded-xl transition-colors',
+                  selected ? 'bg-brand-400 text-ink-950' : 'bg-ink-900/5 text-ink-700 dark:bg-white/10 dark:text-ink-200'
+                )}
+              >
+                <option.icon className="h-5 w-5" />
+              </span>
+
+              <span className="min-w-0">
+                <span className="block text-sm font-bold">{option.label}</span>
+                <span className={cn('block text-xs', selected ? 'text-white/60' : 'text-muted-foreground')}>{option.hint}</span>
+              </span>
+            </button>
+          );
+        })}
       </div>
 
       <Form {...form}>
@@ -313,11 +337,11 @@ export default function SignUpModule() {
         </form>
       </Form>
 
-      <AuthDivider label="Already with us" />
+      {/* <AuthDivider label="Already with us" />
 
       <AuthAltAction href="/login">Sign in instead</AuthAltAction>
 
-      <AuthFootnote>Driver accounts can take bookings once the office has verified the licence.</AuthFootnote>
-    </AuthCard>
+      <AuthFootnote>Driver accounts can take bookings once the office has verified the licence.</AuthFootnote> */}
+    </>
   );
 }

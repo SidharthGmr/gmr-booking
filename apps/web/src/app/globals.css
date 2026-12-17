@@ -121,7 +121,7 @@
     --site-hero-foreground: 0 0% 100%;
     --site-hero-cta: var(--brand-400);
     --site-hero-cta-foreground: var(--ink-900);
-    --site-accent: var(--green);
+    --site-accent: var(--brand-400);
     --site-accent-foreground: var(--ink-950);
     --site-surface: 0 0% 10%;
     --site-surface-heading: 0 0% 100%;
@@ -195,7 +195,7 @@
     --site-hero-foreground: 0 0% 100%;
     --site-hero-cta: var(--brand-400);
     --site-hero-cta-foreground: var(--ink-900);
-    --site-accent: var(--green);
+    --site-accent: var(--brand-400);
     --site-accent-foreground: var(--ink-950);
     --site-surface: 0 0% 10%;
     --site-surface-heading: 0 0% 98%;
@@ -251,7 +251,7 @@
     --site-hero-foreground: 0 0% 100%;
     --site-hero-cta: var(--brand-400);
     --site-hero-cta-foreground: var(--ink-900);
-    --site-accent: var(--green);
+    --site-accent: var(--brand-400);
     --site-accent-foreground: var(--ink-950);
     --site-surface: 0 0% 10%;
     --site-surface-heading: 0 0% 100%;
@@ -307,7 +307,7 @@
     --site-hero-foreground: 0 0% 100%;
     --site-hero-cta: var(--brand-400);
     --site-hero-cta-foreground: var(--ink-900);
-    --site-accent: var(--green);
+    --site-accent: var(--brand-400);
     --site-accent-foreground: var(--ink-950);
     --site-surface: 0 0% 10%;
     --site-surface-heading: 0 0% 100%;

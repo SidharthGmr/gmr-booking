@@ -442,7 +442,7 @@ async function seedFleet(adminUserId) {
     const { suffix, classSlug, driverPhone, registrationNumber, fare, cancellationReason, ...rest } = item;
     // A fixed date part keeps the number stable across re-runs, which is what makes the
     // upsert idempotent; the running system generates these from the pickup day instead.
-    const bookingNumber = `JAHG-SEED-${suffix}`;
+    const bookingNumber = `GADDI-SEED-${suffix}`;
 
     const discountAmount = 0;
     const totalFare = totalOf(fare, discountAmount);

@@ -97,7 +97,7 @@ bookingRouter.post("/quote", authenticateToken, authorization(BOOKING_ADMIN_ROLE
  *     tags: [Booking]
  *     security:
  *       - bearerAuth: []
- *     description: What a dispatcher uses when a caller quotes JAHG-20261207-0001 over the phone.
+ *     description: What a dispatcher uses when a caller quotes GADDI-20261207-0001 over the phone.
  *     parameters:
  *       - in: header
  *         name: clientId
@@ -126,7 +126,7 @@ bookingRouter.get("/number/:bookingNumber", authenticateToken, authorization(BOO
  *     security:
  *       - bearerAuth: []
  *     description: >
- *       The booking number is generated server-side (JAHG-yyyymmdd-0001) and the fare is quoted from the
+ *       The booking number is generated server-side (GADDI-yyyymmdd-0001) and the fare is quoted from the
  *       cab class unless a line is supplied. The pickup must be in the future. Supplying a driver and a
  *       cab assigns the booking at once, and is refused if either is already committed to an overlapping trip.
  *     parameters:
