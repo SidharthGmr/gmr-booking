@@ -1,31 +1,34 @@
 {
-  "name": "taxi-booking-management-system",
-  "version": "1.0.0",
+  "name": "cms",
   "private": true,
-  "description": "SwiftCab — online taxi reservation and ride management platform (monorepo)",
   "workspaces": [
-    "packages/*",
-    "apps/*"
+    "apps/*",
+    "packages/*"
   ],
   "scripts": {
-    "build:shared": "npm run build -w @taxi/shared",
-    "dev": "npm run build:shared && concurrently -k -n shared,api,web -c magenta,blue,green \"npm run dev -w @taxi/shared\" \"npm run dev -w @taxi/api\" \"npm run dev -w @taxi/web\"",
-    "dev:api": "npm run build:shared && npm run dev -w @taxi/api",
-    "dev:web": "npm run dev -w @taxi/web",
-    "build": "npm run build:shared && npm run build -w @taxi/api && npm run build -w @taxi/web",
-    "typecheck": "npm run build:shared && npm run typecheck -w @taxi/api && npm run typecheck -w @taxi/web",
-    "db:generate": "npm run prisma:generate -w @taxi/api",
-    "db:migrate": "npm run prisma:migrate -w @taxi/api",
-    "db:deploy": "npm run prisma:deploy -w @taxi/api",
-    "db:seed": "npm run db:seed -w @taxi/api",
-    "db:studio": "npm run prisma:studio -w @taxi/api",
-    "postinstall": "npm run build:shared"
+    "dev": "concurrently -n api,web -c blue,green \"npm run dev:api\" \"npm run dev:web\"",
+    "dev:web": "npm run dev -w @cms/web",
+    "dev:api": "npm run dev -w @cms/api",
+    "build": "npm run build:types && npm run build -w @cms/api && npm run build -w @cms/web",
+    "build:types": "npm run build -w @cms/types",
+    "build:web": "npm run build:types && npm run build -w @cms/web",
+    "build:api": "npm run build:types && npm run build -w @cms/api",
+    "typecheck": "npm run typecheck -w @cms/api && npm run typecheck -w @cms/web",
+    "lint": "npm run lint -w @cms/web",
+    "start:api": "npm run start -w @cms/api",
+    "start:web": "npm run start -w @cms/web",
+    "migrate:deploy": "npm run migrate:deploy -w @cms/api"
   },
   "devDependencies": {
-    "concurrently": "^9.1.2",
-    "typescript": "^5.7.3"
+    "concurrently": "^10.0.3",
+    "prettier": "^3.7.4",
+    "typescript": "5.9.2"
+  },
+  "overrides": {
+    "@types/react": "^18",
+    "@types/react-dom": "^18"
   },
   "engines": {
-    "node": ">=20.0.0"
+    "node": ">=20"
   }
 }

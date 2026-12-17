@@ -1,16 +1,21 @@
-import type {
-  CreateVehicleDto,
-  IVehicle,
-  PaginatedData,
-  UpdateVehicleDto,
-  VehicleListParams,
-} from '@taxi/shared';
+import { AxiosResponse } from 'axios';
+import {
+  CreateVehicleModel,
+  CustomResponse as Response,
+  ListResponseDto,
+  UpdateVehicleModel,
+  VehicleDto,
+  VehicleFilterParams,
+  VehicleListItemDto,
+  VehicleOptionDto,
+} from '@cms/types';
 
 export default interface IVehicleService {
-  listMine(): Promise<IVehicle[]>;
-  create(dto: CreateVehicleDto): Promise<IVehicle>;
-  update(id: string, dto: UpdateVehicleDto): Promise<IVehicle>;
-  activate(id: string): Promise<IVehicle>;
-  remove(id: string): Promise<null>;
-  list(params: VehicleListParams): Promise<PaginatedData<IVehicle>>;
+  create(model: CreateVehicleModel): Promise<AxiosResponse<Response<VehicleDto>>>;
+  getAll(params?: VehicleFilterParams): Promise<AxiosResponse<Response<ListResponseDto<VehicleListItemDto>>>>;
+  getById(id: number | string): Promise<AxiosResponse<Response<VehicleDto>>>;
+  /** Slim list for the booking form's cab picker; active cabs only. */
+  getOptions(): Promise<AxiosResponse<Response<VehicleOptionDto[]>>>;
+  update(id: number | string, model: UpdateVehicleModel): Promise<AxiosResponse<Response<VehicleDto>>>;
+  delete(id: number | string): Promise<AxiosResponse<Response<VehicleDto>>>;
 }

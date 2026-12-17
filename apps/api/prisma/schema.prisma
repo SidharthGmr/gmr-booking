@@ -1,294 +1,1005 @@
-// SwiftCab — Taxi Booking System data model
-// Tables follow the synopsis (§8): users, drivers, vehicles, bookings, locations,
-// fare_rules, payments, reviews, driver_availability (+ booking_rejections).
- 
-
 generator client {
-  provider = "prisma-client-js"
+  provider      = "prisma-client-js"
+  binaryTargets = ["native", "rhel-openssl-3.0.x"]
 }
 
 datasource db {
-  provider = "postgresql"
-  url      = env("DATABASE_URL")
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
 }
 
-enum UserRole {
-  CUSTOMER
-  DRIVER
-  /// Runs their own sub-fleet of drivers, cars and bookings.
-  AGENT
-  ADMIN
+model users {
+  id                       Int       @id @default(autoincrement())
+  userId                   String    @unique
+  name                     String
+  phone                    String?
+  email                    String    @unique
+  password                 String
+  role                     Role      @default(USER)
+  isActive                 Boolean   @default(false)
+  isEmailVerified          Boolean   @default(false)
+  emailVerificationToken   String?   @unique
+  emailVerificationExpires DateTime?
+  isPhoneVerified          Boolean   @default(false)
+  loginAttempts            Int       @default(0)
+  lastLoginAt              DateTime?
+  lastLoginIP              String?
+  createdAt                DateTime  @default(now())
+  updatedAt                DateTime? @updatedAt
+  status                   Status    @default(Published)
+  token                    String?
+  tokenUpdated             Boolean   @default(false)
+  refreshToken             String?
+
+  sessions             UserSession[]
+  UserProfile          UserProfile?
+  notifications        Notification[]
+  bookingsAsCustomer   Booking[]              @relation("BookingCustomer")
+  bookingsCreated      Booking[]              @relation("BookingCreatedBy")
+  bookingsUpdated      Booking[]              @relation("BookingUpdatedBy")
+  bookingsCancelled    Booking[]              @relation("BookingCancelledBy")
+  bookingStatusChanges BookingStatusHistory[] @relation("BookingStatusChangedBy")
+  driverAccount        Driver?                @relation("DriverAccount")
+  driversVerified      Driver[]               @relation("DriverVerifiedBy")
+  reviewsWritten       Review[]               @relation("ReviewCustomer")
+  paymentsCollected    Payment[]              @relation("PaymentCollectedBy")
+  fareRulesCreated     FareRule[]             @relation("FareRuleCreatedBy")
+  categoriesCreated    category[]             @relation("CategoryCreatedBy")
+  categoriesUpdated    category[]             @relation("CategoryUpdatedBy")
+  categoriesDeleted    category[]             @relation("CategoryDeletedBy")
+  postsCreated         Post[]                 @relation("PostCreatedBy")
+  postsUpdated         Post[]                 @relation("PostUpdatedBy")
+  postsDeleted         Post[]                 @relation("PostDeletedBy")
+
+  @@index([userId])
+  @@index([email])
+  @@index([phone])
+  @@index([role])
 }
 
-enum UserStatus {
-  ACTIVE
-  BLOCKED
+model UserProfile {
+  id              Int       @id @default(autoincrement())
+  userId          Int       @unique // Enforces a strict 1-to-1 relationship
+  name            String
+  userName        String    @unique
+  dateOfBirth     DateTime?
+  address         String?
+  city            String?
+  state           String?
+  country         String?
+  pincode         String?
+  bio             String? // Text blobs are better stored here
+  profileImageUrl String?
+  metadata        Json? // Heavy JSON belongs in the less-frequently-queried table
+  user            users     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([city, state])
 }
 
-enum VerificationStatus {
-  PENDING
-  VERIFIED
-  REJECTED
+model UserSession {
+  id               String    @id @default(uuid()) @db.Uuid
+  userId           String
+  accessTokenHash  String    @unique @db.VarChar(255)
+  refreshTokenHash String?   @unique @db.VarChar(255)
+  ipAddress        String?   @db.VarChar(64)
+  userAgent        String?
+  expiresAt        DateTime
+  revokedAt        DateTime?
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+
+  user users @relation(fields: [userId], references: [userId], onDelete: Cascade)
+
+  @@index([userId, expiresAt])
+  @@index([revokedAt])
 }
 
-enum AvailabilityStatus {
-  ONLINE
-  OFFLINE
-  ON_TRIP
+/// Content taxonomy: a self-nesting tree used to file blog posts.
+model category {
+  id           Int       @id @default(autoincrement())
+  name         String
+  slug         String    @unique @db.VarChar(200)
+  description  String?
+  images       String[]  @default([])
+  parentId     Int?
+  status       Status    @default(Draft)
+  displayOrder Int       @default(0)
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+  deletedAt    DateTime?
+  createdById  String
+  updatedById  String?
+  deletedById  String?
+  metadata     Json?
+
+  children  category[] @relation("CategoryHierarchy")
+  parent    category?  @relation("CategoryHierarchy", fields: [parentId], references: [id], onDelete: Restrict)
+  createdBy users      @relation("CategoryCreatedBy", fields: [createdById], references: [userId], onDelete: Restrict)
+  updatedBy users?     @relation("CategoryUpdatedBy", fields: [updatedById], references: [userId], onDelete: SetNull)
+  deletedBy users?     @relation("CategoryDeletedBy", fields: [deletedById], references: [userId], onDelete: SetNull)
+
+  posts Post[] @relation("PostToCategory")
+
+  @@index([parentId])
+  @@index([status])
+  @@index([displayOrder])
+  @@index([deletedAt])
 }
 
-enum BookingStatus {
-  REQUESTED
-  ACCEPTED
-  ARRIVED
-  STARTED
-  COMPLETED
-  CANCELLED
+/// A blog/news article. Rich text lives in `content`; `excerpt` is the teaser used in
+/// listings. Posts are filed under zero or more `category` rows.
+model Post {
+  id              Int        @id @default(autoincrement())
+  title           String     @db.VarChar(250)
+  slug            String     @unique @db.VarChar(250)
+  excerpt         String?
+  content         String     @default("")
+  featuredImage   String?
+  status          PageStatus @default(Draft)
+  isFeatured      Boolean    @default(false)
+  publishedAt     DateTime?
+  readingMinutes  Int?
+  tags            String[]   @default([])
+  metaTitle       String?    @db.VarChar(255)
+  metaDescription String?
+  metaKeywords    String?
+  canonicalUrl    String?
+  robots          String?
+  ogTitle         String?    @db.VarChar(255)
+  ogDescription   String?
+  ogImageUrl      String?
+  /// Array of JSON-LD objects; @graph structures pass through untouched.
+  schemaMarkup    Json?
+  hideFromSearch  Boolean    @default(false)
+  createdById     String
+  updatedById     String?
+  deletedById     String?
+  createdAt       DateTime   @default(now())
+  updatedAt       DateTime?  @updatedAt
+  deletedAt       DateTime?
+
+  categories category[] @relation("PostToCategory")
+  createdBy  users      @relation("PostCreatedBy", fields: [createdById], references: [userId], onDelete: Restrict)
+  updatedBy  users?     @relation("PostUpdatedBy", fields: [updatedById], references: [userId], onDelete: SetNull)
+  deletedBy  users?     @relation("PostDeletedBy", fields: [deletedById], references: [userId], onDelete: SetNull)
+
+  @@index([status, publishedAt])
+  @@index([isFeatured])
+  @@index([deletedAt])
 }
 
-enum PaymentMethod {
-  CASH
-  ONLINE
+/// A hand-authored page (home, about, landing pages...). The body is raw HTML/CSS/JS
+/// edited in the admin page builder and rendered by the public [slug] route.
+model CmsPage {
+  id                 Int        @id @default(autoincrement())
+  name               String     @db.VarChar(200)
+  slug               String     @unique @db.VarChar(200)
+  urlOption          String     @default("default")
+  status             PageStatus @default(Draft)
+  includeHeader      Boolean    @default(true)
+  includeFooter      Boolean    @default(true)
+  thumbnailUrl       String?
+  passwordEnabled    Boolean    @default(false)
+  passwordHash       String?
+  conditionEnabled   Boolean    @default(false)
+  /// 'contact' | 'subscribe' - which public form unlocks the page when conditionEnabled.
+  conditionForm      String?
+  htmlContent        String     @default("")
+  cssContent         String?
+  jsContent          String?
+  metaTitle          String?    @db.VarChar(255)
+  metaDescription    String?
+  metaKeywords       String?
+  canonicalUrl       String?
+  robots             String?
+  ogTitle            String?    @db.VarChar(255)
+  ogDescription      String?
+  ogImageUrl         String?
+  /// Array of JSON-LD objects; @graph structures pass through untouched.
+  schemaMarkup       Json?
+  headerScript       String?
+  afterBodyScript    String?
+  footerScript       String?
+  preloadScript      String?
+  hideFromSearch     Boolean    @default(false)
+  disableRecaptcha   Boolean    @default(false)
+  excludeFromSitemap Boolean    @default(false)
+  sitemapPriority    Float      @default(0.5)
+  createdById        String?
+  updatedById        String?
+  createdAt          DateTime   @default(now())
+  updatedAt          DateTime?
+
+  menuItems MenuItem[]
+
+  @@index([status])
+  @@index([status, hideFromSearch, excludeFromSitemap])
 }
 
-enum PaymentStatus {
-  PENDING
-  PAID
-  FAILED
-  REFUNDED
+/// A named navigation menu bound to one place in the layout (the header bar, a footer
+/// column strip, ...). The items themselves are `MenuItem` rows.
+model Menu {
+  id           Int          @id @default(autoincrement())
+  name         String       @db.VarChar(150)
+  slug         String       @unique @db.VarChar(150)
+  location     MenuLocation @default(HEADER)
+  description  String?
+  status       Status       @default(Draft)
+  displayOrder Int          @default(0)
+  createdById  String?
+  updatedById  String?
+  createdAt    DateTime     @default(now())
+  updatedAt    DateTime?    @updatedAt
+
+  items MenuItem[]
+
+  @@index([location, status])
+  @@index([displayOrder])
 }
 
-enum VehicleType {
-  MINI
-  SEDAN
-  SUV
+/// One link in a menu. `parentId` is what makes a submenu: a row with no parent is a
+/// top-level entry (or, in a footer, a column heading) and its children are the links
+/// underneath it. Nesting deeper than two levels is allowed by the schema but the public
+/// renderers only draw two.
+///
+/// A link points either at a CMS page (`cmsPageId`, which survives a slug rename because the
+/// URL is resolved at read time) or at a free-text `url` for posts, external sites and
+/// anchors. `MenuService` rejects a row that sets neither.
+model MenuItem {
+  id           Int       @id @default(autoincrement())
+  menuId       Int
+  parentId     Int?
+  label        String    @db.VarChar(150)
+  url          String?   @db.VarChar(500)
+  cmsPageId    Int?
+  /// '_self' | '_blank'
+  target       String    @default("_self")
+  /// lucide-react icon name, rendered when the surface supports it.
+  icon         String?   @db.VarChar(60)
+  displayOrder Int       @default(0)
+  status       Status    @default(Published)
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime? @updatedAt
+
+  menu     Menu       @relation(fields: [menuId], references: [id], onDelete: Cascade)
+  parent   MenuItem?  @relation("MenuItemHierarchy", fields: [parentId], references: [id], onDelete: Cascade)
+  children MenuItem[] @relation("MenuItemHierarchy")
+  cmsPage  CmsPage?   @relation(fields: [cmsPageId], references: [id], onDelete: SetNull)
+
+  @@index([menuId, parentId])
+  @@index([menuId, displayOrder])
+  @@index([cmsPageId])
 }
 
-/// Login account for every role (customer, driver, administrator).
-model User {
-  id           String     @id @default(uuid()) @db.Uuid
-  name         String     @db.VarChar(100)
-  email        String     @unique @db.VarChar(160)
-  phone        String     @unique @db.VarChar(20)
-  passwordHash String     @map("password_hash")
-  role         UserRole   @default(CUSTOMER)
-  status       UserStatus @default(ACTIVE)
-  createdAt    DateTime   @default(now()) @map("created_at")
-  updatedAt    DateTime   @updatedAt @map("updated_at")
-
-  driver   Driver?
-  bookings Booking[] @relation("CustomerBookings")
-  reviews  Review[]  @relation("CustomerReviews")
-
-  fleetBookingsCreated FleetBooking[] @relation("FleetBookingsCreated")
-
-  // Rows owned by this user when they are an AGENT (their own sub-fleet).
-  agentFleetDrivers  FleetDriver[]  @relation("AgentFleetDrivers")
-  agentFleetCars     FleetCar[]     @relation("AgentFleetCars")
-  agentFleetBookings FleetBooking[] @relation("AgentFleetBookings")
-
-  @@index([role, status])
-  @@map("users")
+enum MenuLocation {
+  HEADER
+  FOOTER
 }
 
-/// Driver-specific profile and verification, 1:1 with a DRIVER user.
+model ContactMessage {
+  id        Int                  @id @default(autoincrement())
+  name      String
+  email     String
+  phone     String?
+  subject   String
+  message   String
+  status    ContactMessageStatus @default(NEW)
+  createdAt DateTime             @default(now())
+  updatedAt DateTime?
+
+  @@index([status])
+  @@index([createdAt])
+}
+
+/// Newsletter signups from the public site. Resubscribing clears unsubscribedAt on the same
+/// row, so one address is one row forever and the unique key can hold.
+model Subscriber {
+  id             Int       @id @default(autoincrement())
+  email          String    @unique
+  createdAt      DateTime  @default(now())
+  unsubscribedAt DateTime?
+
+  @@index([createdAt])
+}
+
+model Notification {
+  id          Int              @id @default(autoincrement())
+  recipientId String
+  type        NotificationType
+  title       String           @db.VarChar(200)
+  message     String
+  link        String?
+  isRead      Boolean          @default(false)
+  readAt      DateTime?
+  metadata    Json?
+  createdAt   DateTime         @default(now())
+  recipient   users            @relation(fields: [recipientId], references: [userId], onDelete: Cascade)
+
+  @@index([recipientId, isRead])
+  @@index([recipientId, createdAt])
+  @@index([type, isRead])
+}
+
+// ---------------------------------------------------------------------------
+// JahG Taxi Booking - advance booking domain
+// ---------------------------------------------------------------------------
+
+/// A cab class (Sedan, SUV, Hatchback, Tempo Traveller) and its price card. Fares live here
+/// rather than on the booking so a rate change is one row, not an edit to every trip; a
+/// booking copies the numbers it was quoted at the moment it is created.
+model VehicleType {
+  id                    Int       @id @default(autoincrement())
+  name                  String    @db.VarChar(100)
+  slug                  String    @unique @db.VarChar(120)
+  description           String?
+  imageUrl              String?   @db.VarChar(1000)
+  passengerCapacity     Int       @default(4)
+  luggageCapacity       Int       @default(2)
+  /// Charged up front, covers the first `baseKm` kilometres.
+  baseFare              Decimal   @default(0) @db.Decimal(10, 2)
+  baseKm                Decimal   @default(0) @db.Decimal(10, 2)
+  perKmRate             Decimal   @default(0) @db.Decimal(10, 2)
+  perMinuteRate         Decimal   @default(0) @db.Decimal(10, 2)
+  minimumFare           Decimal   @default(0) @db.Decimal(10, 2)
+  waitingChargePerHour  Decimal   @default(0) @db.Decimal(10, 2)
+  /// Percentage added to the fare for a night pickup, e.g. 20 for +20%.
+  nightSurchargePercent Decimal   @default(0) @db.Decimal(5, 2)
+  cancellationFee       Decimal   @default(0) @db.Decimal(10, 2)
+  status                Status    @default(Published)
+  displayOrder          Int       @default(0)
+  createdById           String?
+  updatedById           String?
+  deletedById           String?
+  createdAt             DateTime  @default(now())
+  updatedAt             DateTime? @updatedAt
+  deletedAt             DateTime?
+
+  vehicles  Vehicle[]
+  bookings  Booking[]
+  fareRules FareRule[]
+  fleetCars FleetCar[]
+
+  @@index([status])
+  @@index([displayOrder])
+  @@index([deletedAt])
+}
+
+/// Someone who drives a cab. `phone` and `licenseNumber` are unique because both are how a
+/// dispatcher actually identifies a driver.
 model Driver {
-  id                 String             @id @default(uuid()) @db.Uuid
-  userId             String             @unique @map("user_id") @db.Uuid
-  licenseNumber      String             @unique @map("license_number") @db.VarChar(40)
-  licenseExpiry      DateTime?          @map("license_expiry") @db.Date
-  verificationStatus VerificationStatus @default(PENDING) @map("verification_status")
-  verificationNote   String?            @map("verification_note") @db.VarChar(500)
-  verifiedAt         DateTime?          @map("verified_at")
-  averageRating      Decimal            @default(0) @map("average_rating") @db.Decimal(3, 2)
-  totalRatings       Int                @default(0) @map("total_ratings")
-  totalRides         Int                @default(0) @map("total_rides")
-  createdAt          DateTime           @default(now()) @map("created_at")
-  updatedAt          DateTime           @updatedAt @map("updated_at")
+  id                 Int                @id @default(autoincrement())
+  /// The login this driver signs in with. Null for a dispatch-only record created by the
+  /// back office before (or without) the driver ever holding an account.
+  userId             String?            @unique
+  name               String             @db.VarChar(150)
+  phone              String             @unique @db.VarChar(20)
+  email              String?            @db.VarChar(255)
+  licenseNumber      String             @unique @db.VarChar(50)
+  licenseExpiry      DateTime?
+  photoUrl           String?            @db.VarChar(1000)
+  dateOfBirth        DateTime?
+  address            String?
+  city               String?            @db.VarChar(100)
+  state              String?            @db.VarChar(100)
+  pincode            String?            @db.VarChar(20)
+  joinedAt           DateTime?
+  status             DriverStatus       @default(AVAILABLE)
+  /// Whether the back office has cleared this driver to take bookings. Only an APPROVED
+  /// driver is ever offered a ride request.
+  verificationStatus VerificationStatus @default(PENDING)
+  /// Why an application was rejected, or what the reviewer noted on approval.
+  verificationNotes  String?
+  verifiedAt         DateTime?
+  verifiedById       String?
+  /// 0.00 - 5.00, recomputed from this driver's reviews whenever one is written.
+  rating             Decimal?           @db.Decimal(3, 2)
+  /// Count of reviews the rating above was averaged from.
+  ratingCount        Int                @default(0)
+  totalTrips         Int                @default(0)
+  notes              String?
+  createdById        String?
+  updatedById        String?
+  deletedById        String?
+  createdAt          DateTime           @default(now())
+  updatedAt          DateTime?          @updatedAt
+  deletedAt          DateTime?
 
-  user         User                @relation(fields: [userId], references: [id], onDelete: Cascade)
   vehicles     Vehicle[]
-  availability DriverAvailability?
   bookings     Booking[]
   reviews      Review[]
   rejections   BookingRejection[]
+  user         users?              @relation("DriverAccount", fields: [userId], references: [userId], onDelete: SetNull)
+  verifiedBy   users?              @relation("DriverVerifiedBy", fields: [verifiedById], references: [userId], onDelete: SetNull)
+  availability DriverAvailability?
 
+  @@index([status])
+  @@index([phone])
   @@index([verificationStatus])
-  @@map("drivers")
+  @@index([deletedAt])
 }
 
-model Vehicle {
-  id          String      @id @default(uuid()) @db.Uuid
-  driverId    String      @map("driver_id") @db.Uuid
-  make        String      @db.VarChar(50)
-  model       String      @db.VarChar(50)
-  year        Int
-  color       String      @db.VarChar(30)
-  plateNumber String      @unique @map("plate_number") @db.VarChar(20)
-  type        VehicleType @default(SEDAN)
-  seats       Int         @default(4)
-  isActive    Boolean     @default(false) @map("is_active")
-  createdAt   DateTime    @default(now()) @map("created_at")
-  updatedAt   DateTime    @updatedAt @map("updated_at")
-
-  driver   Driver    @relation(fields: [driverId], references: [id], onDelete: Cascade)
-  bookings Booking[]
-
-  @@index([driverId])
-  @@map("vehicles")
-}
-
+/// What a driver controls from their own dashboard, kept apart from `Driver.status`, which
+/// is the back office's view.
+///
+/// `isOnline` is the driver's own switch; `isAvailable` is the system's - it drops to false
+/// the moment a ride is accepted and comes back when it ends. A driver is offered work only
+/// when both are true, and `DriverAvailabilityService` is the single writer of this row and
+/// of the `Driver.status` rollup, so the two can never drift apart.
 model DriverAvailability {
-  id           String             @id @default(uuid()) @db.Uuid
-  driverId     String             @unique @map("driver_id") @db.Uuid
-  status       AvailabilityStatus @default(OFFLINE)
-  lastOnlineAt DateTime?          @map("last_online_at")
-  updatedAt    DateTime           @updatedAt @map("updated_at")
+  id            Int      @id @default(autoincrement())
+  driverId      Int      @unique
+  isOnline      Boolean  @default(false)
+  isAvailable   Boolean  @default(true)
+  lastUpdatedAt DateTime @default(now()) @updatedAt
 
   driver Driver @relation(fields: [driverId], references: [id], onDelete: Cascade)
 
+  @@index([isOnline, isAvailable])
+}
+
+/// A physical cab. The expiry dates sit here on purpose: an advance booking can be made for
+/// a date on which the assigned cab's permit or insurance has already lapsed, and that has
+/// to be queryable before the trip, not discovered on it.
+model Vehicle {
+  id                 Int           @id @default(autoincrement())
+  registrationNumber String        @unique @db.VarChar(20)
+  vehicleTypeId      Int
+  /// The driver this cab is usually assigned to; a booking can still override it.
+  driverId           Int?
+  make               String?       @db.VarChar(100)
+  model              String?       @db.VarChar(100)
+  manufactureYear    Int?
+  color              String?       @db.VarChar(50)
+  seatingCapacity    Int           @default(4)
+  fuelType           FuelType      @default(PETROL)
+  insuranceExpiry    DateTime?
+  fitnessExpiry      DateTime?
+  permitExpiry       DateTime?
+  pucExpiry          DateTime?
+  odometerKm         Int?
+  imageUrl           String?       @db.VarChar(1000)
+  /// The cab this driver is behind the wheel of today.
+  ///
+  /// A driver may keep several cabs on their record but drives one at a time, and a ride they
+  /// accept has to go out on the right plate. At most one of a driver's cabs carries this
+  /// flag; the service clears their others in the same transaction when it moves.
+  isActiveForDriver  Boolean       @default(false)
+  status             VehicleStatus @default(ACTIVE)
+  notes              String?
+  createdById        String?
+  updatedById        String?
+  deletedById        String?
+  createdAt          DateTime      @default(now())
+  updatedAt          DateTime?     @updatedAt
+  deletedAt          DateTime?
+
+  vehicleType VehicleType @relation(fields: [vehicleTypeId], references: [id], onDelete: Restrict)
+  driver      Driver?     @relation(fields: [driverId], references: [id], onDelete: SetNull)
+  bookings    Booking[]
+
+  @@index([vehicleTypeId])
+  @@index([driverId])
   @@index([status])
-  @@map("driver_availability")
+  @@index([deletedAt])
 }
 
-model Location {
-  id        String   @id @default(uuid()) @db.Uuid
-  address   String   @db.VarChar(300)
-  latitude  Float
-  longitude Float
-  createdAt DateTime @default(now()) @map("created_at")
-
-  pickupBookings  Booking[] @relation("PickupLocation")
-  dropoffBookings Booking[] @relation("DropoffLocation")
-
-  @@map("locations")
-}
-
-model FareRule {
-  id          String   @id @default(uuid()) @db.Uuid
-  name        String   @db.VarChar(80)
-  baseFare    Decimal  @map("base_fare") @db.Decimal(10, 2)
-  perKmRate   Decimal  @map("per_km_rate") @db.Decimal(10, 2)
-  minimumFare Decimal  @map("minimum_fare") @db.Decimal(10, 2)
-  isActive    Boolean  @default(false) @map("is_active")
-  createdAt   DateTime @default(now()) @map("created_at")
-  updatedAt   DateTime @updatedAt @map("updated_at")
-
-  bookings Booking[]
-
-  @@map("fare_rules")
-}
-
+/// An advance taxi booking: raised for a `pickupAt` in the future and walked through its
+/// lifecycle by the back office. Money is Decimal, never Float - a fare is currency and
+/// must not drift.
 model Booking {
-  id                   String        @id @default(uuid()) @db.Uuid
-  bookingNumber        String        @unique @map("booking_number") @db.VarChar(20)
-  customerId           String        @map("customer_id") @db.Uuid
-  driverId             String?       @map("driver_id") @db.Uuid
-  vehicleId            String?       @map("vehicle_id") @db.Uuid
-  pickupLocationId     String        @map("pickup_location_id") @db.Uuid
-  dropoffLocationId    String        @map("dropoff_location_id") @db.Uuid
-  fareRuleId           String?       @map("fare_rule_id") @db.Uuid
-  status               BookingStatus @default(REQUESTED)
-  // Fare snapshot (immutable once booked)
-  distanceKm           Decimal       @map("distance_km") @db.Decimal(8, 2)
-  estimatedDurationMin Int           @map("estimated_duration_min")
-  baseFare             Decimal       @map("base_fare") @db.Decimal(10, 2)
-  perKmRate            Decimal       @map("per_km_rate") @db.Decimal(10, 2)
-  estimatedFare        Decimal       @map("estimated_fare") @db.Decimal(10, 2)
-  finalFare            Decimal?      @map("final_fare") @db.Decimal(10, 2)
-  cancellationReason   String?       @map("cancellation_reason") @db.VarChar(300)
-  cancelledBy          UserRole?     @map("cancelled_by")
-  // One-time 4-digit code: set when the driver arrives, shown only to the
-  // customer, required to start the trip, cleared once the trip starts.
-  startOtp             String?       @map("start_otp") @db.VarChar(4)
-  requestedAt          DateTime      @default(now()) @map("requested_at")
-  acceptedAt           DateTime?     @map("accepted_at")
-  arrivedAt            DateTime?     @map("arrived_at")
-  startedAt            DateTime?     @map("started_at")
-  completedAt          DateTime?     @map("completed_at")
-  cancelledAt          DateTime?     @map("cancelled_at")
-  createdAt            DateTime      @default(now()) @map("created_at")
-  updatedAt            DateTime      @updatedAt @map("updated_at")
+  id            Int           @id @default(autoincrement())
+  /// Human-readable and unique, e.g. JAHG-20261207-0001. A caller quotes this, not an id.
+  bookingNumber String        @unique @db.VarChar(40)
+  tripType      TripType      @default(ONE_WAY)
+  status        BookingStatus @default(PENDING)
+  source        BookingSource @default(ADMIN)
 
-  customer        User               @relation("CustomerBookings", fields: [customerId], references: [id], onDelete: Restrict)
-  driver          Driver?            @relation(fields: [driverId], references: [id], onDelete: SetNull)
-  vehicle         Vehicle?           @relation(fields: [vehicleId], references: [id], onDelete: SetNull)
-  pickupLocation  Location           @relation("PickupLocation", fields: [pickupLocationId], references: [id])
-  dropoffLocation Location           @relation("DropoffLocation", fields: [dropoffLocationId], references: [id])
-  fareRule        FareRule?          @relation(fields: [fareRuleId], references: [id], onDelete: SetNull)
-  payment         Payment?
-  review          Review?
-  rejections      BookingRejection[]
+  customerName  String  @db.VarChar(150)
+  customerPhone String  @db.VarChar(20)
+  customerEmail String? @db.VarChar(255)
+  /// Set only when the booking belongs to a registered account.
+  customerId    String?
 
-  @@index([status, requestedAt])
+  pickupAddress   String
+  pickupLandmark  String?  @db.VarChar(255)
+  pickupLatitude  Decimal? @db.Decimal(10, 7)
+  pickupLongitude Decimal? @db.Decimal(10, 7)
+  dropAddress     String?
+  dropLandmark    String?  @db.VarChar(255)
+  dropLatitude    Decimal? @db.Decimal(10, 7)
+  dropLongitude   Decimal? @db.Decimal(10, 7)
+
+  /// When the cab is due at the pickup point. The whole point of the system.
+  pickupAt                 DateTime
+  /// Return leg of a round trip.
+  returnAt                 DateTime?
+  /// Booked hours for an hourly rental.
+  durationHours            Int?
+  estimatedDistanceKm      Decimal?  @db.Decimal(10, 2)
+  estimatedDurationMinutes Int?
+  actualDistanceKm         Decimal?  @db.Decimal(10, 2)
+
+  /// Total heads on the trip. Derived from the `passengers` rows whenever any are supplied,
+  /// so the two can never disagree; it stays on the booking because the list and the
+  /// seat-capacity check both need it without loading the detail rows.
+  passengerCount Int     @default(1)
+  luggageCount   Int     @default(0)
+  /// Airport runs: lets the dispatcher track a delayed flight.
+  flightNumber   String? @db.VarChar(20)
+
+  vehicleTypeId Int
+  vehicleId     Int?
+  driverId      Int?
+
+  baseFare       Decimal       @default(0) @db.Decimal(10, 2)
+  distanceFare   Decimal       @default(0) @db.Decimal(10, 2)
+  waitingCharge  Decimal       @default(0) @db.Decimal(10, 2)
+  /// The rates this booking was actually priced at, copied in at the moment of quoting.
+  ///
+  /// The amounts above would preserve the price on their own, but not the reasoning: without
+  /// the rate you cannot tell a long cheap trip from a short expensive one, re-derive the
+  /// figures, or answer a customer asking why. `fareRuleId` is a plain integer rather than a
+  /// relation on purpose - deleting a retired rule must never take the history with it.
+  perKmRate      Decimal       @default(0) @db.Decimal(10, 2)
+  minimumFare    Decimal       @default(0) @db.Decimal(10, 2)
+  fareRuleId     Int?
+  nightSurcharge Decimal       @default(0) @db.Decimal(10, 2)
+  tollCharge     Decimal       @default(0) @db.Decimal(10, 2)
+  parkingCharge  Decimal       @default(0) @db.Decimal(10, 2)
+  extraCharge    Decimal       @default(0) @db.Decimal(10, 2)
+  discountAmount Decimal       @default(0) @db.Decimal(10, 2)
+  taxAmount      Decimal       @default(0) @db.Decimal(10, 2)
+  totalFare      Decimal       @default(0) @db.Decimal(10, 2)
+  advancePaid    Decimal       @default(0) @db.Decimal(10, 2)
+  /// Always recomputed as totalFare - advancePaid; never taken from the request.
+  balanceDue     Decimal       @default(0) @db.Decimal(10, 2)
+  paymentMode    PaymentMode   @default(CASH)
+  paymentStatus  PaymentStatus @default(UNPAID)
+
+  /// Passed on to the driver.
+  specialInstructions String?
+  /// Back-office only; the driver never sees this.
+  internalNotes       String?
+
+  assignedAt         DateTime?
+  /// Stamped when a driver takes the ride - the moment the booking stops being open to
+  /// anyone else.
+  acceptedAt         DateTime?
+  /// Stamped when the driver reports being at the pickup point.
+  arrivedAt          DateTime?
+  startedAt          DateTime?
+  completedAt        DateTime?
+  cancelledAt        DateTime?
+  cancellationReason String?
+  cancelledById      String?
+
+  createdById String?
+  updatedById String?
+  deletedById String?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime? @updatedAt
+  deletedAt   DateTime?
+
+  vehicleType VehicleType @relation(fields: [vehicleTypeId], references: [id], onDelete: Restrict)
+  vehicle     Vehicle?    @relation(fields: [vehicleId], references: [id], onDelete: SetNull)
+  driver      Driver?     @relation(fields: [driverId], references: [id], onDelete: SetNull)
+  customer    users?      @relation("BookingCustomer", fields: [customerId], references: [userId], onDelete: SetNull)
+  createdBy   users?      @relation("BookingCreatedBy", fields: [createdById], references: [userId], onDelete: SetNull)
+  updatedBy   users?      @relation("BookingUpdatedBy", fields: [updatedById], references: [userId], onDelete: SetNull)
+  cancelledBy users?      @relation("BookingCancelledBy", fields: [cancelledById], references: [userId], onDelete: SetNull)
+
+  statusHistory BookingStatusHistory[]
+  passengers    BookingPassenger[]
+  payment       Payment?
+  review        Review?
+  rejections    BookingRejection[]
+
+  @@index([status, pickupAt])
+  @@index([status, driverId])
   @@index([customerId, createdAt])
-  @@index([driverId, createdAt])
-  @@map("bookings")
+  @@index([pickupAt])
+  @@index([bookingNumber])
+  @@index([customerPhone])
+  @@index([driverId, pickupAt])
+  @@index([vehicleId, pickupAt])
+  @@index([vehicleTypeId])
+  @@index([deletedAt])
 }
 
-/// A driver declined a ride request — hide it from that driver's queue.
+/// One row per status change. An advance booking can sit for weeks and be handled by
+/// several people, so "who cancelled this, and when" has to be answerable.
+model BookingStatusHistory {
+  id          Int            @id @default(autoincrement())
+  bookingId   Int
+  /// Null on the row written when the booking is first created.
+  fromStatus  BookingStatus?
+  toStatus    BookingStatus
+  note        String?
+  changedById String?
+  changedAt   DateTime       @default(now())
+
+  booking   Booking @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  changedBy users?  @relation("BookingStatusChangedBy", fields: [changedById], references: [userId], onDelete: SetNull)
+
+  @@index([bookingId, changedAt])
+}
+
+/// A party travelling on a booking, broken down by age band.
+///
+/// A booking usually has one row - the lead passenger and their counts - but a group
+/// booking split across families gets one row each, which is why this is a table rather
+/// than three more columns on `Booking`. `seatsRequired` is held separately from the head
+/// count because an infant on a lap needs no seat and a child seat may need two.
+model BookingPassenger {
+  id            Int     @id @default(autoincrement())
+  bookingId     Int
+  fullName      String  @db.VarChar(150)
+  phone         String? @db.VarChar(20)
+  adultCount    Int     @default(1)
+  childCount    Int     @default(0)
+  infantCount   Int     @default(0)
+  seatsRequired Int     @default(1)
+  notes         String?
+  /// The person the driver should ask for at the pickup point.
+  isPrimary     Boolean @default(false)
+
+  booking Booking @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+
+  @@index([bookingId])
+}
+
+/// The price card a fare is quoted from.
+///
+/// A rule with a `vehicleTypeId` prices that cab class; one without prices everything else.
+/// `FareService` resolves, newest effective rule first: an active rule for the class, then
+/// an active global rule, and finally the `VehicleType` columns, which is what the back
+/// office has been editing all along. A booking copies the numbers it was quoted, so
+/// changing a rule never moves a fare that was already agreed.
+model FareRule {
+  id                    Int       @id @default(autoincrement())
+  name                  String    @db.VarChar(120)
+  /// Null means this rule is the fallback for every cab class.
+  vehicleTypeId         Int?
+  baseFare              Decimal   @default(0) @db.Decimal(10, 2)
+  /// Kilometres the base fare already covers; only distance beyond this is charged per km.
+  baseKm                Decimal   @default(0) @db.Decimal(10, 2)
+  perKmRate             Decimal   @default(0) @db.Decimal(10, 2)
+  perMinuteRate         Decimal   @default(0) @db.Decimal(10, 2)
+  minimumFare           Decimal   @default(0) @db.Decimal(10, 2)
+  /// Added to a night pickup as a percentage, e.g. 20 for +20%.
+  nightSurchargePercent Decimal   @default(0) @db.Decimal(5, 2)
+  isActive              Boolean   @default(true)
+  effectiveFrom         DateTime  @default(now())
+  notes                 String?
+  createdById           String?
+  createdAt             DateTime  @default(now())
+  updatedAt             DateTime? @updatedAt
+
+  vehicleType VehicleType? @relation(fields: [vehicleTypeId], references: [id], onDelete: Cascade)
+  createdBy   users?       @relation("FareRuleCreatedBy", fields: [createdById], references: [userId], onDelete: SetNull)
+
+  @@index([isActive, effectiveFrom])
+  @@index([vehicleTypeId, isActive, effectiveFrom])
+}
+
+/// The money actually owed and collected for one trip.
+///
+/// One row per booking - `bookingId` is unique, which is what makes a second cash
+/// collection impossible rather than merely unlikely. `Booking.paymentStatus` mirrors
+/// `status` here and is written in the same transaction, so the list screens can filter on
+/// the booking without joining.
+model Payment {
+  id            Int           @id @default(autoincrement())
+  bookingId     Int           @unique
+  amount        Decimal       @default(0) @db.Decimal(10, 2)
+  paymentMethod PaymentMode   @default(CASH)
+  status        PaymentStatus @default(UNPAID)
+  /// When the driver confirmed the cash was in hand. Null until then.
+  collectedAt   DateTime?
+  collectedById String?
+  notes         String?
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime?     @updatedAt
+
+  booking     Booking @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  collectedBy users?  @relation("PaymentCollectedBy", fields: [collectedById], references: [userId], onDelete: SetNull)
+
+  @@index([status])
+  @@index([collectedAt])
+}
+
+/// A customer's verdict on a completed ride. `bookingId` is unique: one ride, one review,
+/// enforced by the database rather than by a check the service might forget.
+model Review {
+  id         Int       @id @default(autoincrement())
+  bookingId  Int       @unique
+  customerId String
+  driverId   Int
+  /// 1 - 5. Also checked by the validator; the column keeps it honest.
+  rating     Int
+  comment    String?
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime? @updatedAt
+
+  booking  Booking @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  customer users   @relation("ReviewCustomer", fields: [customerId], references: [userId], onDelete: Cascade)
+  driver   Driver  @relation(fields: [driverId], references: [id], onDelete: Cascade)
+
+  @@index([driverId, createdAt])
+  @@index([customerId])
+  @@index([rating])
+}
+
+/// A driver passing on a ride request.
+///
+/// Stored rather than handled in the browser so the request stays gone after a refresh, and
+/// so "nobody would take this one" is answerable. The unique pair is what makes rejecting
+/// twice a no-op instead of a second row.
 model BookingRejection {
-  id        String   @id @default(uuid()) @db.Uuid
-  bookingId String   @map("booking_id") @db.Uuid
-  driverId  String   @map("driver_id") @db.Uuid
-  createdAt DateTime @default(now()) @map("created_at")
+  id        Int      @id @default(autoincrement())
+  bookingId Int
+  driverId  Int
+  reason    String?
+  createdAt DateTime @default(now())
 
   booking Booking @relation(fields: [bookingId], references: [id], onDelete: Cascade)
   driver  Driver  @relation(fields: [driverId], references: [id], onDelete: Cascade)
 
   @@unique([bookingId, driverId])
-  @@map("booking_rejections")
-}
-
-model Payment {
-  id             String        @id @default(uuid()) @db.Uuid
-  bookingId      String        @unique @map("booking_id") @db.Uuid
-  amount         Decimal       @db.Decimal(10, 2)
-  method         PaymentMethod @default(CASH)
-  status         PaymentStatus @default(PENDING)
-  transactionRef String?       @map("transaction_ref") @db.VarChar(100)
-  paidAt         DateTime?     @map("paid_at")
-  createdAt      DateTime      @default(now()) @map("created_at")
-  updatedAt      DateTime      @updatedAt @map("updated_at")
-
-  booking Booking @relation(fields: [bookingId], references: [id], onDelete: Cascade)
-
-  @@index([status])
-  @@map("payments")
-}
-
-model Review {
-  id         String   @id @default(uuid()) @db.Uuid
-  bookingId  String   @unique @map("booking_id") @db.Uuid
-  customerId String   @map("customer_id") @db.Uuid
-  driverId   String   @map("driver_id") @db.Uuid
-  rating     Int      @db.SmallInt
-  comment    String?  @db.VarChar(1000)
-  createdAt  DateTime @default(now()) @map("created_at")
-
-  booking  Booking @relation(fields: [bookingId], references: [id], onDelete: Cascade)
-  customer User    @relation("CustomerReviews", fields: [customerId], references: [id], onDelete: Cascade)
-  driver   Driver  @relation(fields: [driverId], references: [id], onDelete: Cascade)
-
   @@index([driverId, createdAt])
-  @@map("reviews")
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
-// Own fleet: cars and drivers owned by the admin, rented out by phone / walk-in.
-// Kept separate from the marketplace Driver / Vehicle / Booking flow.
-// ─────────────────────────────────────────────────────────────────────────────
-
-enum FleetBookingType {
-  FULL_DAY
-  TIME_SLOT
+enum VerificationStatus {
+  PENDING
+  APPROVED
+  REJECTED
 }
 
-enum FleetBookingStatus {
+enum TripType {
+  ONE_WAY
+  ROUND_TRIP
+  HOURLY
+  AIRPORT_PICKUP
+  AIRPORT_DROP
+  OUTSTATION
+}
+
+enum BookingStatus {
+  PENDING
   CONFIRMED
-  ONGOING
+  ASSIGNED
+  ARRIVED
+  ON_TRIP
   COMPLETED
   CANCELLED
+  NO_SHOW
+}
+
+enum BookingSource {
+  ADMIN
+  WEBSITE
+  PHONE
+  WALK_IN
+}
+
+enum PaymentMode {
+  CASH
+  CARD
+  UPI
+  NETBANKING
+  WALLET
+  CORPORATE
+}
+
+enum PaymentStatus {
+  UNPAID
+  PARTIALLY_PAID
+  PAID
+  REFUNDED
+}
+
+enum DriverStatus {
+  AVAILABLE
+  ON_TRIP
+  OFF_DUTY
+  ON_LEAVE
+  SUSPENDED
+}
+
+enum VehicleStatus {
+  ACTIVE
+  MAINTENANCE
+  INACTIVE
+  RETIRED
+}
+
+enum FuelType {
+  PETROL
+  DIESEL
+  CNG
+  ELECTRIC
+  HYBRID
+}
+
+enum Role {
+  SUPER_ADMIN
+  ADMIN
+  EDITOR
+  USER
+  CUSTOMER
+  DRIVER
+}
+
+enum Status {
+  Published
+  Draft
+  Trash
+}
+
+enum PageStatus {
+  Draft
+  Published
+  Unpublished
+  Archived
+}
+
+enum ContactMessageStatus {
+  NEW
+  READ
+  RESOLVED
+}
+
+enum NotificationType {
+  USER_REGISTERED
+  CONTACT_MESSAGE_RECEIVED
+  SUBSCRIBER_ADDED
+  PAGE_PUBLISHED
+  POST_PUBLISHED
+  BOOKING_CREATED
+  BOOKING_ASSIGNED
+  BOOKING_CANCELLED
+  BOOKING_COMPLETED
+  BOOKING_ACCEPTED
+  BOOKING_ARRIVED
+  BOOKING_STARTED
+  PAYMENT_COLLECTED
+  REVIEW_SUBMITTED
+  DRIVER_VERIFIED
+  FLEET_RETURNING_EMPTY
+  FLEET_BACK_AT_BASE
+}
+
+// ------------------------------------------------------------------ own fleet
+
+ /// A car the company owns outright.
+ ///
+ /// Kept apart from `Vehicle`, which belongs to a partner driver and is what the public
+ /// booking flow quotes against. These never appear in a customer-facing list: they are
+ /// rented at the counter, by a person, at a price that person agrees.
+model FleetCar {
+  id                 Int       @id @default(autoincrement())
+  registrationNumber String    @unique
+  make               String?
+  model              String?
+  manufactureYear    Int?
+  color              String?
+  seatingCapacity    Int       @default(4)
+  /// Optional: the class this car is equivalent to, for the counter's own reference.
+  vehicleTypeId      Int?
+  /// Who normally drives it. The booking form starts here and can be overridden.
+  defaultDriverId    Int?
+  isActive           Boolean   @default(true)
+  notes              String?
+
+  createdById String?
+  updatedById String?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime? @updatedAt
+  deletedAt   DateTime?
+
+  vehicleType   VehicleType?   @relation(fields: [vehicleTypeId], references: [id], onDelete: SetNull)
+  defaultDriver FleetDriver?   @relation("FleetCarDefaultDriver", fields: [defaultDriverId], references: [id], onDelete: SetNull)
+  bookings      FleetBooking[]
+
+  @@index([isActive])
+  @@index([vehicleTypeId])
+  @@index([defaultDriverId])
+}
+
+ /// An employed driver.
+ ///
+ /// They have no login at all - no `userId`, nothing in `users`. They work from the trip
+ /// link the office sends them, which is why that token has to be unguessable.
+model FleetDriver {
+  id            Int       @id @default(autoincrement())
+  name          String
+  phone         String    @unique
+  licenseNumber String    @unique
+  licenseExpiry DateTime?
+  isActive      Boolean   @default(true)
+  notes         String?
+
+  createdById String?
+  updatedById String?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime? @updatedAt
+  deletedAt   DateTime?
+
+  defaultForCars FleetCar[]     @relation("FleetCarDefaultDriver")
+  bookings       FleetBooking[]
+
+  @@index([isActive])
+}
+
+ /// A counter rental of an own car.
+ ///
+ /// `slotStart`/`slotEnd` carry the window the car is held for, with a full day stored as
+ /// the whole of `bookingDate`. Storing both as timestamps rather than as a flag plus two
+ /// optional times means the clash test is one comparison - `start < otherEnd AND end >
+ /// otherStart` - for every kind of booking, and back-to-back slots fall out of it correctly
+ /// instead of needing a special case.
+model FleetBooking {
+  id        Int                @id @default(autoincrement())
+  reference String             @unique
+  status    FleetBookingStatus @default(CONFIRMED)
+  tripType  FleetTripType      @default(ONE_WAY)
+
+  carId    Int
+  driverId Int
+
+  customerName  String
+  customerPhone String
+
+  fromAddress String
+  toAddress   String
+
+  /// Midnight UTC of the booked calendar date, so "everything on the 11th" is an exact
+  /// equality test no offset change can disturb. The window actually held is slotStart/slotEnd.
+  bookingDate DateTime
+  isFullDay   Boolean  @default(false)
+  slotStart   DateTime
+  slotEnd     DateTime
+  /// Round trips only: when the customer leaves the destination to come back.
+  returnAt    DateTime?
+
+  price Decimal @db.Decimal(10, 2)
+
+  /// Unguessable; whoever holds it can see the trip, so it is rotated rather than reused.
+  tripToken String @unique
+
+  startedAt   DateTime?
+  droppedAt   DateTime?
+  completedAt DateTime?
+  cancelledAt DateTime?
+
+  cancellationReason String?
+  notes              String?
+
+  /// Set when a one-way car is driving home empty, cleared when it reaches base.
+  returningEmptyAt DateTime?
+  backAtBaseAt     DateTime?
+
+  /// The return leg sold off this trip's empty drive home. One per trip.
+  returnBookingId Int?          @unique
+  returnBooking   FleetBooking? @relation("FleetReturnLeg", fields: [returnBookingId], references: [id], onDelete: SetNull)
+  returnForTrip   FleetBooking? @relation("FleetReturnLeg")
+
+  createdById String?
+  updatedById String?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime? @updatedAt
+  deletedAt   DateTime?
+
+  car    FleetCar    @relation(fields: [carId], references: [id], onDelete: Restrict)
+  driver FleetDriver @relation(fields: [driverId], references: [id], onDelete: Restrict)
+
+  /// The clash test reads by car or driver across a window, and the board reads by status.
+  @@index([carId, slotStart, slotEnd])
+  @@index([driverId, slotStart, slotEnd])
+  @@index([status, bookingDate])
+  @@index([returningEmptyAt])
 }
 
 enum FleetTripType {
@@ -296,136 +1007,9 @@ enum FleetTripType {
   ROUND_TRIP
 }
 
-/// What the car is doing after a one-way drop.
-enum FleetReturnState {
-  RETURNING_EMPTY
-  RETURN_BOOKED
-  BACK_AT_BASE
-}
-
-enum AdminAlertType {
-  FLEET_RETURNING_EMPTY
-}
-
-/// A driver employed by the admin. No login account.
-model FleetDriver {
-  id            String    @id @default(uuid()) @db.Uuid
-  name          String    @db.VarChar(100)
-  phone         String    @unique @db.VarChar(20)
-  licenseNumber String    @unique @map("license_number") @db.VarChar(40)
-  licenseExpiry DateTime? @map("license_expiry") @db.Date
-  isActive      Boolean   @default(true) @map("is_active")
-  notes         String?   @db.VarChar(500)
-  createdAt     DateTime  @default(now()) @map("created_at")
-  updatedAt     DateTime  @updatedAt @map("updated_at")
-
-  /// Owning agent; null = the house fleet managed by admins.
-  agentId String? @map("agent_id") @db.Uuid
-  agent   User?   @relation("AgentFleetDrivers", fields: [agentId], references: [id], onDelete: Restrict)
-
-  cars     FleetCar[]
-  bookings FleetBooking[]
-
-  @@index([agentId])
-  @@map("fleet_drivers")
-}
-
-/// A car owned by the admin.
-model FleetCar {
-  id              String      @id @default(uuid()) @db.Uuid
-  make            String      @db.VarChar(50)
-  model           String      @db.VarChar(50)
-  year            Int
-  color           String      @db.VarChar(30)
-  plateNumber     String      @unique @map("plate_number") @db.VarChar(20)
-  type            VehicleType @default(SEDAN)
-  seats           Int         @default(4)
-  isActive        Boolean     @default(true) @map("is_active")
-  defaultDriverId String?     @map("default_driver_id") @db.Uuid
-  createdAt       DateTime    @default(now()) @map("created_at")
-  updatedAt       DateTime    @updatedAt @map("updated_at")
-
-  /// Owning agent; null = the house fleet managed by admins.
-  agentId String? @map("agent_id") @db.Uuid
-  agent   User?   @relation("AgentFleetCars", fields: [agentId], references: [id], onDelete: Restrict)
-
-  defaultDriver FleetDriver?   @relation(fields: [defaultDriverId], references: [id], onDelete: SetNull)
-  bookings      FleetBooking[]
-
-  @@index([agentId])
-  @@map("fleet_cars")
-}
-
-/// Rental booked by the admin for today or tomorrow, either the whole day or a time slot.
-model FleetBooking {
-  id                 String             @id @default(uuid()) @db.Uuid
-  bookingNumber      String             @unique @map("booking_number") @db.VarChar(20)
-  carId              String             @map("car_id") @db.Uuid
-  driverId           String             @map("driver_id") @db.Uuid
-  customerName       String             @map("customer_name") @db.VarChar(100)
-  customerPhone      String             @map("customer_phone") @db.VarChar(20)
-  fromAddress        String             @map("from_address") @db.VarChar(300)
-  fromLat            Float?             @map("from_lat")
-  fromLng            Float?             @map("from_lng")
-  toAddress          String             @map("to_address") @db.VarChar(300)
-  toLat              Float?             @map("to_lat")
-  toLng              Float?             @map("to_lng")
-  bookingDate        DateTime           @map("booking_date") @db.Date
-  type               FleetBookingType
-  /// Only for TIME_SLOT bookings.
-  startAt            DateTime?          @map("start_at")
-  endAt              DateTime?          @map("end_at")
-  price              Decimal            @db.Decimal(10, 2)
-  notes              String?            @db.VarChar(500)
-  status             FleetBookingStatus @default(CONFIRMED)
-  cancellationReason String?            @map("cancellation_reason") @db.VarChar(300)
-  tripType           FleetTripType      @default(ONE_WAY) @map("trip_type")
-  /// ROUND_TRIP only: when the customer leaves the destination to come back.
-  returnAt           DateTime?          @map("return_at")
-  /// Secret for the driver's no-login trip page.
-  driverToken        String             @unique @map("driver_token") @db.VarChar(64)
-  startedAt          DateTime?          @map("started_at")
-  /// One-way: customer dropped. Round trip: reached the destination.
-  droppedAt          DateTime?          @map("dropped_at")
-  completedAt        DateTime?          @map("completed_at")
-  returnState        FleetReturnState?  @map("return_state")
-  returnStateAt      DateTime?          @map("return_state_at")
-  /// Booking sold to fill this one-way trip's empty return leg.
-  returnBookingId    String?            @unique @map("return_booking_id") @db.Uuid
-  /// Owning agent; null = the house fleet managed by admins.
-  agentId            String?            @map("agent_id") @db.Uuid
-  createdById        String             @map("created_by_id") @db.Uuid
-  createdAt          DateTime           @default(now()) @map("created_at")
-  updatedAt          DateTime           @updatedAt @map("updated_at")
-
-  car           FleetCar      @relation(fields: [carId], references: [id], onDelete: Restrict)
-  driver        FleetDriver   @relation(fields: [driverId], references: [id], onDelete: Restrict)
-  createdBy     User          @relation("FleetBookingsCreated", fields: [createdById], references: [id], onDelete: Restrict)
-  returnBooking FleetBooking? @relation("ReturnLeg", fields: [returnBookingId], references: [id], onDelete: SetNull)
-  returnFor     FleetBooking? @relation("ReturnLeg")
-  agent         User?         @relation("AgentFleetBookings", fields: [agentId], references: [id], onDelete: Restrict)
-  alerts        AdminAlert[]
-
-  @@index([agentId])
-  @@index([returnState])
-  @@index([carId, bookingDate])
-  @@index([driverId, bookingDate])
-  @@index([bookingDate, status])
-  @@map("fleet_bookings")
-}
-
-/// In-app notification for administrators (shown in the bell).
-model AdminAlert {
-  id             String         @id @default(uuid()) @db.Uuid
-  type           AdminAlertType
-  title          String         @db.VarChar(150)
-  message        String         @db.VarChar(500)
-  fleetBookingId String?        @map("fleet_booking_id") @db.Uuid
-  readAt         DateTime?      @map("read_at")
-  createdAt      DateTime       @default(now()) @map("created_at")
-
-  fleetBooking FleetBooking? @relation(fields: [fleetBookingId], references: [id], onDelete: Cascade)
-
-  @@index([readAt, createdAt])
-  @@map("admin_alerts")
+enum FleetBookingStatus {
+  CONFIRMED
+  ON_TRIP
+  COMPLETED
+  CANCELLED
 }

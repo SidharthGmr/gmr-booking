@@ -1,58 +1,30 @@
-import { clsx, type ClassValue } from 'clsx';
+import { type ClassValue, clsx } from 'clsx';
 import { twMerge } from 'tailwind-merge';
-import { env } from '@/config/env';
 
-export const cn = (...inputs: ClassValue[]) => twMerge(clsx(inputs));
-
-const currencyFormatter = new Intl.NumberFormat(env.locale, {
-  style: 'currency',
-  currency: env.currency,
-  maximumFractionDigits: 2,
-});
-
-export const formatMoney = (value: number | null | undefined) =>
-  value === null || value === undefined ? '—' : currencyFormatter.format(value);
-
-export const formatDate = (iso: string | null | undefined, withTime = true) =>
-  iso
-    ? new Intl.DateTimeFormat(env.locale, {
-        day: 'numeric',
-        month: 'short',
-        year: 'numeric',
-        ...(withTime && { hour: 'numeric', minute: '2-digit' }),
-      }).format(new Date(iso))
-    : '—';
-
-export const formatTime = (iso: string | null | undefined) =>
-  iso
-    ? new Intl.DateTimeFormat(env.locale, { hour: 'numeric', minute: '2-digit' }).format(new Date(iso))
-    : '—';
-
-export const formatDistance = (km: number) => `${km.toFixed(1)} km`;
-
-export const formatDuration = (minutes: number) =>
-  minutes < 60 ? `${minutes} min` : `${Math.floor(minutes / 60)} h ${minutes % 60} min`;
-
-export function timeAgo(iso: string): string {
-  const seconds = Math.round((Date.now() - new Date(iso).getTime()) / 1000);
-  if (seconds < 45) return 'just now';
-  const minutes = Math.round(seconds / 60);
-  if (minutes < 60) return `${minutes} min ago`;
-  const hours = Math.round(minutes / 60);
-  if (hours < 24) return `${hours} h ago`;
-  return formatDate(iso, false);
+export function cn(...inputs: ClassValue[]) {
+  return twMerge(clsx(inputs));
 }
 
-export const initials = (name: string) =>
-  name
-    .split(/\s+/)
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((p) => p[0]?.toUpperCase())
-    .join('');
+export function maskEmail(email: string): string {
+  const [name, domain] = email.split('@');
+  if (!name || !domain) return email;
 
-/** "ON_TRIP" → "On trip" */
-export const humanize = (value: string) =>
-  value.charAt(0) + value.slice(1).toLowerCase().replace(/_/g, ' ');
+  const maskedName = name.length > 2 ? name[0] + '*'.repeat(name.length - 2) + name[name.length - 1] : name[0] + '*';
 
-export const shortAddress = (address: string) => address.split(',').slice(0, 2).join(',');
+  return `${maskedName}@${domain}`;
+}
+
+export const getSelectMonthOptions = (): { value: string; label: string }[] => {
+  return Array.from({ length: 12 }, (_, i) => {
+    const month = (i + 1).toString().padStart(2, '0');
+    return { value: month, label: month };
+  });
+};
+
+export const getSelectYearOptions = (range = 12): { value: string; label: string }[] => {
+  const currentYear = new Date().getFullYear();
+  return Array.from({ length: range }, (_, i) => {
+    const year = currentYear + i;
+    return { value: year.toString(), label: year.toString() };
+  });
+};

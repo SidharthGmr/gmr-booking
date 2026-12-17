@@ -1,0 +1,71 @@
+
+import { withAuth } from 'next-auth/middleware';
+import { NextResponse } from 'next/server';
+import { Roles } from '@cms/types';
+
+export default withAuth(function middleware(req) {
+  const pageUrl = req.nextUrl.pathname.toLowerCase();
+
+  if (pageUrl === '/access-denied' || pageUrl === '/access-denied/') {
+    const referer = req.headers.get('referer');
+    const isFromMiddleware = req.nextUrl.searchParams.get('fromMiddleware');
+    if (!referer || !isFromMiddleware) {
+      return NextResponse.redirect(new URL('/page-not-found', req.url));
+    }
+  }
+
+  const role = (req.nextauth.token?.role || '') as string;
+
+  // Role-based page restrictions. Exact matches only - a substring check would let any
+  // future role that contains another one (SUPER_ADMIN contains ADMIN) inherit its pages.
+  const accessControlMap: Record<string, Roles[]> = {
+    '/admin/': [Roles.ADMIN, Roles.SUPER_ADMIN, Roles.EDITOR],
+    // Narrower than /admin/ above, and checked as well as it because the loop below tests
+    // every matching prefix. The company's own cars and its money are not an editor's
+    // business, which is what the API already answers - this just stops an editor landing
+    // on a page that would 403 on every call.
+    '/admin/fleet': [Roles.ADMIN, Roles.SUPER_ADMIN],
+    // The whole website-content area belongs to the super admin alone. The sidebar hides
+    // the links and the API refuses the writes, but a typed URL must not render either.
+    '/admin/pages': [Roles.SUPER_ADMIN],
+    '/admin/posts': [Roles.SUPER_ADMIN],
+    '/admin/categories': [Roles.SUPER_ADMIN],
+    '/admin/menus': [Roles.SUPER_ADMIN],
+    '/admin/media': [Roles.SUPER_ADMIN],
+    // The rider and driver portals. A driver who opens /customer is sent to
+    // /access-denied, the same as anyone else without the role - these are different jobs,
+    // not ranks, so holding one does not include the other. The API checks again on every
+    // call; this only decides which pages render.
+    '/customer': [Roles.CUSTOMER, Roles.USER],
+    '/driver': [Roles.DRIVER],
+  };
+
+  for (const [prefix, requiredRoles] of Object.entries(accessControlMap)) {
+    if (pageUrl.startsWith(prefix) && !requiredRoles.some((allowed) => allowed === role)) {
+      const redirectUrl = new URL('/access-denied', req.url);
+      redirectUrl.searchParams.set('fromMiddleware', 'true');
+      return NextResponse.redirect(redirectUrl);
+    }
+  }
+},
+  {
+    callbacks: {
+      authorized: ({ token }) => {
+        return !!token;
+      },
+    },
+  }
+);
+
+export const config = {
+  matcher: [
+    '/admin/:path*',
+    '/customer',
+    '/customer/:path*',
+    '/driver',
+    '/driver/:path*',
+    '/account/myprofile',
+    '/access-denied',
+    '/access-denied/',
+  ],
+};

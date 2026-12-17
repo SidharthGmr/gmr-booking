@@ -1,255 +1,166 @@
-import type {
-  CreateFleetBookingDto,
-  CreateFleetCarDto,
-  CreateFleetDriverDto,
-  FleetBookingListParams,
-  FleetCarListParams,
-  FleetDriverListParams,
-  UpdateFleetBookingDto,
-  UpdateFleetBookingStatusDto,
-  UpdateFleetCarDto,
-  UpdateFleetDriverDto,
-} from '@taxi/shared';
-import { ADMIN_ALERT_POLL_MS, FLEET_BOOKING_STATUS_LABELS, type DriverTripAction } from '@taxi/shared';
-import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useRouter } from 'next/navigation';
-import { useEffect, useRef } from 'react';
-import { toast } from 'sonner';
 import { container } from '@/config/ioc';
 import { TYPES } from '@/config/types';
-import type IUnitOfService from '@/services/interfaces/IUnitOfService';
-import { queryKeys } from '../query-keys';
+import IUnitOfService from '@/services/interfaces/IUnitOfService';
+import {
+  CreateFleetBookingModel,
+  FleetBookingFilterParams,
+  FleetTripAction,
+  UpdateFleetBookingModel,
+  UpdateFleetBookingStatusModel,
+} from '@cms/types';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
-const unitOfService = () => container.get<IUnitOfService>(TYPES.IUnitOfService);
+const unitOfService = container.get<IUnitOfService>(TYPES.IUnitOfService);
 
-/** Any fleet change can affect cars, drivers, bookings and the schedule — refresh them all. */
-const useInvalidateFleet = () => {
-  const qc = useQueryClient();
-  return () => qc.invalidateQueries({ queryKey: queryKeys.fleet.all });
+/**
+ * The own-fleet booking desk, as React Query hooks over FleetService.
+ *
+ * Invalidation lives here, not in the screens. A booking write touches three views at
+ * once - the day schedule, the bookings list and the returning-empty board - so every
+ * mutation refreshes all three; a screen only adds its own side-effects via mutate()
+ * callbacks. Cars and drivers have their own screens with their own keys and are not
+ * invalidated from here: a booking never changes a car.
+ */
+
+const BOOKING_KEYS = {
+  bookings: ['FleetService.getBookings'] as const,
+  schedule: ['FleetService.getSchedule'] as const,
+  returningEmpty: ['FleetService.getReturningEmpty'] as const,
 };
 
-// ── Drivers ─────────────────────────────────────────────────────────────────
-
-export function useFleetDrivers(params: FleetDriverListParams) {
+export function useFleetBookings(params?: FleetBookingFilterParams) {
   return useQuery({
-    queryKey: queryKeys.fleet.drivers(params),
-    queryFn: () => unitOfService().FleetService.listDrivers(params),
-    placeholderData: keepPreviousData,
+    queryKey: [...BOOKING_KEYS.bookings, params],
+    queryFn: async () => (await unitOfService.FleetService.getBookings(params)).data.data,
   });
 }
 
-export function useCreateFleetDriver() {
-  const invalidate = useInvalidateFleet();
-  return useMutation({
-    mutationFn: (dto: CreateFleetDriverDto) => unitOfService().FleetService.createDriver(dto),
-    onSuccess: (d) => {
-      invalidate();
-      toast.success(`${d.name} added`);
-    },
-  });
-}
-
-export function useUpdateFleetDriver() {
-  const invalidate = useInvalidateFleet();
-  return useMutation({
-    mutationFn: ({ id, dto }: { id: string; dto: UpdateFleetDriverDto }) =>
-      unitOfService().FleetService.updateDriver(id, dto),
-    onSuccess: () => {
-      invalidate();
-      toast.success('Driver updated');
-    },
-  });
-}
-
-export function useDeleteFleetDriver() {
-  const invalidate = useInvalidateFleet();
-  return useMutation({
-    mutationFn: (id: string) => unitOfService().FleetService.removeDriver(id),
-    onSuccess: () => {
-      invalidate();
-      toast.success('Driver deleted');
-    },
-  });
-}
-
-// ── Cars ────────────────────────────────────────────────────────────────────
-
-export function useFleetCars(params: FleetCarListParams) {
+export function useFleetSchedule(date: string | null) {
   return useQuery({
-    queryKey: queryKeys.fleet.cars(params),
-    queryFn: () => unitOfService().FleetService.listCars(params),
-    placeholderData: keepPreviousData,
-  });
-}
-
-export function useCreateFleetCar() {
-  const invalidate = useInvalidateFleet();
-  return useMutation({
-    mutationFn: (dto: CreateFleetCarDto) => unitOfService().FleetService.createCar(dto),
-    onSuccess: (c) => {
-      invalidate();
-      toast.success(`${c.make} ${c.model} added to your fleet`);
-    },
-  });
-}
-
-export function useUpdateFleetCar() {
-  const invalidate = useInvalidateFleet();
-  return useMutation({
-    mutationFn: ({ id, dto }: { id: string; dto: UpdateFleetCarDto }) =>
-      unitOfService().FleetService.updateCar(id, dto),
-    onSuccess: () => {
-      invalidate();
-      toast.success('Car updated');
-    },
-  });
-}
-
-export function useDeleteFleetCar() {
-  const invalidate = useInvalidateFleet();
-  return useMutation({
-    mutationFn: (id: string) => unitOfService().FleetService.removeCar(id),
-    onSuccess: () => {
-      invalidate();
-      toast.success('Car deleted');
-    },
-  });
-}
-
-// ── Bookings ────────────────────────────────────────────────────────────────
-
-export function useFleetBookings(params: FleetBookingListParams) {
-  return useQuery({
-    queryKey: queryKeys.fleet.bookings(params),
-    queryFn: () => unitOfService().FleetService.listBookings(params),
-    placeholderData: keepPreviousData,
-  });
-}
-
-export function useFleetAvailability(date: string | undefined) {
-  return useQuery({
-    queryKey: queryKeys.fleet.availability(date ?? ''),
-    queryFn: () => unitOfService().FleetService.availability(date!),
+    queryKey: [...BOOKING_KEYS.schedule, date],
     enabled: Boolean(date),
-    placeholderData: keepPreviousData,
-  });
-}
-
-export function useCreateFleetBooking() {
-  const invalidate = useInvalidateFleet();
-  return useMutation({
-    mutationFn: (dto: CreateFleetBookingDto) => unitOfService().FleetService.createBooking(dto),
-    onSuccess: (b) => {
-      invalidate();
-      toast.success(`Booking ${b.bookingNumber} confirmed`);
-    },
-  });
-}
-
-export function useUpdateFleetBooking() {
-  const invalidate = useInvalidateFleet();
-  return useMutation({
-    mutationFn: ({ id, dto }: { id: string; dto: UpdateFleetBookingDto }) =>
-      unitOfService().FleetService.updateBooking(id, dto),
-    onSuccess: () => {
-      invalidate();
-      toast.success('Booking updated');
-    },
-  });
-}
-
-export function useMarkBackAtBase() {
-  const invalidate = useInvalidateFleet();
-  return useMutation({
-    mutationFn: (id: string) => unitOfService().FleetService.markBackAtBase(id),
-    onSuccess: (b) => {
-      invalidate();
-      toast.success(`${b.car.plateNumber} is back at base`);
-    },
-  });
-}
-
-// ── Admin alerts ────────────────────────────────────────────────────────────
-
-/** Polled feed for the bell; pops a toast whenever new unread alerts arrive. */
-export function useAdminAlerts(enabled: boolean) {
-  const router = useRouter();
-  const qc = useQueryClient();
-  const query = useQuery({
-    queryKey: queryKeys.fleet.alerts,
-    queryFn: () => unitOfService().FleetService.alerts({ limit: 15 }),
-    enabled,
-    refetchInterval: ADMIN_ALERT_POLL_MS,
-    refetchIntervalInBackground: true,
-  });
-
-  // Toast only for alerts that appear after the first load.
-  const seen = useRef<Set<string> | null>(null);
-  useEffect(() => {
-    const items = query.data?.items;
-    if (!items) return;
-    if (seen.current === null) {
-      seen.current = new Set(items.map((a) => a.id));
-      return;
-    }
-    const fresh = items.filter((a) => !a.readAt && !seen.current!.has(a.id));
-    fresh.forEach((a) => {
-      seen.current!.add(a.id);
-      toast.warning(a.title, {
-        description: a.message,
-        duration: 15_000,
-        action: { label: 'View', onClick: () => router.push('/admin/fleet/bookings') },
-      });
-    });
-    // A new alert means a booking changed state too.
-    if (fresh.length) qc.invalidateQueries({ queryKey: ['fleet', 'bookings'] });
-  }, [query.data, router, qc]);
-
-  return query;
-}
-
-export function useMarkAlertRead() {
-  const qc = useQueryClient();
-  return useMutation({
-    mutationFn: (id: string) => unitOfService().FleetService.markAlertRead(id),
-    onSuccess: () => qc.invalidateQueries({ queryKey: queryKeys.fleet.alerts }),
-  });
-}
-
-export function useMarkAllAlertsRead() {
-  const qc = useQueryClient();
-  return useMutation({
-    mutationFn: () => unitOfService().FleetService.markAllAlertsRead(),
-    onSuccess: () => qc.invalidateQueries({ queryKey: queryKeys.fleet.alerts }),
-  });
-}
-
-// ── Driver trip page (public) ───────────────────────────────────────────────
-
-export function useDriverTrip(token: string) {
-  return useQuery({
-    queryKey: ['driver-trip', token],
-    queryFn: () => unitOfService().DriverTripService.get(token),
+    queryFn: async () => (await unitOfService.FleetService.getSchedule(date!)).data.data,
+    // Drivers move trips along from their phones; the wall chart should follow without a reload.
     refetchInterval: 30_000,
   });
 }
 
-export function useDriverTripAction(token: string) {
-  const qc = useQueryClient();
-  return useMutation({
-    mutationFn: (action: DriverTripAction) => unitOfService().DriverTripService.act(token, action),
-    onSuccess: (trip) => qc.setQueryData(['driver-trip', token], trip),
+export function useFleetAvailability(query: { date: string; isFullDay?: boolean; startTime?: string; endTime?: string } | null) {
+  return useQuery({
+    queryKey: ['FleetService.getAvailability', query],
+    enabled: Boolean(query),
+    queryFn: async () => (await unitOfService.FleetService.getAvailability(query!)).data.data,
   });
 }
 
-export function useUpdateFleetBookingStatus() {
-  const invalidate = useInvalidateFleet();
+export function useReturningEmpty() {
+  return useQuery({
+    queryKey: [...BOOKING_KEYS.returningEmpty],
+    queryFn: async () => (await unitOfService.FleetService.getReturningEmpty()).data.data,
+    refetchInterval: 30_000,
+  });
+}
+
+/** Active fleet cars, for the booking form's car picker. The cars screen has its own key. */
+export function useFleetCarOptions() {
+  return useQuery({
+    queryKey: ['FleetService.getCars', 'options'],
+    queryFn: async () => (await unitOfService.FleetService.getCars({ showAllRecords: true, isActive: true })).data.data,
+    staleTime: 5 * 60_000,
+  });
+}
+
+/** Active fleet drivers, for the booking form's driver picker. */
+export function useFleetDriverOptions() {
+  return useQuery({
+    queryKey: ['FleetService.getDrivers', 'options'],
+    queryFn: async () => (await unitOfService.FleetService.getDrivers({ showAllRecords: true, isActive: true })).data.data,
+    staleTime: 5 * 60_000,
+  });
+}
+
+function useInvalidateBookingViews() {
+  const queryClient = useQueryClient();
+  return () => {
+    void queryClient.invalidateQueries({ queryKey: BOOKING_KEYS.bookings });
+    void queryClient.invalidateQueries({ queryKey: BOOKING_KEYS.schedule });
+    void queryClient.invalidateQueries({ queryKey: BOOKING_KEYS.returningEmpty });
+  };
+}
+
+export function useCreateFleetBooking() {
+  const invalidate = useInvalidateBookingViews();
   return useMutation({
-    mutationFn: ({ id, dto }: { id: string; dto: UpdateFleetBookingStatusDto }) =>
-      unitOfService().FleetService.updateBookingStatus(id, dto),
-    onSuccess: (b) => {
-      invalidate();
-      toast.success(`${b.bookingNumber}: ${FLEET_BOOKING_STATUS_LABELS[b.status]}`);
+    mutationFn: async (model: CreateFleetBookingModel) => (await unitOfService.FleetService.createBooking(model)).data.data,
+    onSuccess: invalidate,
+  });
+}
+
+export function useUpdateFleetBooking() {
+  const invalidate = useInvalidateBookingViews();
+  return useMutation({
+    mutationFn: async ({ id, model }: { id: number; model: UpdateFleetBookingModel }) =>
+      (await unitOfService.FleetService.updateBooking(id, model)).data.data,
+    onSuccess: invalidate,
+  });
+}
+
+export function useSetFleetBookingStatus() {
+  const invalidate = useInvalidateBookingViews();
+  return useMutation({
+    mutationFn: async ({ id, model }: { id: number; model: UpdateFleetBookingStatusModel }) =>
+      (await unitOfService.FleetService.setBookingStatus(id, model.status, model.cancellationReason ?? undefined)).data.data,
+    onSuccess: invalidate,
+  });
+}
+
+export function useRotateTripToken() {
+  const invalidate = useInvalidateBookingViews();
+  return useMutation({
+    mutationFn: async (id: number) => (await unitOfService.FleetService.rotateTripToken(id)).data.data,
+    onSuccess: invalidate,
+  });
+}
+
+export function useMarkBackAtBase() {
+  const invalidate = useInvalidateBookingViews();
+  return useMutation({
+    mutationFn: async (id: number) => (await unitOfService.FleetService.markBackAtBase(id)).data.data,
+    onSuccess: invalidate,
+  });
+}
+
+/** The reversed, pre-filled return leg of a one-way trip - fetched when the office clicks "Book return customer". */
+export function useReturnLegDraft() {
+  return useMutation({
+    mutationFn: async (id: number) => (await unitOfService.FleetService.getReturnLegDraft(id)).data.data,
+  });
+}
+
+/* ------------------------------------------------------------------ trip link */
+
+const tripKey = (token: string) => ['FleetService.getTrip', token];
+
+/**
+ * The driver's view of their trip, by link token. Polls while open: the office may edit
+ * the booking or issue a new link while the driver has the page up.
+ */
+export function useFleetTrip(token: string) {
+  return useQuery({
+    queryKey: tripKey(token),
+    enabled: token.length > 0,
+    queryFn: async () => (await unitOfService.FleetService.getTrip(token)).data.data,
+    refetchInterval: 20_000,
+    retry: false,
+  });
+}
+
+export function useFleetTripAction(token: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (action: FleetTripAction) => (await unitOfService.FleetService.applyTripAction(token, action)).data.data,
+    onSuccess: (trip) => {
+      queryClient.setQueryData(tripKey(token), trip);
     },
   });
 }

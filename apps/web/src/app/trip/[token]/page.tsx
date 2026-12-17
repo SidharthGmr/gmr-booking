@@ -1,7 +1,6 @@
-'use client';
+import DriverTripScreen from '@/components/taxi/fleet/trip';
 
-import { DriverTripPage } from '@/components/features/public/DriverTripPage';
-
-export default function Page() {
-  return <DriverTripPage />;
+ 
+export default function TripPage({ params }: { params: { token: string } }) {
+  return <DriverTripScreen token={params.token} />;
 }

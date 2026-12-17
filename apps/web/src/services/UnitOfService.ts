@@ -1,65 +1,105 @@
-import { injectable } from 'inversify';
 import { container } from '@/config/ioc';
 import { TYPES } from '@/config/types';
-import type IAuthService from './interfaces/IAuthService';
-import type IBookingService from './interfaces/IBookingService';
-import type IDashboardService from './interfaces/IDashboardService';
-import type IDriverService from './interfaces/IDriverService';
-import type IDriverTripService from './interfaces/IDriverTripService';
-import type IFareService from './interfaces/IFareService';
-import type IFleetService from './interfaces/IFleetService';
-import type IGeocodingService from './interfaces/IGeocodingService';
-import type IPaymentService from './interfaces/IPaymentService';
-import type IReviewService from './interfaces/IReviewService';
-import type IRoutingService from './interfaces/IRoutingService';
-import type IUnitOfService from './interfaces/IUnitOfService';
-import type IUserService from './interfaces/IUserService';
-import type IVehicleService from './interfaces/IVehicleService';
+import { injectable } from 'inversify';
 
-/** Aggregates every service behind one resolvable object. */
+import IAccountService from './interfaces/IAccountService';
+import ICategoryService from './interfaces/ICategoryService';
+import ICmsPageService from './interfaces/ICmsPageService';
+import IContactMessageService from './interfaces/IContactMessageService';
+import IDateTimeService from './interfaces/IDateTimeService';
+import IErrorHandlerService from './interfaces/IErrorHandlerService';
+import IEmailService from './interfaces/IEmailService';
+import IMapService from './interfaces/IMapService';
+import IHttpService from './interfaces/IHttpService';
+import IMediaService from './interfaces/IMediaService';
+import IMenuService from './interfaces/IMenuService';
+import INotificationService from './interfaces/INotificationService';
+import IPostService from './interfaces/IPostService';
+import ISubscriberService from './interfaces/ISubscriberService';
+import IUnitOfService from './interfaces/IUnitOfService';
+import IUserListService from './interfaces/IUserListService.ts';
+import IVehicleTypeService from './interfaces/IVehicleTypeService';
+import IRideService from './interfaces/IRideService';
+import IDriverPortalService from './interfaces/IDriverPortalService';
+import ITaxiAdminService from './interfaces/ITaxiAdminService';
+import IFleetService from './interfaces/IFleetService';
+import IDriverService from './interfaces/IDriverService';
+import IVehicleService from './interfaces/IVehicleService';
+import IBookingService from './interfaces/IBookingService';
+
 @injectable()
 export default class UnitOfService implements IUnitOfService {
-  public AuthService: IAuthService;
-  public BookingService: IBookingService;
-  public DashboardService: IDashboardService;
-  public DriverService: IDriverService;
-  public DriverTripService: IDriverTripService;
-  public FareService: IFareService;
+  public HttpService: IHttpService;
+  public AccountService: IAccountService;
+  public DateTimeService: IDateTimeService;
+  public UserListService: IUserListService;
+  public ErrorHandlerService: IErrorHandlerService;
+  public EmailService: IEmailService;
+  public MapService: IMapService;
+  public CategoryService: ICategoryService;
+  public PostService: IPostService;
+  public CmsPageService: ICmsPageService;
+  public ContactMessageService: IContactMessageService;
+  public SubscriberService: ISubscriberService;
+  public NotificationService: INotificationService;
+  public MediaService: IMediaService;
+  public MenuService: IMenuService;
+  public VehicleTypeService: IVehicleTypeService;
+  public RideService: IRideService;
+  public DriverPortalService: IDriverPortalService;
+  public TaxiAdminService: ITaxiAdminService;
   public FleetService: IFleetService;
-  public GeocodingService: IGeocodingService;
-  public PaymentService: IPaymentService;
-  public ReviewService: IReviewService;
-  public RoutingService: IRoutingService;
-  public UserService: IUserService;
+  public DriverService: IDriverService;
   public VehicleService: IVehicleService;
+  public BookingService: IBookingService;
 
   constructor(
-    authService = container.get<IAuthService>(TYPES.IAuthService),
-    bookingService = container.get<IBookingService>(TYPES.IBookingService),
-    dashboardService = container.get<IDashboardService>(TYPES.IDashboardService),
-    driverService = container.get<IDriverService>(TYPES.IDriverService),
-    driverTripService = container.get<IDriverTripService>(TYPES.IDriverTripService),
-    fareService = container.get<IFareService>(TYPES.IFareService),
+    httpService = container.get<IHttpService>(TYPES.IHttpService),
+    accountService = container.get<IAccountService>(TYPES.IAccountService),
+    dateTimeService = container.get<IDateTimeService>(TYPES.IDateTimeService),
+    errorHandlerService = container.get<IErrorHandlerService>(TYPES.IErrorHandlerService),
+    emailService = container.get<IEmailService>(TYPES.IEmailService),
+    mapService = container.get<IMapService>(TYPES.IMapService),
+    userListService = container.get<IUserListService>(TYPES.IUserListService),
+    categoryService = container.get<ICategoryService>(TYPES.ICategoryService),
+    postService = container.get<IPostService>(TYPES.IPostService),
+    cmsPageService = container.get<ICmsPageService>(TYPES.ICmsPageService),
+    contactMessageService = container.get<IContactMessageService>(TYPES.IContactMessageService),
+    subscriberService = container.get<ISubscriberService>(TYPES.ISubscriberService),
+    notificationService = container.get<INotificationService>(TYPES.INotificationService),
+    mediaService = container.get<IMediaService>(TYPES.IMediaService),
+    menuService = container.get<IMenuService>(TYPES.IMenuService),
+    vehicleTypeService = container.get<IVehicleTypeService>(TYPES.IVehicleTypeService),
+    rideService = container.get<IRideService>(TYPES.IRideService),
+    driverPortalService = container.get<IDriverPortalService>(TYPES.IDriverPortalService),
+    taxiAdminService = container.get<ITaxiAdminService>(TYPES.ITaxiAdminService),
     fleetService = container.get<IFleetService>(TYPES.IFleetService),
-    geocodingService = container.get<IGeocodingService>(TYPES.IGeocodingService),
-    paymentService = container.get<IPaymentService>(TYPES.IPaymentService),
-    reviewService = container.get<IReviewService>(TYPES.IReviewService),
-    routingService = container.get<IRoutingService>(TYPES.IRoutingService),
-    userService = container.get<IUserService>(TYPES.IUserService),
+    driverService = container.get<IDriverService>(TYPES.IDriverService),
     vehicleService = container.get<IVehicleService>(TYPES.IVehicleService),
+    bookingService = container.get<IBookingService>(TYPES.IBookingService),
   ) {
-    this.AuthService = authService;
-    this.BookingService = bookingService;
-    this.DashboardService = dashboardService;
-    this.DriverService = driverService;
-    this.DriverTripService = driverTripService;
-    this.FareService = fareService;
+    this.HttpService = httpService;
+    this.AccountService = accountService;
+    this.DateTimeService = dateTimeService;
+    this.ErrorHandlerService = errorHandlerService;
+    this.EmailService = emailService;
+    this.MapService = mapService;
+    this.UserListService = userListService;
+    this.CategoryService = categoryService;
+    this.PostService = postService;
+    this.CmsPageService = cmsPageService;
+    this.ContactMessageService = contactMessageService;
+    this.SubscriberService = subscriberService;
+    this.NotificationService = notificationService;
+    this.MediaService = mediaService;
+    this.MenuService = menuService;
+    this.VehicleTypeService = vehicleTypeService;
+    this.RideService = rideService;
+    this.DriverPortalService = driverPortalService;
+    this.TaxiAdminService = taxiAdminService;
     this.FleetService = fleetService;
-    this.GeocodingService = geocodingService;
-    this.PaymentService = paymentService;
-    this.ReviewService = reviewService;
-    this.RoutingService = routingService;
-    this.UserService = userService;
+    this.DriverService = driverService;
     this.VehicleService = vehicleService;
+    this.BookingService = bookingService;
   }
 }

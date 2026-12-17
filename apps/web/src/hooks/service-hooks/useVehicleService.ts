@@ -1,77 +1,89 @@
-import type { CreateVehicleDto, UpdateVehicleDto, VehicleListParams } from '@taxi/shared';
-import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { toast } from 'sonner';
 import { container } from '@/config/ioc';
 import { TYPES } from '@/config/types';
-import type IUnitOfService from '@/services/interfaces/IUnitOfService';
-import { queryKeys } from '../query-keys';
+import { CreateVehicleModel, UpdateVehicleModel, VehicleFilterParams } from '@cms/types';
 
-const unitOfService = () => container.get<IUnitOfService>(TYPES.IUnitOfService);
+import IUnitOfService from '@/services/interfaces/IUnitOfService';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
-const useInvalidateVehicles = () => {
-  const qc = useQueryClient();
-  return () => {
-    qc.invalidateQueries({ queryKey: queryKeys.vehicles.all });
-    qc.invalidateQueries({ queryKey: queryKeys.drivers.me });
-  };
+const useCreateVehicle = () => {
+  const unitOfService = container.get<IUnitOfService>(TYPES.IUnitOfService);
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (model: CreateVehicleModel) => unitOfService.VehicleService.create(model),
+    onSettled: (response) => {
+      if (response && response.status === 201) {
+        queryClient.invalidateQueries({ queryKey: ['VehicleService.getAll'] });
+        queryClient.invalidateQueries({ queryKey: ['VehicleService.getOptions'] });
+      }
+    },
+    onError: (error) => error,
+  });
 };
 
-export function useMyVehicles() {
+const useGetAllVehicles = (params?: VehicleFilterParams, enabled: boolean = true) => {
+  const unitOfService = container.get<IUnitOfService>(TYPES.IUnitOfService);
+
   return useQuery({
-    queryKey: queryKeys.vehicles.mine,
-    queryFn: () => unitOfService().VehicleService.listMine(),
+    queryKey: ['VehicleService.getAll', params],
+    queryFn: () => unitOfService.VehicleService.getAll(params),
+    enabled,
   });
-}
+};
 
-export function useVehicles(params: VehicleListParams) {
+/** The booking form's cab picker. Active cabs only, so it is safe to offer every entry. */
+const useGetVehicleOptions = (enabled: boolean = true) => {
+  const unitOfService = container.get<IUnitOfService>(TYPES.IUnitOfService);
+
   return useQuery({
-    queryKey: queryKeys.vehicles.list(params),
-    queryFn: () => unitOfService().VehicleService.list(params),
-    placeholderData: keepPreviousData,
+    queryKey: ['VehicleService.getOptions'],
+    queryFn: () => unitOfService.VehicleService.getOptions(),
+    enabled,
   });
-}
+};
 
-export function useCreateVehicle() {
-  const invalidate = useInvalidateVehicles();
-  return useMutation({
-    mutationFn: (dto: CreateVehicleDto) => unitOfService().VehicleService.create(dto),
-    onSuccess: (v) => {
-      invalidate();
-      toast.success(`${v.make} ${v.model} added`);
-    },
-  });
-}
+const useGetVehicleById = (id: number | string, enabled: boolean = true) => {
+  const unitOfService = container.get<IUnitOfService>(TYPES.IUnitOfService);
 
-export function useUpdateVehicle() {
-  const invalidate = useInvalidateVehicles();
-  return useMutation({
-    mutationFn: ({ id, dto }: { id: string; dto: UpdateVehicleDto }) =>
-      unitOfService().VehicleService.update(id, dto),
-    onSuccess: () => {
-      invalidate();
-      toast.success('Vehicle updated');
-    },
+  return useQuery({
+    queryKey: ['VehicleService.getById', id],
+    queryFn: () => unitOfService.VehicleService.getById(id),
+    enabled: enabled && !!id,
   });
-}
+};
 
-export function useActivateVehicle() {
-  const invalidate = useInvalidateVehicles();
-  return useMutation({
-    mutationFn: (id: string) => unitOfService().VehicleService.activate(id),
-    onSuccess: (v) => {
-      invalidate();
-      toast.success(`${v.make} ${v.model} is now your active vehicle`);
-    },
-  });
-}
+type UpdateVehicleArgs = { id: number | string; model: UpdateVehicleModel };
 
-export function useDeleteVehicle() {
-  const invalidate = useInvalidateVehicles();
+const useUpdateVehicle = () => {
+  const unitOfService = container.get<IUnitOfService>(TYPES.IUnitOfService);
+  const queryClient = useQueryClient();
+
   return useMutation({
-    mutationFn: (id: string) => unitOfService().VehicleService.remove(id),
-    onSuccess: () => {
-      invalidate();
-      toast.success('Vehicle removed');
+    mutationFn: ({ id, model }: UpdateVehicleArgs) => unitOfService.VehicleService.update(id, model),
+    onSettled: (response) => {
+      if (response && response.status === 200) {
+        queryClient.invalidateQueries({ queryKey: ['VehicleService.getAll'] });
+        queryClient.invalidateQueries({ queryKey: ['VehicleService.getOptions'] });
+      }
     },
+    onError: (error) => error,
   });
-}
+};
+
+const useDeleteVehicle = () => {
+  const unitOfService = container.get<IUnitOfService>(TYPES.IUnitOfService);
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (id: number | string) => unitOfService.VehicleService.delete(id),
+    onSettled: (response) => {
+      if (response && response.status === 200) {
+        queryClient.invalidateQueries({ queryKey: ['VehicleService.getAll'] });
+        queryClient.invalidateQueries({ queryKey: ['VehicleService.getOptions'] });
+      }
+    },
+    onError: (error) => error,
+  });
+};
+
+export { useCreateVehicle, useGetAllVehicles, useGetVehicleOptions, useGetVehicleById, useUpdateVehicle, useDeleteVehicle };

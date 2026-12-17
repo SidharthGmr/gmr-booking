@@ -1,109 +1,197 @@
 import {
-  calculateFare,
-  CreateFareRuleDto,
-  estimateDurationMinutes,
   FareEstimateDto,
-  FareEstimateRequestDto,
-  FareRuleListParams,
-  haversineDistanceKm,
-  IFareRule,
-  MAX_TRIP_DISTANCE_KM,
-  MIN_TRIP_DISTANCE_KM,
-  PaginatedData,
-  roundTo2,
-  UpdateFareRuleDto,
-} from '@taxi/shared';
-import { inject, injectable } from 'inversify';
-import { TYPES } from '../container/types';
-import { ITransactionManager } from '../interfaces/common/transaction-manager.interface';
-import { IFareRuleRepository } from '../interfaces/repositories';
-import { IFareService } from '../interfaces/services';
-import { toFareRuleModel } from '../mappers/fare-rule.mapper';
-import { AppError } from '../utils/app-error';
-import { toPaginated } from '../utils/pagination';
+  FareEstimateModel,
+  FareEstimateOptionDto,
+  FareQuoteDto,
+  FareRuleDto,
+  FareRuleSourceDto,
+  StatusEnum,
+  VehicleTypeDto,
+} from "@cms/types";
+import { inject, injectable } from "inversify";
+import { TYPES } from "../config/ioc.types";
+import ClientError from "../exceptions/client-error";
+import type IUnitOfWork from "../repository/interfaces/iunitofwork.repository";
+import { toMoney } from "../utils/decimal.util";
+import { Coordinates, estimateTripDistance, isValidCoordinate } from "../utils/geo.util";
+import { IFareService, PricedTrip } from "./interfaces/Ifare.service";
 
+/** A pickup at or after 23:00, or before 05:00, counts as a night run. */
+const NIGHT_STARTS_AT_HOUR = 23;
+const NIGHT_ENDS_AT_HOUR = 5;
+
+const isNightPickup = (pickupAt: Date): boolean => {
+  const hour = pickupAt.getHours();
+  return hour >= NIGHT_STARTS_AT_HOUR || hour < NIGHT_ENDS_AT_HOUR;
+};
+
+/**
+ * The numbers a trip is priced from, whatever supplied them.
+ *
+ * Flattening a `FareRule` and a `VehicleType` onto one shape is what lets `priceTrip` stay
+ * a single arithmetic function with no idea where its rates came from.
+ */
+interface PriceCard {
+  baseFare: number;
+  baseKm: number;
+  perKmRate: number;
+  perMinuteRate: number;
+  minimumFare: number;
+  nightSurchargePercent: number;
+}
+
+const cardFromRule = (rule: FareRuleDto): PriceCard => ({
+  baseFare: rule.baseFare,
+  baseKm: rule.baseKm,
+  perKmRate: rule.perKmRate,
+  perMinuteRate: rule.perMinuteRate,
+  minimumFare: rule.minimumFare,
+  nightSurchargePercent: rule.nightSurchargePercent,
+});
+
+const cardFromVehicleType = (vehicleType: VehicleTypeDto): PriceCard => ({
+  baseFare: vehicleType.baseFare,
+  baseKm: vehicleType.baseKm,
+  perKmRate: vehicleType.perKmRate,
+  perMinuteRate: vehicleType.perMinuteRate,
+  minimumFare: vehicleType.minimumFare,
+  nightSurchargePercent: vehicleType.nightSurchargePercent,
+});
+
+/**
+ * The one place a fare is worked out.
+ *
+ * Every quote, every booking and every admin override goes through `priceTrip`, so the
+ * price card the customer was shown and the price card the booking is written with cannot
+ * be two different pieces of arithmetic.
+ */
 @injectable()
 export class FareService implements IFareService {
-  constructor(
-    @inject(TYPES.FareRuleRepository) private readonly fareRuleRepository: IFareRuleRepository,
-    @inject(TYPES.TransactionManager) private readonly transactions: ITransactionManager,
-  ) {}
+  constructor(@inject(TYPES.IUnitOfWork) private unitOfWork: IUnitOfWork) {}
 
-  async getActive(): Promise<IFareRule> {
-    const rule = await this.fareRuleRepository.findActive();
-    if (!rule) {
-      throw AppError.unprocessable(
-        'Ride pricing is not configured yet. Please try again later.',
-      );
+  /**
+   * Which price card governs a cab class at a moment, and where it came from.
+   *
+   * An active `FareRule` for the class wins, then an active global rule, and finally the
+   * cab class's own columns - which is what the back office has always edited, so an
+   * install with no rules at all still prices correctly.
+   */
+  async resolvePriceCard(vehicleTypeId: number, at: Date): Promise<{ card: PriceCard; applied: FareRuleSourceDto; vehicleType: VehicleTypeDto }> {
+    const vehicleType = await this.unitOfWork.VehicleType.findById(vehicleTypeId);
+    if (!vehicleType) throw new ClientError(`Unknown cab class: ${vehicleTypeId}`);
+
+    const rule = await this.unitOfWork.FareRule.findApplicable(vehicleTypeId, at);
+
+    if (rule) {
+      return {
+        card: cardFromRule(rule),
+        applied: {
+          fareRuleId: rule.id,
+          source: rule.vehicleTypeId == null ? 'GLOBAL_RULE' : 'VEHICLE_TYPE_RULE',
+          name: rule.name,
+        },
+        vehicleType,
+      };
     }
-    return toFareRuleModel(rule);
-  }
 
-  async estimate(dto: FareEstimateRequestDto): Promise<FareEstimateDto> {
-    const rule = await this.getActive();
-    const distanceKm = roundTo2(haversineDistanceKm(dto.pickup, dto.dropoff));
-
-    if (distanceKm < MIN_TRIP_DISTANCE_KM) {
-      throw AppError.badRequest('Pickup and drop-off are too close together');
-    }
-    if (distanceKm > MAX_TRIP_DISTANCE_KM) {
-      throw AppError.badRequest(`Trips longer than ${MAX_TRIP_DISTANCE_KM} km are not supported`);
-    }
-
-    const { distanceFare, estimatedFare } = calculateFare(distanceKm, rule);
     return {
-      fareRuleId: rule.id,
-      distanceKm,
-      estimatedDurationMin: estimateDurationMinutes(distanceKm),
-      baseFare: rule.baseFare,
-      perKmRate: rule.perKmRate,
-      minimumFare: rule.minimumFare,
-      distanceFare,
-      estimatedFare,
+      card: cardFromVehicleType(vehicleType),
+      applied: { fareRuleId: null, source: 'VEHICLE_TYPE_CARD', name: `${vehicleType.name} price card` },
+      vehicleType,
     };
   }
 
-  async list(params: FareRuleListParams): Promise<PaginatedData<IFareRule>> {
-    const result = await this.fareRuleRepository.findMany(params);
-    return toPaginated(result, params, toFareRuleModel);
+  /**
+   * Prices a trip from a card.
+   *
+   * The base fare covers the first `baseKm`, so only the distance beyond it is charged per
+   * kilometre. A night pickup adds its percentage of the running subtotal. The minimum fare
+   * is a floor applied last, so a very short hop still earns the class's minimum rather
+   * than a fraction of it.
+   */
+  priceTrip(card: PriceCard, distanceKm: number, durationMinutes: number | null, pickupAt: Date): PricedTrip {
+    const chargeableKm = Math.max(0, distanceKm - card.baseKm);
+    const distanceFare = toMoney(chargeableKm * card.perKmRate + (durationMinutes ?? 0) * card.perMinuteRate);
+
+    const subtotal = card.baseFare + distanceFare;
+    const nightSurcharge = isNightPickup(pickupAt) ? toMoney((subtotal * card.nightSurchargePercent) / 100) : 0;
+
+    const beforeMinimum = subtotal + nightSurcharge;
+    const minimumFareApplied = beforeMinimum < card.minimumFare;
+
+    return {
+      baseFare: toMoney(card.baseFare),
+      distanceFare,
+      nightSurcharge,
+      taxAmount: 0,
+      totalFare: toMoney(minimumFareApplied ? card.minimumFare : beforeMinimum),
+      minimumFareApplied,
+    };
   }
 
-  async getById(id: string): Promise<IFareRule> {
-    const rule = await this.fareRuleRepository.findById(id);
-    if (!rule) throw AppError.notFound('Fare rule');
-    return toFareRuleModel(rule);
+  async quote(vehicleTypeId: number, distanceKm: number, durationMinutes: number | null, pickupAt: Date): Promise<FareQuoteDto> {
+    const { card, applied } = await this.resolvePriceCard(vehicleTypeId, pickupAt);
+    const priced = this.priceTrip(card, distanceKm, durationMinutes, pickupAt);
+
+    return {
+      vehicleTypeId,
+      estimatedDistanceKm: distanceKm,
+      estimatedDurationMinutes: durationMinutes,
+      ...priced,
+      appliedRule: applied,
+    };
   }
 
-  async create(dto: CreateFareRuleDto): Promise<IFareRule> {
-    const { isActive = false, ...data } = dto;
-    const rule = await this.transactions.run(async (tx) => {
-      if (isActive) await this.fareRuleRepository.deactivateAll(tx);
-      return this.fareRuleRepository.create({ ...data, isActive }, tx);
-    });
-    return toFareRuleModel(rule);
-  }
+  /**
+   * Prices every published cab class for one pair of coordinates.
+   *
+   * Nothing is written. The customer picks from these, and the booking is priced again from
+   * the same code when it is created - a quote is never an input the server trusts.
+   */
+  async estimate(model: FareEstimateModel): Promise<FareEstimateDto> {
+    const pickup: Coordinates = { latitude: model.pickupLatitude, longitude: model.pickupLongitude };
+    const drop: Coordinates = { latitude: model.dropLatitude, longitude: model.dropLongitude };
 
-  async update(id: string, dto: UpdateFareRuleDto): Promise<IFareRule> {
-    await this.getById(id);
-    const rule = await this.fareRuleRepository.update(id, dto);
-    return toFareRuleModel(rule);
-  }
+    if (!isValidCoordinate(pickup)) throw new ClientError('The pickup coordinates are not a real location');
+    if (!isValidCoordinate(drop)) throw new ClientError('The destination coordinates are not a real location');
 
-  async activate(id: string): Promise<IFareRule> {
-    await this.getById(id);
-    const rule = await this.transactions.run(async (tx) => {
-      await this.fareRuleRepository.deactivateAll(tx);
-      return this.fareRuleRepository.update(id, { isActive: true }, tx);
-    });
-    return toFareRuleModel(rule);
-  }
+    const distance = estimateTripDistance(pickup, drop);
+    if (distance.distanceKm <= 0) throw new ClientError('Pickup and destination are the same place');
 
-  async remove(id: string): Promise<void> {
-    const rule = await this.getById(id);
-    if (rule.isActive) {
-      throw AppError.conflict('Activate another fare rule before deleting the active one');
+    const pickupAt = model.pickupAt ? new Date(model.pickupAt) : new Date();
+    if (isNaN(pickupAt.getTime())) throw new ClientError('Pickup time is not a valid date and time');
+
+    const classes = await this.unitOfWork.VehicleType.findAll({ status: StatusEnum.Published, showAllRecords: true });
+    const published = classes.data ?? [];
+    const wanted = model.vehicleTypeId != null ? published.filter((item) => item.id === model.vehicleTypeId) : published;
+
+    if (wanted.length === 0) {
+      throw new ClientError(model.vehicleTypeId != null ? 'That cab class is not available' : 'No cab classes are available to book');
     }
-    // Bookings keep their own fare snapshot, so the FK is simply set to NULL.
-    await this.fareRuleRepository.delete(id);
+
+    // Quoted one after another rather than in parallel: the list is four or five rows, and
+    // a burst of connections to a remote database costs more than the loop saves.
+    const options: FareEstimateOptionDto[] = [];
+    for (const item of wanted) {
+      const quote = await this.quote(item.id, distance.distanceKm, distance.durationMinutes, pickupAt);
+      const available = await this.unitOfWork.Vehicle.countBookable(item.id);
+      options.push({
+        ...quote,
+        vehicleTypeName: item.name,
+        vehicleTypeSlug: item.slug,
+        imageUrl: item.imageUrl,
+        passengerCapacity: item.passengerCapacity,
+        luggageCapacity: item.luggageCapacity,
+        isAvailable: available > 0,
+      });
+    }
+
+    return {
+      estimatedDistanceKm: distance.distanceKm,
+      estimatedDurationMinutes: distance.durationMinutes,
+      distanceSource: distance.source,
+      pickupAt,
+      options: options.sort((a, b) => a.totalFare - b.totalFare),
+    };
   }
 }

@@ -1,9 +1,0 @@
-{
-  "/admin/page": "app/admin/page.js",
-  "/driver/page": "app/driver/page.js",
-  "/customer/page": "app/customer/page.js",
-  "/admin/fare-rules/page": "app/admin/fare-rules/page.js",
-  "/admin/drivers/page": "app/admin/drivers/page.js",
-  "/admin/vehicles/page": "app/admin/vehicles/page.js",
-  "/admin/fleet/bookings/page": "app/admin/fleet/bookings/page.js"
-}

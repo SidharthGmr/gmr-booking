@@ -1,0 +1,8 @@
+node_modules
+dist
+
+# Real env values stay local; the documented example is committed
+.env*
+!.env.example
+
+.vercel

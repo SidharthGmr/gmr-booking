@@ -1,54 +1,83 @@
-import { Loader2 } from 'lucide-react';
-import { forwardRef, type ButtonHTMLAttributes, type ReactNode } from 'react';
 import { cn } from '@/lib/utils';
+import { Slot, Slottable } from '@radix-ui/react-slot';
+import { cva, type VariantProps } from 'class-variance-authority';
+import { LucideLoaderCircle } from 'lucide-react';
+import * as React from 'react';
 
-type Variant = 'primary' | 'dark' | 'secondary' | 'ghost' | 'danger' | 'success';
-type Size = 'sm' | 'md' | 'lg';
+/**
+ * The product's one button, written against the design tokens and nothing else.
+ *
+ * Every variant keeps its own colour on hover and only shifts tone - the old button swapped
+ * primary for secondary on hover, which read as a different button under the cursor. Focus is
+ * the shared brand ring. `brand` is the loud yellow CTA; `default` (ink) is for the everyday
+ * primary action; `green` carries the brand's positive accent. Sizes set geometry only.
+ */
+const buttonVariants = cva(
+  'inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-lg text-sm font-semibold ring-offset-background transition-colors ' +
+    'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 ' +
+    'disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0',
+  {
+    variants: {
+      variant: {
+        default: 'bg-primary text-primary-foreground shadow-sm hover:bg-primary/90 active:bg-primary',
+        brand: 'bg-brand text-brand-foreground shadow-sm hover:bg-brand-300 active:bg-brand-500',
+        green: 'bg-green text-green-foreground shadow-sm hover:bg-green/90 active:bg-green',
+        secondary: 'bg-secondary text-secondary-foreground hover:bg-secondary/80',
+        outline: 'border border-input bg-background hover:bg-accent hover:text-accent-foreground',
+        ghost: 'hover:bg-accent hover:text-accent-foreground',
+        destructive: 'bg-destructive text-destructive-foreground shadow-sm hover:bg-destructive/90',
+        link: 'text-primary underline-offset-4 hover:underline',
+      },
+      size: {
+        default: 'h-10 px-4 py-2',
+        xs: 'h-8 rounded-md px-2.5 text-xs',
+        sm: 'h-9 rounded-md px-3',
+        lg: 'h-11 rounded-xl px-6 text-base',
+        icon: 'h-10 w-10',
+      },
+    },
+    defaultVariants: {
+      variant: 'default',
+      size: 'default',
+    },
+  }
+);
 
-const variants: Record<Variant, string> = {
-  primary: 'bg-brand-400 text-ink-900 hover:bg-brand-300 active:bg-brand-500 shadow-sm',
-  dark: 'bg-ink-900 text-white hover:bg-ink-800 active:bg-ink-950 shadow-sm',
-  secondary: 'bg-white text-ink-800 border border-ink-200 hover:bg-ink-50 hover:border-ink-300',
-  ghost: 'text-ink-600 hover:bg-ink-100 hover:text-ink-900',
-  danger: 'bg-red-600 text-white hover:bg-red-500 active:bg-red-700 shadow-sm',
-  success: 'bg-emerald-600 text-white hover:bg-emerald-500 active:bg-emerald-700 shadow-sm',
-};
-
-const sizes: Record<Size, string> = {
-  sm: 'h-8 px-3 text-xs gap-1.5 rounded-lg',
-  md: 'h-10 px-4 text-sm gap-2 rounded-xl',
-  lg: 'h-12 px-6 text-base gap-2 rounded-xl',
-};
-
-export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
-  variant?: Variant;
-  size?: Size;
-  loading?: boolean;
-  icon?: ReactNode;
-  fullWidth?: boolean;
+interface IconProps {
+  /** A lucide component; rendered at the chosen placement, replaced by the spinner while loading. */
+  icon: React.ElementType;
+  iconPlacement?: 'left' | 'right';
 }
 
-export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
-  (
-    { variant = 'primary', size = 'md', loading, icon, fullWidth, className, children, disabled, ...props },
-    ref,
-  ) => (
-    <button
-      ref={ref}
-      disabled={disabled || loading}
-      className={cn(
-        'inline-flex items-center justify-center font-semibold transition-all duration-150',
-        'disabled:pointer-events-none disabled:opacity-50',
-        variants[variant],
-        sizes[size],
-        fullWidth && 'w-full',
-        className,
-      )}
-      {...props}
-    >
-      {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : icon}
-      {children}
-    </button>
-  ),
+interface NoIconProps {
+  icon?: never;
+  iconPlacement?: undefined;
+}
+
+export interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement>, VariantProps<typeof buttonVariants> {
+  asChild?: boolean;
+  /** Disables the button and swaps the icon slot for a spinner; the label stays readable. */
+  loading?: boolean;
+}
+
+export type ButtonIconProps = IconProps | NoIconProps;
+
+const Button = React.forwardRef<HTMLButtonElement, ButtonProps & ButtonIconProps>(
+  ({ className, variant, size, icon: Icon, iconPlacement = 'right', asChild = false, children, disabled, loading = false, ...props }, ref) => {
+    const Comp = asChild ? Slot : 'button';
+    const Glyph = loading ? LucideLoaderCircle : Icon;
+    const placement = loading ? 'left' : iconPlacement;
+
+    return (
+      <Comp className={cn(buttonVariants({ variant, size, className }))} disabled={loading || disabled} ref={ref} {...props}>
+        {Glyph && placement === 'left' && <Glyph aria-hidden className={cn(loading && 'animate-spin')} />}
+        <Slottable>{children}</Slottable>
+        {Glyph && placement === 'right' && <Glyph aria-hidden className={cn(loading && 'animate-spin')} />}
+      </Comp>
+    );
+  }
 );
+
 Button.displayName = 'Button';
+
+export { Button, buttonVariants };

@@ -1,0 +1,32 @@
+/**
+ * Self-registration.
+ *
+ * `role` is absent by design: the endpoint decides it. A body that could name its own role
+ * is how a public sign-up form becomes an admin account factory.
+ */
+export interface RegisterCustomerModel {
+  name: string;
+  email: string;
+  phone: string;
+  password: string;
+  confirmPassword?: string;
+}
+
+/**
+ * A driver signs up with everything a customer does, plus the licence details the back
+ * office needs to verify them. The account is created at once; the right to take bookings
+ * waits on an admin.
+ */
+export interface RegisterDriverModel extends RegisterCustomerModel {
+  licenseNumber: string;
+  licenseExpiry?: Date | string | null;
+  city?: string | null;
+  address?: string | null;
+}
+
+/** A signed-in user changing their own password. (ChangePasswordModel is a legacy web-form shape.) */
+export interface UpdatePasswordModel {
+  currentPassword: string;
+  newPassword: string;
+  confirmPassword: string;
+}

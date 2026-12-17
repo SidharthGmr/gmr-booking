@@ -1,0 +1,100 @@
+{
+  "common": {
+    "language": "Language",
+    "loading": "Loading…",
+    "dismiss": "Dismiss",
+    "error": "Error"
+  },
+  "notifications": {
+    "title": "Notifications",
+    "unread": "({count} unread)",
+    "markAllRead": "Mark all read",
+    "emptyTitle": "You are all caught up",
+    "emptyHint": "New orders, signups and stock warnings land here.",
+    "badgeTitle": "{count} unread notifications",
+    "badgeTitleOne": "1 unread notification",
+    "badgeTitleNone": "No new notifications",
+    "ariaLabel": "Notifications",
+    "ariaLabelUnread": "Notifications, {count} unread",
+    "pageTitle": "Notifications",
+    "pageSubtitle": "Orders, signups and stock warnings for your store",
+    "countLine": "{total} total · {unread} unread",
+    "newBadge": "New",
+    "loadFailed": "Could not load notifications",
+    "loadFailedHint": "Check your connection and try again.",
+    "noMatches": "No notifications match these filters",
+    "noMatchesHint": "Try a different type, or clear the filters.",
+    "deleteHeading": "Delete notification",
+    "deleteBody": "Delete this notification? This cannot be undone.",
+    "viewAll": "View all notifications",
+    "filter": {
+      "all": "All",
+      "unread": "Unread",
+      "allTypes": "All types",
+      "searchPlaceholder": "Search notifications"
+    },
+    "type": {
+      "contactMessageReceived": "Contact messages",
+      "subscriberAdded": "New subscribers",
+      "pagePublished": "Pages published",
+      "postPublished": "Posts published",
+      "userRegistered": "New users",
+      "bookingCreated": "New bookings",
+      "bookingAssigned": "Bookings assigned",
+      "bookingCancelled": "Bookings cancelled",
+      "bookingCompleted": "Trips completed"
+    },
+    "sort": {
+      "received": "Received",
+      "type": "Type",
+      "title": "Title",
+      "readState": "Read state"
+    },
+    "toast": {
+      "allRead": "All notifications marked as read",
+      "deleted": "Notification deleted"
+    }
+  },
+  "time": {
+    "justNow": "just now",
+    "minutes": "{count}m ago",
+    "hours": "{count}h ago",
+    "days": "{count}d ago"
+  },
+  "nav": {
+    "groups": {
+      "Overview": "Overview",
+      "Operations": "Operations",
+      "Content": "Content",
+      "Audience": "Audience",
+      "Administration": "Administration",
+      "My Account": "My Account"
+    },
+    "items": {
+      "Dashboard": "Dashboard",
+      "Bookings": "Bookings",
+      "Drivers": "Drivers",
+      "Cabs": "Cabs",
+      "Cab Classes": "Cab Classes",
+      "Fare Rules": "Fare Rules",
+      "Payments": "Payments",
+      "Ratings": "Ratings",
+      "Fleet Cars": "Fleet Cars",
+      "Fleet Drivers": "Fleet Drivers",
+      "Fleet Bookings": "Fleet Bookings",
+      "Pages": "Pages",
+      "Posts": "Posts",
+      "Categories": "Categories",
+      "Menus": "Menus",
+      "Media": "Media",
+      "Contact Messages": "Contact Messages",
+      "Subscribers": "Subscribers",
+      "Notifications": "Notifications",
+      "Users": "Users",
+      "All Users": "All Users",
+      "My Profile": "My Profile",
+      "Settings": "Settings",
+      "Profile": "Profile"
+    }
+  }
+}

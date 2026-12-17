@@ -1,18 +1,23 @@
-import type {
-  ApiResponse,
-  BookingListParams,
-  CancelBookingDto,
-  CreateBookingDto,
-  IBooking,
-  PaginatedData,
-  UpdateBookingStatusDto,
-} from '@taxi/shared';
 import { injectable } from 'inversify';
-import { container } from '@/config/ioc';
+import { AxiosResponse } from 'axios';
 import { TYPES } from '@/config/types';
-import { cleanParams } from './api-client';
-import type IBookingService from './interfaces/IBookingService';
-import type IHttpService from './interfaces/IHttpService';
+import { container } from '@/config/ioc';
+import IHttpService from './interfaces/IHttpService';
+import IBookingService from './interfaces/IBookingService';
+import {
+  AssignBookingModel,
+  BookingDto,
+  BookingFilterParams,
+  BookingListItemDto,
+  BookingSummaryDto,
+  CreateBookingModel,
+  CustomResponse as Response,
+  FareQuoteDto,
+  FareQuoteModel,
+  ListResponseDto,
+  UpdateBookingModel,
+  UpdateBookingStatusModel,
+} from '@cms/types';
 
 @injectable()
 export default class BookingService implements IBookingService {
@@ -22,88 +27,45 @@ export default class BookingService implements IBookingService {
     this.httpService = httpService;
   }
 
-  // ── Customer ──────────────────────────────────────────────
-
-  async create(dto: CreateBookingDto): Promise<IBooking> {
-    const { data } = await this.httpService.call().post<ApiResponse<IBooking>>('/bookings', dto);
-    return data.data;
+  create(model: CreateBookingModel): Promise<AxiosResponse<Response<BookingDto>>> {
+    return this.httpService.call().post<BookingDto, AxiosResponse<Response<BookingDto>>>('/bookings', model);
   }
 
-  async listMine(params: BookingListParams): Promise<PaginatedData<IBooking>> {
-    const { data } = await this.httpService
+  getAll(params?: BookingFilterParams): Promise<AxiosResponse<Response<ListResponseDto<BookingListItemDto>>>> {
+    return this.httpService
       .call()
-      .get<ApiResponse<PaginatedData<IBooking>>>('/bookings/mine', { params: cleanParams(params) });
-    return data.data;
+      .get<ListResponseDto<BookingListItemDto>, AxiosResponse<Response<ListResponseDto<BookingListItemDto>>>>('/bookings', { params });
   }
 
-  // ── Customer + driver ─────────────────────────────────────
-
-  async getActive(): Promise<IBooking | null> {
-    const { data } = await this.httpService
-      .call()
-      .get<ApiResponse<IBooking | null>>('/bookings/active');
-    return data.data;
+  getById(id: number | string): Promise<AxiosResponse<Response<BookingDto>>> {
+    return this.httpService.call().get<BookingDto, AxiosResponse<Response<BookingDto>>>(`/bookings/${id}`);
   }
 
-  async getById(id: string): Promise<IBooking> {
-    const { data } = await this.httpService.call().get<ApiResponse<IBooking>>(`/bookings/${id}`);
-    return data.data;
+  getByNumber(bookingNumber: string): Promise<AxiosResponse<Response<BookingDto>>> {
+    return this.httpService.call().get<BookingDto, AxiosResponse<Response<BookingDto>>>(`/bookings/number/${bookingNumber}`);
   }
 
-  // ── Customer + admin ──────────────────────────────────────
-
-  async cancel(id: string, dto: CancelBookingDto): Promise<IBooking> {
-    const { data } = await this.httpService
-      .call()
-      .patch<ApiResponse<IBooking>>(`/bookings/${id}/cancel`, dto);
-    return data.data;
+  update(id: number | string, model: UpdateBookingModel): Promise<AxiosResponse<Response<BookingDto>>> {
+    return this.httpService.call().put<BookingDto, AxiosResponse<Response<BookingDto>>>(`/bookings/${id}`, model);
   }
 
-  // ── Driver ────────────────────────────────────────────────
-
-  async listRequests(): Promise<IBooking[]> {
-    const { data } = await this.httpService
-      .call()
-      .get<ApiResponse<IBooking[]>>('/bookings/requests');
-    return data.data;
+  delete(id: number | string): Promise<AxiosResponse<Response<BookingDto>>> {
+    return this.httpService.call().delete<BookingDto, AxiosResponse<Response<BookingDto>>>(`/bookings/${id}`);
   }
 
-  async listForDriver(params: BookingListParams): Promise<PaginatedData<IBooking>> {
-    const { data } = await this.httpService
-      .call()
-      .get<ApiResponse<PaginatedData<IBooking>>>('/bookings/driver', {
-        params: cleanParams(params),
-      });
-    return data.data;
+  assign(id: number | string, model: AssignBookingModel): Promise<AxiosResponse<Response<BookingDto>>> {
+    return this.httpService.call().put<BookingDto, AxiosResponse<Response<BookingDto>>>(`/bookings/${id}/assign`, model);
   }
 
-  async accept(id: string): Promise<IBooking> {
-    const { data } = await this.httpService
-      .call()
-      .patch<ApiResponse<IBooking>>(`/bookings/${id}/accept`);
-    return data.data;
+  changeStatus(id: number | string, model: UpdateBookingStatusModel): Promise<AxiosResponse<Response<BookingDto>>> {
+    return this.httpService.call().put<BookingDto, AxiosResponse<Response<BookingDto>>>(`/bookings/${id}/status`, model);
   }
 
-  async reject(id: string): Promise<null> {
-    const { data } = await this.httpService
-      .call()
-      .patch<ApiResponse<null>>(`/bookings/${id}/reject`);
-    return data.data;
+  getSummary(): Promise<AxiosResponse<Response<BookingSummaryDto>>> {
+    return this.httpService.call().get<BookingSummaryDto, AxiosResponse<Response<BookingSummaryDto>>>('/bookings/summary');
   }
 
-  async updateStatus(id: string, dto: UpdateBookingStatusDto): Promise<IBooking> {
-    const { data } = await this.httpService
-      .call()
-      .patch<ApiResponse<IBooking>>(`/bookings/${id}/status`, dto);
-    return data.data;
-  }
-
-  // ── Admin ─────────────────────────────────────────────────
-
-  async listAll(params: BookingListParams): Promise<PaginatedData<IBooking>> {
-    const { data } = await this.httpService
-      .call()
-      .get<ApiResponse<PaginatedData<IBooking>>>('/bookings', { params: cleanParams(params) });
-    return data.data;
+  quoteFare(model: FareQuoteModel): Promise<AxiosResponse<Response<FareQuoteDto>>> {
+    return this.httpService.call().post<FareQuoteDto, AxiosResponse<Response<FareQuoteDto>>>('/bookings/quote', model);
   }
 }

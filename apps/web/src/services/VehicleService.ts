@@ -1,17 +1,19 @@
-import type {
-  ApiResponse,
-  CreateVehicleDto,
-  IVehicle,
-  PaginatedData,
-  UpdateVehicleDto,
-  VehicleListParams,
-} from '@taxi/shared';
 import { injectable } from 'inversify';
-import { container } from '@/config/ioc';
+import { AxiosResponse } from 'axios';
 import { TYPES } from '@/config/types';
-import { cleanParams } from './api-client';
-import type IHttpService from './interfaces/IHttpService';
-import type IVehicleService from './interfaces/IVehicleService';
+import { container } from '@/config/ioc';
+import IHttpService from './interfaces/IHttpService';
+import IVehicleService from './interfaces/IVehicleService';
+import {
+  CreateVehicleModel,
+  CustomResponse as Response,
+  ListResponseDto,
+  UpdateVehicleModel,
+  VehicleDto,
+  VehicleFilterParams,
+  VehicleListItemDto,
+  VehicleOptionDto,
+} from '@cms/types';
 
 @injectable()
 export default class VehicleService implements IVehicleService {
@@ -21,41 +23,29 @@ export default class VehicleService implements IVehicleService {
     this.httpService = httpService;
   }
 
-  async listMine(): Promise<IVehicle[]> {
-    const { data } = await this.httpService.call().get<ApiResponse<IVehicle[]>>('/vehicles/mine');
-    return data.data;
+  create(model: CreateVehicleModel): Promise<AxiosResponse<Response<VehicleDto>>> {
+    return this.httpService.call().post<VehicleDto, AxiosResponse<Response<VehicleDto>>>('/vehicles', model);
   }
 
-  async create(dto: CreateVehicleDto): Promise<IVehicle> {
-    const { data } = await this.httpService.call().post<ApiResponse<IVehicle>>('/vehicles', dto);
-    return data.data;
-  }
-
-  async update(id: string, dto: UpdateVehicleDto): Promise<IVehicle> {
-    const { data } = await this.httpService
+  getAll(params?: VehicleFilterParams): Promise<AxiosResponse<Response<ListResponseDto<VehicleListItemDto>>>> {
+    return this.httpService
       .call()
-      .patch<ApiResponse<IVehicle>>(`/vehicles/${id}`, dto);
-    return data.data;
+      .get<ListResponseDto<VehicleListItemDto>, AxiosResponse<Response<ListResponseDto<VehicleListItemDto>>>>('/vehicles', { params });
   }
 
-  async activate(id: string): Promise<IVehicle> {
-    const { data } = await this.httpService
-      .call()
-      .patch<ApiResponse<IVehicle>>(`/vehicles/${id}/activate`);
-    return data.data;
+  getById(id: number | string): Promise<AxiosResponse<Response<VehicleDto>>> {
+    return this.httpService.call().get<VehicleDto, AxiosResponse<Response<VehicleDto>>>(`/vehicles/${id}`);
   }
 
-  async remove(id: string): Promise<null> {
-    const { data } = await this.httpService
-      .call()
-      .delete<ApiResponse<null>>(`/vehicles/${id}`);
-    return data.data;
+  getOptions(): Promise<AxiosResponse<Response<VehicleOptionDto[]>>> {
+    return this.httpService.call().get<VehicleOptionDto[], AxiosResponse<Response<VehicleOptionDto[]>>>('/vehicles/options');
   }
 
-  async list(params: VehicleListParams): Promise<PaginatedData<IVehicle>> {
-    const { data } = await this.httpService
-      .call()
-      .get<ApiResponse<PaginatedData<IVehicle>>>('/vehicles', { params: cleanParams(params) });
-    return data.data;
+  update(id: number | string, model: UpdateVehicleModel): Promise<AxiosResponse<Response<VehicleDto>>> {
+    return this.httpService.call().put<VehicleDto, AxiosResponse<Response<VehicleDto>>>(`/vehicles/${id}`, model);
+  }
+
+  delete(id: number | string): Promise<AxiosResponse<Response<VehicleDto>>> {
+    return this.httpService.call().delete<VehicleDto, AxiosResponse<Response<VehicleDto>>>(`/vehicles/${id}`);
   }
 }

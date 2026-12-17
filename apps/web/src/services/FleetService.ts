@@ -1,30 +1,31 @@
-import type {
-  AdminAlertListParams,
-  ApiResponse,
-  CreateFleetBookingDto,
-  CreateFleetCarDto,
-  CreateFleetDriverDto,
-  FleetBookingListParams,
-  FleetCarListParams,
-  FleetDriverListParams,
-  IAdminAlert,
-  IAdminAlertFeed,
-  IFleetAvailability,
-  IFleetBooking,
-  IFleetCar,
-  IFleetDriver,
-  PaginatedData,
-  UpdateFleetBookingDto,
-  UpdateFleetBookingStatusDto,
-  UpdateFleetCarDto,
-  UpdateFleetDriverDto,
-} from '@taxi/shared';
-import { injectable } from 'inversify';
 import { container } from '@/config/ioc';
 import { TYPES } from '@/config/types';
-import { cleanParams } from './api-client';
-import type IFleetService from './interfaces/IFleetService';
-import type IHttpService from './interfaces/IHttpService';
+import {
+  CreateFleetBookingModel,
+  CreateFleetCarModel,
+  CreateFleetDriverModel,
+  CustomResponse as Response,
+  FleetAvailabilityDto,
+  FleetBookingDto,
+  FleetBookingFilterParams,
+  FleetBookingStatus,
+  FleetCarDto,
+  FleetCarFilterParams,
+  FleetDriverDto,
+  FleetDriverFilterParams,
+  FleetScheduleRowDto,
+  FleetTripAction,
+  FleetTripLinkDto,
+  ListResponseDto,
+  ReturningEmptyDto,
+  UpdateFleetBookingModel,
+  UpdateFleetCarModel,
+  UpdateFleetDriverModel,
+} from '@cms/types';
+import { AxiosResponse } from 'axios';
+import { injectable } from 'inversify';
+import IFleetService from './interfaces/IFleetService';
+import IHttpService from './interfaces/IHttpService';
 
 @injectable()
 export default class FleetService implements IFleetService {
@@ -34,143 +35,101 @@ export default class FleetService implements IFleetService {
     this.httpService = httpService;
   }
 
-  // ── Drivers ───────────────────────────────────────────────
-
-  async listDrivers(params: FleetDriverListParams): Promise<PaginatedData<IFleetDriver>> {
-    const { data } = await this.httpService
-      .call()
-      .get<ApiResponse<PaginatedData<IFleetDriver>>>('/fleet/drivers', {
-        params: cleanParams(params),
-      });
-    return data.data;
+  getCars(params?: FleetCarFilterParams): Promise<AxiosResponse<Response<ListResponseDto<FleetCarDto>>>> {
+    return this.httpService.call().get<ListResponseDto<FleetCarDto>, AxiosResponse<Response<ListResponseDto<FleetCarDto>>>>('/fleet/cars', { params });
   }
 
-  async createDriver(dto: CreateFleetDriverDto): Promise<IFleetDriver> {
-    const { data } = await this.httpService
-      .call()
-      .post<ApiResponse<IFleetDriver>>('/fleet/drivers', dto);
-    return data.data;
+  createCar(model: CreateFleetCarModel): Promise<AxiosResponse<Response<FleetCarDto>>> {
+    return this.httpService.call().post<FleetCarDto, AxiosResponse<Response<FleetCarDto>>>('/fleet/cars', model);
   }
 
-  async updateDriver(id: string, dto: UpdateFleetDriverDto): Promise<IFleetDriver> {
-    const { data } = await this.httpService
-      .call()
-      .patch<ApiResponse<IFleetDriver>>(`/fleet/drivers/${id}`, dto);
-    return data.data;
+  updateCar(id: number, model: UpdateFleetCarModel): Promise<AxiosResponse<Response<FleetCarDto>>> {
+    return this.httpService.call().patch<FleetCarDto, AxiosResponse<Response<FleetCarDto>>>(`/fleet/cars/${id}`, model);
   }
 
-  async removeDriver(id: string): Promise<null> {
-    const { data } = await this.httpService
-      .call()
-      .delete<ApiResponse<null>>(`/fleet/drivers/${id}`);
-    return data.data;
+  deleteCar(id: number): Promise<AxiosResponse<Response<FleetCarDto>>> {
+    return this.httpService.call().delete<FleetCarDto, AxiosResponse<Response<FleetCarDto>>>(`/fleet/cars/${id}`);
   }
 
-  // ── Cars ──────────────────────────────────────────────────
-
-  async listCars(params: FleetCarListParams): Promise<PaginatedData<IFleetCar>> {
-    const { data } = await this.httpService
+  getDrivers(params?: FleetDriverFilterParams): Promise<AxiosResponse<Response<ListResponseDto<FleetDriverDto>>>> {
+    return this.httpService
       .call()
-      .get<ApiResponse<PaginatedData<IFleetCar>>>('/fleet/cars', { params: cleanParams(params) });
-    return data.data;
+      .get<ListResponseDto<FleetDriverDto>, AxiosResponse<Response<ListResponseDto<FleetDriverDto>>>>('/fleet/drivers', { params });
   }
 
-  async createCar(dto: CreateFleetCarDto): Promise<IFleetCar> {
-    const { data } = await this.httpService
-      .call()
-      .post<ApiResponse<IFleetCar>>('/fleet/cars', dto);
-    return data.data;
+  createDriver(model: CreateFleetDriverModel): Promise<AxiosResponse<Response<FleetDriverDto>>> {
+    return this.httpService.call().post<FleetDriverDto, AxiosResponse<Response<FleetDriverDto>>>('/fleet/drivers', model);
   }
 
-  async updateCar(id: string, dto: UpdateFleetCarDto): Promise<IFleetCar> {
-    const { data } = await this.httpService
-      .call()
-      .patch<ApiResponse<IFleetCar>>(`/fleet/cars/${id}`, dto);
-    return data.data;
+  updateDriver(id: number, model: UpdateFleetDriverModel): Promise<AxiosResponse<Response<FleetDriverDto>>> {
+    return this.httpService.call().patch<FleetDriverDto, AxiosResponse<Response<FleetDriverDto>>>(`/fleet/drivers/${id}`, model);
   }
 
-  async removeCar(id: string): Promise<null> {
-    const { data } = await this.httpService
-      .call()
-      .delete<ApiResponse<null>>(`/fleet/cars/${id}`);
-    return data.data;
+  deleteDriver(id: number): Promise<AxiosResponse<Response<FleetDriverDto>>> {
+    return this.httpService.call().delete<FleetDriverDto, AxiosResponse<Response<FleetDriverDto>>>(`/fleet/drivers/${id}`);
   }
 
-  // ── Bookings ──────────────────────────────────────────────
-
-  async listBookings(params: FleetBookingListParams): Promise<PaginatedData<IFleetBooking>> {
-    const { data } = await this.httpService
+  getBookings(params?: FleetBookingFilterParams): Promise<AxiosResponse<Response<ListResponseDto<FleetBookingDto>>>> {
+    return this.httpService
       .call()
-      .get<ApiResponse<PaginatedData<IFleetBooking>>>('/fleet/bookings', {
-        params: cleanParams(params),
-      });
-    return data.data;
+      .get<ListResponseDto<FleetBookingDto>, AxiosResponse<Response<ListResponseDto<FleetBookingDto>>>>('/fleet/bookings', { params });
   }
 
-  async createBooking(dto: CreateFleetBookingDto): Promise<IFleetBooking> {
-    const { data } = await this.httpService
-      .call()
-      .post<ApiResponse<IFleetBooking>>('/fleet/bookings', dto);
-    return data.data;
+  getBookingById(id: number): Promise<AxiosResponse<Response<FleetBookingDto>>> {
+    return this.httpService.call().get<FleetBookingDto, AxiosResponse<Response<FleetBookingDto>>>(`/fleet/bookings/${id}`);
   }
 
-  async updateBooking(id: string, dto: UpdateFleetBookingDto): Promise<IFleetBooking> {
-    const { data } = await this.httpService
-      .call()
-      .patch<ApiResponse<IFleetBooking>>(`/fleet/bookings/${id}`, dto);
-    return data.data;
+  createBooking(model: CreateFleetBookingModel): Promise<AxiosResponse<Response<FleetBookingDto>>> {
+    return this.httpService.call().post<FleetBookingDto, AxiosResponse<Response<FleetBookingDto>>>('/fleet/bookings', model);
   }
 
-  async updateBookingStatus(id: string, dto: UpdateFleetBookingStatusDto): Promise<IFleetBooking> {
-    const { data } = await this.httpService
-      .call()
-      .patch<ApiResponse<IFleetBooking>>(`/fleet/bookings/${id}/status`, dto);
-    return data.data;
+  updateBooking(id: number, model: UpdateFleetBookingModel): Promise<AxiosResponse<Response<FleetBookingDto>>> {
+    return this.httpService.call().patch<FleetBookingDto, AxiosResponse<Response<FleetBookingDto>>>(`/fleet/bookings/${id}`, model);
   }
 
-  async availability(date: string): Promise<IFleetAvailability> {
-    const { data } = await this.httpService
+  setBookingStatus(id: number, status: FleetBookingStatus, cancellationReason?: string): Promise<AxiosResponse<Response<FleetBookingDto>>> {
+    return this.httpService
       .call()
-      .get<ApiResponse<IFleetAvailability>>('/fleet/availability', { params: { date } });
-    return data.data;
+      .patch<FleetBookingDto, AxiosResponse<Response<FleetBookingDto>>>(`/fleet/bookings/${id}/status`, { status, cancellationReason });
   }
 
-  async markBackAtBase(id: string): Promise<IFleetBooking> {
-    const { data } = await this.httpService
-      .call()
-      .patch<ApiResponse<IFleetBooking>>(`/fleet/bookings/${id}/return-state`, {
-        state: 'BACK_AT_BASE',
-      });
-    return data.data;
+  rotateTripToken(id: number): Promise<AxiosResponse<Response<FleetBookingDto>>> {
+    return this.httpService.call().post<FleetBookingDto, AxiosResponse<Response<FleetBookingDto>>>(`/fleet/bookings/${id}/trip-link`, {});
   }
 
-  async regenerateLink(id: string): Promise<IFleetBooking> {
-    const { data } = await this.httpService
-      .call()
-      .post<ApiResponse<IFleetBooking>>(`/fleet/bookings/${id}/regenerate-link`);
-    return data.data;
+  getSchedule(date: string): Promise<AxiosResponse<Response<FleetScheduleRowDto[]>>> {
+    return this.httpService.call().get<FleetScheduleRowDto[], AxiosResponse<Response<FleetScheduleRowDto[]>>>('/fleet/schedule', { params: { date } });
   }
 
-  // ── Admin alerts ──────────────────────────────────────────
-
-  async alerts(params: AdminAlertListParams): Promise<IAdminAlertFeed> {
-    const { data } = await this.httpService
-      .call()
-      .get<ApiResponse<IAdminAlertFeed>>('/admin-alerts', { params: cleanParams(params) });
-    return data.data;
+  getAvailability(query: { date: string; isFullDay?: boolean; startTime?: string; endTime?: string }): Promise<
+    AxiosResponse<Response<FleetAvailabilityDto[]>>
+  > {
+    return this.httpService.call().get<FleetAvailabilityDto[], AxiosResponse<Response<FleetAvailabilityDto[]>>>('/fleet/availability', { params: query });
   }
 
-  async markAlertRead(id: string): Promise<IAdminAlert> {
-    const { data } = await this.httpService
-      .call()
-      .patch<ApiResponse<IAdminAlert>>(`/admin-alerts/${id}/read`);
-    return data.data;
+  getReturningEmpty(): Promise<AxiosResponse<Response<ReturningEmptyDto[]>>> {
+    return this.httpService.call().get<ReturningEmptyDto[], AxiosResponse<Response<ReturningEmptyDto[]>>>('/fleet/returning-empty');
   }
 
-  async markAllAlertsRead(): Promise<{ count: number }> {
-    const { data } = await this.httpService
-      .call()
-      .patch<ApiResponse<{ count: number }>>('/admin-alerts/read-all');
-    return data.data;
+  markBackAtBase(id: number): Promise<AxiosResponse<Response<FleetBookingDto>>> {
+    return this.httpService.call().post<FleetBookingDto, AxiosResponse<Response<FleetBookingDto>>>(`/fleet/bookings/${id}/back-at-base`, {});
+  }
+
+  getReturnLegDraft(id: number): Promise<AxiosResponse<Response<CreateFleetBookingModel>>> {
+    return this.httpService.call().get<CreateFleetBookingModel, AxiosResponse<Response<CreateFleetBookingModel>>>(`/fleet/bookings/${id}/return-leg`);
+  }
+
+  /*
+   * The two trip-link calls below still go through HttpService, which attaches a bearer
+   * token when the browser happens to have one. The API ignores it on these routes: the
+   * token in the path is what identifies the trip, and a driver opening the link on their
+   * own phone has no session at all.
+   */
+  getTrip(token: string): Promise<AxiosResponse<Response<FleetTripLinkDto>>> {
+    return this.httpService.call().get<FleetTripLinkDto, AxiosResponse<Response<FleetTripLinkDto>>>(`/trip/${encodeURIComponent(token)}`);
+  }
+
+  applyTripAction(token: string, action: FleetTripAction): Promise<AxiosResponse<Response<FleetTripLinkDto>>> {
+    return this.httpService.call().post<FleetTripLinkDto, AxiosResponse<Response<FleetTripLinkDto>>>(`/trip/${encodeURIComponent(token)}/action`, { action });
   }
 }

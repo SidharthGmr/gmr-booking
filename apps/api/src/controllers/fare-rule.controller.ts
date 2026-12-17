@@ -1,52 +1,71 @@
 import {
-  CreateFareRuleDto,
-  FareEstimateRequestDto,
-  FareRuleListParams,
-  UpdateFareRuleDto,
-} from '@taxi/shared';
+  CreateFareRuleModel,
+  CustomResponse,
+  FareRuleDto,
+  FareRuleFilterParams,
+  ListResponseDto,
+  UpdateFareRuleModel,
+} from '@cms/types';
 import { Request, Response } from 'express';
-import { inject, injectable } from 'inversify';
-import { TYPES } from '../container/types';
-import { IFareService } from '../interfaces/services';
-import { asyncHandler } from '../utils/async-handler';
-import { sendCreated, sendSuccess } from '../utils/response';
+import { container } from '../config/ioc.config';
+import { TYPES } from '../config/ioc.types';
+import { MISSING_USER_ID } from '../constants/responses';
+import IUnitOfService from '../services/interfaces/iunitof.service';
+import { parseBoolQuery, parseIntQuery } from '../utils/query.util';
 
-@injectable()
 export class FareRuleController {
-  constructor(@inject(TYPES.FareService) private readonly fareService: IFareService) {}
+  constructor(private unitOfService = container.get<IUnitOfService>(TYPES.IUnitOfService)) {}
 
-  getActive = asyncHandler(async (_req: Request, res: Response) => {
-    sendSuccess(res, await this.fareService.getActive());
-  });
+  getAll = async (req: Request, res: Response): Promise<Response<CustomResponse<ListResponseDto<FareRuleDto>>>> => {
+    const filters: FareRuleFilterParams = Object.fromEntries(
+      Object.entries({
+        vehicleTypeId: parseIntQuery(req.query['vehicleTypeId']),
+        isActive: parseBoolQuery(req.query['isActive']),
+        search: req.query['search'] as string | undefined,
+        page: parseIntQuery(req.query['page']),
+        recordPerPage: parseIntQuery(req.query['recordPerPage']),
+        showAllRecords: parseBoolQuery(req.query['showAllRecords']),
+        sortBy: req.query['sortBy'] as string | undefined,
+        sortDirection: (req.query['sortDirection'] || req.query['sortOrder']) as string | undefined,
+      }).filter(([, v]) => v !== undefined)
+    );
 
-  estimate = asyncHandler(async (req: Request, res: Response) => {
-    sendSuccess(res, await this.fareService.estimate(req.body as FareEstimateRequestDto));
-  });
+    const data = await this.unitOfService.FareRule.getAll(filters);
+    return res.status(200).json({ success: true, message: 'Fare rules fetched successfully', data });
+  };
 
-  list = asyncHandler(async (req: Request, res: Response) => {
-    sendSuccess(res, await this.fareService.list(req.query as FareRuleListParams));
-  });
+  getById = async (req: Request, res: Response): Promise<Response<CustomResponse<FareRuleDto>>> => {
+    const id = parseInt(req.params['id'] as string, 10);
+    if (isNaN(id)) return res.status(400).json({ success: false, message: 'Invalid id' });
 
-  getById = asyncHandler(async (req: Request, res: Response) => {
-    sendSuccess(res, await this.fareService.getById(req.params.id));
-  });
+    const data = await this.unitOfService.FareRule.getById(id);
+    return res.status(200).json({ success: true, message: 'Fare rule fetched successfully', data });
+  };
 
-  create = asyncHandler(async (req: Request, res: Response) => {
-    sendCreated(res, await this.fareService.create(req.body as CreateFareRuleDto), 'Fare rule created');
-  });
+  create = async (req: Request, res: Response): Promise<Response<CustomResponse<FareRuleDto>>> => {
+    const userId = req.user?.userId;
+    if (!userId) return res.status(401).json(MISSING_USER_ID);
 
-  update = asyncHandler(async (req: Request, res: Response) => {
-    const rule = await this.fareService.update(req.params.id, req.body as UpdateFareRuleDto);
-    sendSuccess(res, rule, 'Fare rule updated');
-  });
+    const data = await this.unitOfService.FareRule.create(req.body as CreateFareRuleModel, userId);
+    return res.status(201).json({ success: true, message: 'Fare rule created successfully', data });
+  };
 
-  activate = asyncHandler(async (req: Request, res: Response) => {
-    const rule = await this.fareService.activate(req.params.id);
-    sendSuccess(res, rule, `"${rule.name}" is now the active fare`);
-  });
+  update = async (req: Request, res: Response): Promise<Response<CustomResponse<FareRuleDto>>> => {
+    const id = parseInt(req.params['id'] as string, 10);
+    if (isNaN(id)) return res.status(400).json({ success: false, message: 'Invalid id' });
 
-  remove = asyncHandler(async (req: Request, res: Response) => {
-    await this.fareService.remove(req.params.id);
-    sendSuccess(res, null, 'Fare rule deleted');
-  });
+    const userId = req.user?.userId;
+    if (!userId) return res.status(401).json(MISSING_USER_ID);
+
+    const data = await this.unitOfService.FareRule.update(id, req.body as UpdateFareRuleModel, userId);
+    return res.status(200).json({ success: true, message: 'Fare rule updated successfully', data });
+  };
+
+  delete = async (req: Request, res: Response): Promise<Response<CustomResponse<FareRuleDto>>> => {
+    const id = parseInt(req.params['id'] as string, 10);
+    if (isNaN(id)) return res.status(400).json({ success: false, message: 'Invalid id' });
+
+    const data = await this.unitOfService.FareRule.delete(id);
+    return res.status(200).json({ success: true, message: 'Fare rule deleted successfully', data });
+  };
 }

@@ -1,0 +1,100 @@
+{
+  "common": {
+    "language": "भाषा",
+    "loading": "लोड हो रहा है…",
+    "dismiss": "हटाएँ",
+    "error": "त्रुटि"
+  },
+  "notifications": {
+    "title": "सूचनाएँ",
+    "unread": "({count} अपठित)",
+    "markAllRead": "सभी पढ़ा हुआ मार्क करें",
+    "emptyTitle": "आप पूरी तरह अपडेट हैं",
+    "emptyHint": "नए ऑर्डर, साइन-अप और स्टॉक चेतावनियाँ यहाँ दिखेंगी।",
+    "badgeTitle": "{count} अपठित सूचनाएँ",
+    "badgeTitleOne": "1 अपठित सूचना",
+    "badgeTitleNone": "कोई नई सूचना नहीं",
+    "ariaLabel": "सूचनाएँ",
+    "ariaLabelUnread": "सूचनाएँ, {count} अपठित",
+    "pageTitle": "सूचनाएँ",
+    "pageSubtitle": "आपके स्टोर के ऑर्डर, साइन-अप और स्टॉक चेतावनियाँ",
+    "countLine": "कुल {total} · {unread} अपठित",
+    "newBadge": "नया",
+    "loadFailed": "सूचनाएँ लोड नहीं हो सकीं",
+    "loadFailedHint": "अपना कनेक्शन जाँचें और फिर कोशिश करें।",
+    "noMatches": "इन फ़िल्टर से कोई सूचना मेल नहीं खाती",
+    "noMatchesHint": "दूसरा प्रकार चुनें, या फ़िल्टर हटाएँ।",
+    "deleteHeading": "सूचना हटाएँ",
+    "deleteBody": "यह सूचना हटाएँ? इसे वापस नहीं लाया जा सकता।",
+    "viewAll": "सभी सूचनाएँ देखें",
+    "filter": {
+      "all": "सभी",
+      "unread": "अपठित",
+      "allTypes": "सभी प्रकार",
+      "searchPlaceholder": "सूचनाएँ खोजें"
+    },
+    "type": {
+      "contactMessageReceived": "संपर्क संदेश",
+      "subscriberAdded": "नए सब्सक्राइबर",
+      "pagePublished": "प्रकाशित पेज",
+      "postPublished": "प्रकाशित पोस्ट",
+      "userRegistered": "नए उपयोगकर्ता",
+      "bookingCreated": "नई बुकिंग",
+      "bookingAssigned": "बुकिंग सौंपी गई",
+      "bookingCancelled": "रद्द बुकिंग",
+      "bookingCompleted": "पूर्ण यात्राएँ"
+    },
+    "sort": {
+      "received": "प्राप्त",
+      "type": "प्रकार",
+      "title": "शीर्षक",
+      "readState": "पढ़ी स्थिति"
+    },
+    "toast": {
+      "allRead": "सभी सूचनाएँ पढ़ी हुई चिह्नित",
+      "deleted": "सूचना हटाई गई"
+    }
+  },
+  "time": {
+    "justNow": "अभी",
+    "minutes": "{count} मिनट पहले",
+    "hours": "{count} घंटे पहले",
+    "days": "{count} दिन पहले"
+  },
+  "nav": {
+    "groups": {
+      "Overview": "अवलोकन",
+      "Operations": "संचालन",
+      "Content": "सामग्री",
+      "Audience": "दर्शक",
+      "Administration": "प्रशासन",
+      "My Account": "मेरा खाता"
+    },
+    "items": {
+      "Dashboard": "डैशबोर्ड",
+      "Bookings": "बुकिंग",
+      "Drivers": "ड्राइवर",
+      "Cabs": "कैब",
+      "Cab Classes": "कैब श्रेणियाँ",
+      "Fare Rules": "किराया नियम",
+      "Payments": "भुगतान",
+      "Ratings": "रेटिंग",
+      "Fleet Cars": "फ्लीट कारें",
+      "Fleet Drivers": "फ्लीट ड्राइवर",
+      "Fleet Bookings": "फ्लीट बुकिंग",
+      "Pages": "पृष्ठ",
+      "Posts": "पोस्ट",
+      "Categories": "श्रेणियाँ",
+      "Menus": "मेन्यू",
+      "Media": "मीडिया",
+      "Contact Messages": "संपर्क संदेश",
+      "Subscribers": "सब्सक्राइबर",
+      "Notifications": "सूचनाएँ",
+      "Users": "उपयोगकर्ता",
+      "All Users": "सभी उपयोगकर्ता",
+      "My Profile": "मेरी प्रोफ़ाइल",
+      "Settings": "सेटिंग्स",
+      "Profile": "प्रोफ़ाइल"
+    }
+  }
+}

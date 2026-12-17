@@ -3,63 +3,619 @@
 @tailwind utilities;
 
 @layer base {
-  html {
-    -webkit-font-smoothing: antialiased;
-    -moz-osx-font-smoothing: grayscale;
+  :root {
+
+
+    /* ---------------------------------------------------------------------
+     * Taxi identity. One source of truth for the whole product.
+     *
+     * These were two hard-coded hex scales in tailwind.config.ts, which meant the
+     * portals and the public site could not follow a theme and the admin ran on a
+     * different palette entirely. As variables they drive `brand-*` / `ink-*`
+     * utilities AND the shadcn semantic tokens below, so one colour cannot drift
+     * from the other.
+     *
+     * `brand` is the brand yellow (#FFC21F): accents, focus, the active nav item, CTAs.
+     * `ink` is the neutral black the product is built on. It is a palette, not a
+     * semantic token, so it does NOT invert in dark mode - `bg-ink-900` is a dark
+     * surface in both themes, which is what every panel using it expects.
+     * ------------------------------------------------------------------ */
+    /* Anchored on the brand yellow, #FFC21F (= brand-400). Everything branded reads from
+       this ramp, so re-anchoring it here is what moves the whole product - admin, public
+       site and dark mode - onto the brand. The hue warms slightly as the ramp darkens so
+       the deep steps read as amber-brown rather than olive. */
+    --brand-50: 46 100% 96%;
+    --brand-100: 46 100% 90%;
+    --brand-200: 45 100% 81%;
+    --brand-300: 44 100% 70%;
+    --brand-400: 43.7 100% 56.1%;
+    --brand-500: 42 92% 47%;
+    --brand-600: 40 90% 39%;
+    --brand-700: 38 88% 31%;
+    --brand-800: 36 85% 25%;
+    --brand-900: 34 80% 20%;
+
+    /* Anchored on the brand black (= ink-900). A neutral scale on purpose: the black half
+       of a yellow-and-black identity must not tint the cards, borders and greys built on
+       this ramp, so saturation stays at zero the whole way up. */
+    --ink-50: 0 0% 97%;
+    --ink-100: 0 0% 94%;
+    --ink-200: 0 0% 87%;
+    --ink-300: 0 0% 74%;
+    --ink-400: 0 0% 58%;
+    --ink-500: 0 0% 44%;
+    --ink-600: 0 0% 34%;
+    --ink-700: 0 0% 25%;
+    --ink-800: 0 0% 17%;
+    --ink-900: 0 0% 10%;
+    --ink-950: 0 0% 6%;
+
+    /* The brand green #4FB783: a surface accent. As small text it fails contrast on white,
+       which is why --success below is a darker step of the same hue. */
+    --green: 149.6 41.9% 51.4%;
+    --green-foreground: 215 55% 9%;
+
+    --background: 0 0% 100%;
+    --foreground: var(--ink-900);
+    --muted: var(--ink-50);
+    --muted-foreground: var(--ink-500);
+    /* The brand black. `text-primary` sits on white all over the admin, and the brand
+       yellow on white is under 2:1 - far below the 4.5:1 text minimum. The yellow is the
+       accent below, where it only ever carries a surface, never small text. */
+    --primary: var(--ink-900);
+    --primary-foreground: 0 0% 100%;
+    /* shadcn uses `secondary` for quiet secondary buttons, so it must be a neutral.
+       It held a vivid teal, which both broke that semantic and clashed with the
+       brand accent wherever the two met. The logo's second colour lives in `brand`
+       above, which is the token every accent surface already reads. */
+    --secondary: var(--ink-100);
+    --secondary-foreground: var(--ink-900);
+    --popover: 0 0% 100%;
+    --popover-foreground: 222.2 47.4% 11.2%;
+    --input: var(--ink-200);
+    --accent: var(--ink-50);
+    --accent-foreground: var(--ink-900);
+    --card: 0 0% 100%;
+    --card-foreground: var(--ink-900);
+    --border: var(--ink-200);
+    --destructive: 0 72% 51%;
+    --destructive-foreground: 0 0% 100%;
+    --success: 150 55% 27%;
+    --success-foreground: 0 0% 100%;
+    --warning: 38 92% 50%;
+    --warning-foreground: var(--ink-900);
+    --info: 213 94% 40%;
+    --info-foreground: 0 0% 100%;
+    /* The brand, as a semantic token: the one orange every surface should reach for. */
+    --brand: var(--brand-400);
+    --brand-foreground: var(--ink-900);
+    /* brand-700, not the lighter yellows: a focus ring has to clear 3:1 against what
+       it sits on, and brand-400 on white does not. */
+    --ring: var(--brand-700);
+    --radius: 0.5rem;
+
+    /* The dashboard sidebar wears the brand black in every theme. It is chrome,
+       not canvas: the dark brand field is what lets the yellow current-page pill read as
+       a call to action rather than as one more tinted row. Primary is written as a
+       literal, not var(--brand-400), so the pill stays the brand yellow (#FFC21F) under
+       the red/green/sunset/royal accent themes too - "you are here" is not an accent.
+       Black text on that yellow is about 12:1; white would fail. Hover is a lighter
+       black, deliberately never yellow: yellow means "this is the page you are on",
+       and a hover borrowing it would say so falsely. */
+    --sidebar-background: 0 0% 10%;
+    --sidebar-foreground: 0 0% 100%;
+    --sidebar-primary: 43.7 100% 56.1%;
+    --sidebar-primary-foreground: 0 0% 10%;
+    --sidebar-accent: 0 0% 18%;
+    --sidebar-accent-foreground: 0 0% 100%;
+    --sidebar-border: 0 0% 20%;
+    --sidebar-ring: 43.7 100% 56.1%;
+
+
+  
+    /* Public-site skin. Kept separate from the shadcn tokens above so the public pages can be
+       rebranded per store without shifting the admin UI, and so every palette below keeps a
+       matching set - a hard-coded orange hero would ignore .dark/.red/.green entirely. */
+    --site-hero-from: var(--ink-900);
+    --site-hero-to: var(--ink-800);
+    --site-hero-foreground: 0 0% 100%;
+    --site-hero-cta: var(--brand-400);
+    --site-hero-cta-foreground: var(--ink-900);
+    --site-accent: var(--green);
+    --site-accent-foreground: var(--ink-950);
+    --site-surface: 0 0% 10%;
+    --site-surface-heading: 0 0% 100%;
+    --site-surface-foreground: 0 0% 84%;
+    --site-surface-muted: 0 0% 65%;
+    --site-surface-border: 0 0% 18%;
   }
+
+  .dark {
+    /* Dark is the ink scale, not a separate brown-grey: every surface in the product
+       reads from the one neutral black ramp, so dark mode stays the same application. */
+    --background: var(--ink-950);
+    --foreground: var(--ink-50);
+    --card: var(--ink-900);
+    --card-foreground: var(--ink-50);
+    --popover: var(--ink-900);
+    --popover-foreground: var(--ink-50);
+    /* Flipped from light on purpose. A near-black primary button is invisible on a
+       near-black page, so on dark the brand yellow takes the primary slot - and
+       yellow-on-dark is high contrast, which it is not on white. */
+    --primary: var(--brand-400);
+    --primary-foreground: var(--ink-900);
+    --secondary: var(--ink-800);
+    --secondary-foreground: var(--ink-50);
+    --muted: var(--ink-800);
+    --muted-foreground: var(--ink-400);
+    --accent: var(--ink-800);
+    --accent-foreground: var(--ink-50);
+    --destructive: 0 72% 51%;
+    --destructive-foreground: 0 0% 100%;
+    --success: 150 45% 45%;
+    --success-foreground: var(--ink-950);
+    --warning: 38 92% 50%;
+    --warning-foreground: var(--ink-900);
+    --info: 213 90% 62%;
+    --info-foreground: var(--ink-950);
+    --brand: var(--brand-400);
+    --brand-foreground: var(--ink-900);
+    --green: 149.6 41.9% 51.4%;
+    --green-foreground: var(--ink-950);
+    --border: var(--ink-800);
+    --input: var(--ink-800);
+    --ring: var(--brand-400);
+    --radius: 0.5rem;
+
+    /* The dashboard sidebar wears the brand black in every theme. It is chrome,
+       not canvas: the dark brand field is what lets the yellow current-page pill read as
+       a call to action rather than as one more tinted row. Primary is written as a
+       literal, not var(--brand-400), so the pill stays the brand yellow (#FFC21F) under
+       the red/green/sunset/royal accent themes too - "you are here" is not an accent.
+       Black text on that yellow is about 12:1; white would fail. Hover is a lighter
+       black, deliberately never yellow: yellow means "this is the page you are on",
+       and a hover borrowing it would say so falsely. */
+    --sidebar-background: 0 0% 10%;
+    --sidebar-foreground: 0 0% 100%;
+    --sidebar-primary: 43.7 100% 56.1%;
+    --sidebar-primary-foreground: 0 0% 10%;
+    --sidebar-accent: 0 0% 18%;
+    --sidebar-accent-foreground: 0 0% 100%;
+    --sidebar-border: 0 0% 20%;
+    --sidebar-ring: 43.7 100% 56.1%;
+
+
+
+  
+    /* Public-site skin. Kept separate from the shadcn tokens above so the public pages can be
+       rebranded per store without shifting the admin UI, and so every palette below keeps a
+       matching set - a hard-coded orange hero would ignore .dark/.red/.green entirely. */
+    --site-hero-from: var(--ink-900);
+    --site-hero-to: var(--ink-800);
+    --site-hero-foreground: 0 0% 100%;
+    --site-hero-cta: var(--brand-400);
+    --site-hero-cta-foreground: var(--ink-900);
+    --site-accent: var(--green);
+    --site-accent-foreground: var(--ink-950);
+    --site-surface: 0 0% 10%;
+    --site-surface-heading: 0 0% 98%;
+    --site-surface-foreground: 0 0% 85%;
+    --site-surface-muted: 0 0% 65%;
+    --site-surface-border: 0 0% 16%;
+  }
+
+  .red {
+    --background: 0 0% 100%;
+    --foreground: 222.2 47.4% 11.2%;
+    --muted: 210 40% 96.1%;
+    --muted-foreground: 215.4 16.3% 46.9%;
+    --primary: 0 72% 51%;
+    --primary-foreground: 0 0% 100%;
+    --secondary: 210 40% 96.1%;
+    --secondary-foreground: 222.2 47.4% 11.2%;
+    --popover: 0 0% 100%;
+    --popover-foreground: 222.2 47.4% 11.2%;
+    --input: 214.3 31.8% 91.4%;
+    --accent: 210 40% 96.1%;
+    --accent-foreground: 222.2 47.4% 11.2%;
+    --card: 0 0% 100%;
+    --card-foreground: 222.2 47.4% 11.2%;
+    --border: 214.3 31.8% 91.4%;
+    --destructive: 0 100% 50%;
+    --destructive-foreground: 210 40% 98%;
+    --ring: 0 72% 51%;
+    --radius: 0.5rem;
+
+    /* The dashboard sidebar wears the brand black in every theme. It is chrome,
+       not canvas: the dark brand field is what lets the yellow current-page pill read as
+       a call to action rather than as one more tinted row. Primary is written as a
+       literal, not var(--brand-400), so the pill stays the brand yellow (#FFC21F) under
+       the red/green/sunset/royal accent themes too - "you are here" is not an accent.
+       Black text on that yellow is about 12:1; white would fail. Hover is a lighter
+       black, deliberately never yellow: yellow means "this is the page you are on",
+       and a hover borrowing it would say so falsely. */
+    --sidebar-background: 0 0% 10%;
+    --sidebar-foreground: 0 0% 100%;
+    --sidebar-primary: 43.7 100% 56.1%;
+    --sidebar-primary-foreground: 0 0% 10%;
+    --sidebar-accent: 0 0% 18%;
+    --sidebar-accent-foreground: 0 0% 100%;
+    --sidebar-border: 0 0% 20%;
+    --sidebar-ring: 43.7 100% 56.1%;
+  
+    /* Public-site skin. Kept separate from the shadcn tokens above so the public pages can be
+       rebranded per store without shifting the admin UI, and so every palette below keeps a
+       matching set - a hard-coded orange hero would ignore .dark/.red/.green entirely. */
+    --site-hero-from: var(--ink-900);
+    --site-hero-to: var(--ink-800);
+    --site-hero-foreground: 0 0% 100%;
+    --site-hero-cta: var(--brand-400);
+    --site-hero-cta-foreground: var(--ink-900);
+    --site-accent: var(--green);
+    --site-accent-foreground: var(--ink-950);
+    --site-surface: 0 0% 10%;
+    --site-surface-heading: 0 0% 100%;
+    --site-surface-foreground: 0 0% 84%;
+    --site-surface-muted: 0 0% 65%;
+    --site-surface-border: 0 0% 18%;
+  }
+
+  .green {
+    --background: 0 0% 100%;
+    --foreground: 222.2 47.4% 11.2%;
+    --muted: 210 40% 96.1%;
+    --muted-foreground: 215.4 16.3% 46.9%;
+    --primary: 142 71% 45%;
+    --primary-foreground: 0 0% 100%;
+    --secondary: 210 40% 96.1%;
+    --secondary-foreground: 222.2 47.4% 11.2%;
+    --popover: 0 0% 100%;
+    --popover-foreground: 222.2 47.4% 11.2%;
+    --input: 214.3 31.8% 91.4%;
+    --accent: 210 40% 96.1%;
+    --accent-foreground: 222.2 47.4% 11.2%;
+    --card: 0 0% 100%;
+    --card-foreground: 222.2 47.4% 11.2%;
+    --border: 214.3 31.8% 91.4%;
+    --destructive: 0 100% 50%;
+    --destructive-foreground: 210 40% 98%;
+    --ring: 142 71% 45%;
+    --radius: 0.5rem;
+
+    /* The dashboard sidebar wears the brand black in every theme. It is chrome,
+       not canvas: the dark brand field is what lets the yellow current-page pill read as
+       a call to action rather than as one more tinted row. Primary is written as a
+       literal, not var(--brand-400), so the pill stays the brand yellow (#FFC21F) under
+       the red/green/sunset/royal accent themes too - "you are here" is not an accent.
+       Black text on that yellow is about 12:1; white would fail. Hover is a lighter
+       black, deliberately never yellow: yellow means "this is the page you are on",
+       and a hover borrowing it would say so falsely. */
+    --sidebar-background: 0 0% 10%;
+    --sidebar-foreground: 0 0% 100%;
+    --sidebar-primary: 43.7 100% 56.1%;
+    --sidebar-primary-foreground: 0 0% 10%;
+    --sidebar-accent: 0 0% 18%;
+    --sidebar-accent-foreground: 0 0% 100%;
+    --sidebar-border: 0 0% 20%;
+    --sidebar-ring: 43.7 100% 56.1%;
+  
+    /* Public-site skin. Kept separate from the shadcn tokens above so the public pages can be
+       rebranded per store without shifting the admin UI, and so every palette below keeps a
+       matching set - a hard-coded orange hero would ignore .dark/.red/.green entirely. */
+    --site-hero-from: var(--ink-900);
+    --site-hero-to: var(--ink-800);
+    --site-hero-foreground: 0 0% 100%;
+    --site-hero-cta: var(--brand-400);
+    --site-hero-cta-foreground: var(--ink-900);
+    --site-accent: var(--green);
+    --site-accent-foreground: var(--ink-950);
+    --site-surface: 0 0% 10%;
+    --site-surface-heading: 0 0% 100%;
+    --site-surface-foreground: 0 0% 84%;
+    --site-surface-muted: 0 0% 65%;
+    --site-surface-border: 0 0% 18%;
+  }
+
+  /* Duotone palettes: unlike .red/.green, which recolor --primary alone, these set --primary and
+     --secondary as a pair, so buttons, charts and the site hero all carry both colors. */
+  .sunset {
+    --background: 0 0% 100%;
+    --foreground: 222.2 47.4% 11.2%;
+    --muted: 210 40% 96.1%;
+    --muted-foreground: 215.4 16.3% 46.9%;
+    --primary: 24.6 95% 53.1%;
+    --primary-foreground: 0 0% 100%;
+    --secondary: 346.8 77.2% 49.8%;
+    --secondary-foreground: 0 0% 100%;
+    --popover: 0 0% 100%;
+    --popover-foreground: 222.2 47.4% 11.2%;
+    --input: 214.3 31.8% 91.4%;
+    --accent: 210 40% 96.1%;
+    --accent-foreground: 222.2 47.4% 11.2%;
+    --card: 0 0% 100%;
+    --card-foreground: 222.2 47.4% 11.2%;
+    --border: 214.3 31.8% 91.4%;
+    --destructive: 0 100% 50%;
+    --destructive-foreground: 210 40% 98%;
+    --ring: 24.6 95% 53.1%;
+    --radius: 0.5rem;
+
+    /* The dashboard sidebar wears the brand black in every theme. It is chrome,
+       not canvas: the dark brand field is what lets the yellow current-page pill read as
+       a call to action rather than as one more tinted row. Primary is written as a
+       literal, not var(--brand-400), so the pill stays the brand yellow (#FFC21F) under
+       the red/green/sunset/royal accent themes too - "you are here" is not an accent.
+       Black text on that yellow is about 12:1; white would fail. Hover is a lighter
+       black, deliberately never yellow: yellow means "this is the page you are on",
+       and a hover borrowing it would say so falsely. */
+    --sidebar-background: 0 0% 10%;
+    --sidebar-foreground: 0 0% 100%;
+    --sidebar-primary: 43.7 100% 56.1%;
+    --sidebar-primary-foreground: 0 0% 10%;
+    --sidebar-accent: 0 0% 18%;
+    --sidebar-accent-foreground: 0 0% 100%;
+    --sidebar-border: 0 0% 20%;
+    --sidebar-ring: 43.7 100% 56.1%;
+
+    --site-hero-from: var(--primary);
+    --site-hero-to: var(--secondary);
+    --site-hero-foreground: 0 0% 100%;
+    --site-hero-cta: 0 0% 100%;
+    --site-hero-cta-foreground: var(--primary);
+    --site-accent: var(--secondary);
+    --site-accent-foreground: var(--secondary-foreground);
+    --site-surface: 0 0% 10%;
+    --site-surface-heading: 0 0% 100%;
+    --site-surface-foreground: 0 0% 84%;
+    --site-surface-muted: 0 0% 65%;
+    --site-surface-border: 0 0% 18%;
+  }
+
+  .royal {
+    --background: 0 0% 100%;
+    --foreground: 222.2 47.4% 11.2%;
+    --muted: 210 40% 96.1%;
+    --muted-foreground: 215.4 16.3% 46.9%;
+    --primary: 262 83% 58%;
+    --primary-foreground: 0 0% 100%;
+    --secondary: 38 92% 50%;
+    --secondary-foreground: 26 83% 14%;
+    --popover: 0 0% 100%;
+    --popover-foreground: 222.2 47.4% 11.2%;
+    --input: 214.3 31.8% 91.4%;
+    --accent: 210 40% 96.1%;
+    --accent-foreground: 222.2 47.4% 11.2%;
+    --card: 0 0% 100%;
+    --card-foreground: 222.2 47.4% 11.2%;
+    --border: 214.3 31.8% 91.4%;
+    --destructive: 0 100% 50%;
+    --destructive-foreground: 210 40% 98%;
+    --ring: 262 83% 58%;
+    --radius: 0.5rem;
+
+    /* The dashboard sidebar wears the brand black in every theme. It is chrome,
+       not canvas: the dark brand field is what lets the yellow current-page pill read as
+       a call to action rather than as one more tinted row. Primary is written as a
+       literal, not var(--brand-400), so the pill stays the brand yellow (#FFC21F) under
+       the red/green/sunset/royal accent themes too - "you are here" is not an accent.
+       Black text on that yellow is about 12:1; white would fail. Hover is a lighter
+       black, deliberately never yellow: yellow means "this is the page you are on",
+       and a hover borrowing it would say so falsely. */
+    --sidebar-background: 0 0% 10%;
+    --sidebar-foreground: 0 0% 100%;
+    --sidebar-primary: 43.7 100% 56.1%;
+    --sidebar-primary-foreground: 0 0% 10%;
+    --sidebar-accent: 0 0% 18%;
+    --sidebar-accent-foreground: 0 0% 100%;
+    --sidebar-border: 0 0% 20%;
+    --sidebar-ring: 43.7 100% 56.1%;
+
+    --site-hero-from: var(--primary);
+    --site-hero-to: var(--secondary);
+    --site-hero-foreground: 0 0% 100%;
+    --site-hero-cta: 0 0% 100%;
+    --site-hero-cta-foreground: var(--primary);
+    --site-accent: var(--secondary);
+    --site-accent-foreground: var(--secondary-foreground);
+    --site-surface: 0 0% 10%;
+    --site-surface-heading: 0 0% 100%;
+    --site-surface-foreground: 0 0% 84%;
+    --site-surface-muted: 0 0% 65%;
+    --site-surface-border: 0 0% 18%;
+  }
+
+
+  /*!---- Loader CSS ----*/
+  .loader-dots div {
+    animation-timing-function: cubic-bezier(0, 1, 1, 0);
+  }
+
+  .loader-dots div:nth-child(1) {
+    left: 8px;
+    animation: loader-dots1 0.6s infinite;
+  }
+
+  .loader-dots div:nth-child(2) {
+    left: 8px;
+    animation: loader-dots2 0.6s infinite;
+  }
+
+  .loader-dots div:nth-child(3) {
+    left: 32px;
+    animation: loader-dots2 0.6s infinite;
+  }
+
+  .loader-dots div:nth-child(4) {
+    left: 56px;
+    animation: loader-dots3 0.6s infinite;
+  }
+
+  @keyframes loader-dots1 {
+    0% {
+      transform: scale(0);
+    }
+
+    100% {
+      transform: scale(1);
+    }
+  }
+
+  @keyframes loader-dots3 {
+    0% {
+      transform: scale(1);
+    }
+
+    100% {
+      transform: scale(0);
+    }
+  }
+
+  @keyframes loader-dots2 {
+    0% {
+      transform: translate(0, 0);
+    }
+
+    100% {
+      transform: translate(24px, 0);
+    }
+  }
+
+  /* Custom gradient animation */
+  @keyframes gradient {
+
+    0%,
+    100% {
+      background-position: 0% 50%;
+    }
+
+    50% {
+      background-position: 100% 50%;
+    }
+  }
+
+  .animate-gradient {
+    background-size: 200% 200%;
+    animation: gradient 8s ease infinite;
+  }
+
+  * {
+    transition: background-color 0.3s ease;
+  }
+
+  /* Custom scrollbar */
+  /* scrollbar-width: thin;
+  scrollbar-color: rgba(148, 163, 184, 0.8) rgba(148, 163, 184, 0.12); */
+
+  ::-webkit-scrollbar {
+    width: 10px;
+  }
+
+  ::-webkit-scrollbar-track {
+    background: rgba(148, 163, 184, 0.12);
+  }
+
+  ::-webkit-scrollbar-thumb {
+    background: rgba(148, 163, 184, 0.8);
+    border-radius: 9999px;
+    border: 2px solid rgba(255, 255, 255, 0.1);
+  }
+
+  ::-webkit-scrollbar-thumb:hover {
+    background: rgba(148, 163, 184, 0.95);
+  }
+
+  /* Headings inherit their colour: `body` already sets `text-foreground`, so light pages are
+     unchanged, while a heading inside a dark section takes that section's colour instead of
+     being forced back to near-black. */
+  h1,
+  h2,
+  h3,
+  h4,
+  h5,
+  h6 {
+    @apply font-normal;
+    color: inherit;
+  }
+
+  h1 {
+    @apply text-lg lg:text-xl !leading-tight;
+  }
+
+  h2 {
+    @apply text-sm lg:text-lg;
+  }
+
+  h3 {
+    @apply text-sm lg:text-lg;
+  }
+
+  h4 {
+    @apply text-lg;
+  }
+
+  h5 {
+    @apply text-sm;
+  }
+
+  h6 {
+    @apply text-sm;
+  }
+
+  /* p {
+    @apply text-sm leading-relaxed font-normal text-muted-foreground mb-3;
+  } */
+  p {
+    @apply text-[15px] leading-[25px] font-normal mb-[8px];
+  }
+
+  li {
+    @apply text-[15px] leading-[25px] font-normal;
+  }
+
+  a {
+    @apply text-primary;
+  }
+
+  small {
+    @apply leading-5 text-xs;
+  }
+
+
+
+  .gradient-bg {
+    background: linear-gradient(90deg, hsl(var(--blue)), hsl(var(--cyan)), hsl(var(--blue)), hsl(var(--cyan)));
+    background-size: 400% 400%;
+  }
+
+
+
+
+}
+
+
+
+@layer base {
+  * {
+    @apply border-border;
+
+
+  }
+
+  /* Drives the step timer on the site showcase. */
+  @keyframes showcase-progress {
+    from {
+      width: 0%;
+    }
+    to {
+      width: 100%;
+    }
+  }
+
   body {
-    @apply bg-ink-50 text-ink-900;
-  }
-  :focus-visible {
-    @apply outline-none ring-2 ring-brand-400 ring-offset-2;
-  }
-}
+    @apply bg-background text-foreground;
 
-@layer components {
-  .label {
-    @apply mb-1.5 block text-sm font-medium text-ink-700;
-  }
-  .field {
-    @apply block w-full rounded-xl border border-ink-200 bg-white px-3.5 py-2.5 text-sm text-ink-900
-      placeholder:text-ink-400 transition
-      focus:border-brand-400 focus:outline-none focus:ring-4 focus:ring-brand-100
-      disabled:cursor-not-allowed disabled:bg-ink-50 disabled:text-ink-400;
-  }
-  .field-error {
-    @apply border-red-400 focus:border-red-400 focus:ring-red-100;
-  }
-  .table-head {
-    @apply px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-ink-500;
-  }
-  .table-cell {
-    @apply px-4 py-3.5 text-sm text-ink-700;
-  }
-}
 
-/* Leaflet tweaks */
-.leaflet-container {
-  font-family: inherit;
-  @apply rounded-2xl;
-}
-.leaflet-control-attribution {
-  font-size: 10px;
-}
-.map-pin {
-  background: transparent;
-  border: none;
-}
-.map-car {
-  background: transparent;
-  border: none;
-}
-/* Halo around the live car marker, so a moving ride reads as moving. */
-@keyframes swiftcab-pulse {
-  0% {
-    transform: scale(0.6);
-    opacity: 0.9;
   }
-  100% {
-    transform: scale(1.4);
-    opacity: 0;
-  }
+
+
 }
