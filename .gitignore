@@ -36,3 +36,7 @@ yarn-error.log*
 # Security review reports stay local until their findings are fixed - the repo is public
 # and a committed report would document unpatched holes in the live API.
 REVIEW-REPORT-*
+
+# Env files without the leading dot (env.prod leaked once; never again)
+env.prod
+env.*.local
