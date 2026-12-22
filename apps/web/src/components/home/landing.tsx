@@ -16,7 +16,7 @@ import Link from 'next/link';
  */
 
 /**
- * The hero's illustration: a stylised route card.
+ * The hero's illustration: a stylised route card, dressed as glass on the dark hero.
  *
  * Hand-drawn SVG rather than an image so it stays sharp at any size and adds no request, and
  * deliberately an *illustration* - the figures on it are shown as a sample, never dressed up
@@ -24,26 +24,28 @@ import Link from 'next/link';
  */
 function HeroVisual() {
   return (
-    <div className="relative mx-auto w-full max-w-md">
-      <div aria-hidden className="absolute -inset-6 rounded-[2.5rem] bg-gradient-to-br from-brand-200/70 via-brand-100/40 to-transparent blur-2xl" />
+    <div className="relative mx-auto w-full max-w-md motion-safe:animate-[hero-float_7s_ease-in-out_infinite]">
+      <div aria-hidden className="absolute -inset-10 rounded-[3rem] bg-brand-400/20 blur-3xl" />
 
-      <figure className="relative rounded-[2rem] border border-ink-100 bg-white p-5 shadow-lift">
-        <div className="relative h-48 overflow-hidden rounded-2xl bg-[linear-gradient(135deg,#EEF2F7_25%,#E4E9F1_25%,#E4E9F1_50%,#EEF2F7_50%,#EEF2F7_75%,#E4E9F1_75%)] bg-[length:28px_28px]">
+      <figure className="relative rounded-[2rem] border border-white/10 bg-white/[0.06] p-5 shadow-lift backdrop-blur-xl">
+        <div className="relative h-48 overflow-hidden rounded-2xl bg-ink-950/70 ring-1 ring-inset ring-white/10">
+          {/* A faint dot grid so the dark map area reads as a map, not a void. */}
+          <div aria-hidden className="absolute inset-0 bg-[radial-gradient(circle,rgba(255,255,255,0.1)_1px,transparent_1px)] bg-[length:18px_18px]" />
           <svg viewBox="0 0 320 190" className="absolute inset-0 h-full w-full" aria-hidden>
             <path
               d="M40 150 C 110 140, 120 60, 200 70 S 270 40, 285 35"
-              stroke="#0F172A"
+              stroke="hsl(var(--brand-400))"
               strokeWidth="4"
               fill="none"
               strokeDasharray="8 9"
               strokeLinecap="round"
             />
-            <circle cx="40" cy="150" r="13" fill="#FFC21F" stroke="#fff" strokeWidth="4" />
-            <text x="40" y="155" textAnchor="middle" fontSize="12" fontWeight="700" fill="#0F172A">
+            <circle cx="40" cy="150" r="13" fill="hsl(var(--brand-400))" stroke="hsl(var(--ink-950))" strokeWidth="4" />
+            <text x="40" y="155" textAnchor="middle" fontSize="12" fontWeight="700" fill="hsl(var(--ink-950))">
               A
             </text>
-            <circle cx="285" cy="35" r="13" fill="#34D399" stroke="#fff" strokeWidth="4" />
-            <text x="285" y="40" textAnchor="middle" fontSize="12" fontWeight="700" fill="#0F172A">
+            <circle cx="285" cy="35" r="13" fill="#fff" stroke="hsl(var(--ink-950))" strokeWidth="4" />
+            <text x="285" y="40" textAnchor="middle" fontSize="12" fontWeight="700" fill="hsl(var(--ink-950))">
               B
             </text>
           </svg>
@@ -51,57 +53,96 @@ function HeroVisual() {
 
         <div className="mt-4 flex items-center justify-between">
           <div>
-            <p className="text-xs font-medium uppercase tracking-wider text-ink-400">Estimated fare</p>
-            <p className="text-2xl font-extrabold text-ink-900">₹ 248.00</p>
+            <p className="text-xs font-medium uppercase tracking-wider text-white/50">Estimated fare</p>
+            <p className="text-2xl font-extrabold text-white">₹ 248.00</p>
           </div>
-          <div className="text-right text-sm text-ink-500">
+          <div className="text-right text-sm text-white/60">
             <p>14.2 km</p>
             <p>~30 min</p>
           </div>
         </div>
 
-        <div className="mt-4 flex items-center gap-3 rounded-2xl bg-ink-50 p-3">
-          <div className="flex h-10 w-10 items-center justify-center rounded-full bg-brand-400 font-bold text-ink-900">RV</div>
+        <div className="mt-4 flex items-center gap-3 rounded-2xl bg-white/[0.07] p-3 ring-1 ring-inset ring-white/10">
+          <div className="flex h-10 w-10 items-center justify-center rounded-full bg-brand-400 font-bold text-ink-950">RV</div>
           <div className="flex-1 min-w-0">
-            <p className="truncate text-sm font-semibold text-ink-900">Rohit is on the way</p>
-            <p className="truncate text-xs text-ink-500">White Dzire · DL01AB1234</p>
+            <p className="truncate text-sm font-semibold text-white">Rohit is on the way</p>
+            <p className="truncate text-xs text-white/50">White Dzire · DL01AB1234</p>
           </div>
-          <span className="flex items-center gap-1 text-sm font-semibold text-ink-900">
+          <span className="flex items-center gap-1 text-sm font-semibold text-white">
             <Star className="h-4 w-4 fill-brand-400 text-brand-400" /> 4.9
           </span>
         </div>
 
         {/* Said out loud, because a mocked-up fare that looks live is a lie by omission. */}
-        <figcaption className="mt-3 text-center text-[11px] text-ink-400">Sample trip - your fare is calculated from your own route.</figcaption>
+        <figcaption className="mt-3 text-center text-[11px] text-white/40">Sample trip - your fare is calculated from your own route.</figcaption>
       </figure>
+
+      {/* Floating proof chips: decoration that repeats the two claims the product keeps. */}
+      <div
+        aria-hidden
+        className="absolute -left-14 top-10 hidden rounded-2xl border border-white/10 bg-white/[0.06] px-4 py-3 shadow-lift backdrop-blur-xl xl:block"
+      >
+        <p className="text-[11px] font-semibold uppercase tracking-wider text-brand-300">Fare locked</p>
+        <p className="mt-0.5 text-sm font-bold text-white">Before pickup</p>
+      </div>
+      <div
+        aria-hidden
+        className="absolute -right-14 bottom-24 hidden rounded-2xl border border-white/10 bg-white/[0.06] px-4 py-3 shadow-lift backdrop-blur-xl xl:block"
+      >
+        <p className="text-[11px] font-semibold uppercase tracking-wider text-brand-300">Every driver</p>
+        <p className="mt-0.5 text-sm font-bold text-white">Licence verified</p>
+      </div>
     </div>
   );
 }
 
 export default function Landing() {
   const { hero, features, steps, drivers, finalCta } = LANDING;
+  // "Your ride, right on time." -> the clause after the first comma is highlighted; copy
+  // without a comma simply renders whole, so editing theme.config.ts cannot break the hero.
+  const [titleHead, titleRest] = hero.title.split(/,([\s\S]*)/);
 
   return (
     <main className="bg-white">
       {/* ---------------------------------------------------------------- Hero */}
       {/* `book` is the header's "Book a cab" target for anyone not signed in: the ride form
-          lives in this section, and it collects the trip before asking for an account. */}
-      <section id="book" className="relative overflow-hidden scroll-mt-24">
-        <div className="mx-auto grid max-w-7xl items-center gap-12 px-4 py-16 sm:px-6 lg:grid-cols-2 lg:py-24">
-          <div>
-            <span className="inline-flex items-center gap-2 rounded-full bg-brand-100 px-3 py-1 text-xs font-semibold text-brand-800">
-              <span aria-hidden className="h-1.5 w-1.5 rounded-full bg-brand-600" />
+          lives in this section, and it collects the trip before asking for an account.
+          A dark, centered stage after the Lexend template: the teal gradient is the brand
+          surface, the lime carries the headline's promise and the one primary action. */}
+      <section id="book" className="relative overflow-hidden scroll-mt-24 bg-gradient-to-b from-ink-900 to-ink-950 text-white">
+        {/* Glow + dot grid, fading out before the fold so the section ends quietly. */}
+        <span aria-hidden className="pointer-events-none absolute left-1/2 top-[-22rem] h-[38rem] w-[64rem] -translate-x-1/2 rounded-full bg-brand-400/15 blur-3xl" />
+        <div
+          aria-hidden
+          className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle,rgba(255,255,255,0.07)_1px,transparent_1px)] bg-[length:26px_26px] [mask-image:radial-gradient(ellipse_70%_55%_at_50%_0%,black,transparent)]"
+        />
+
+        <div className="relative mx-auto grid max-w-7xl items-center gap-14 px-4 pb-20 pt-14 sm:px-6 lg:grid-cols-2 lg:gap-10 lg:pb-24 lg:pt-20">
+          <div className="max-w-2xl">
+            <span className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/5 px-4 py-1.5 text-xs font-semibold text-brand-300 backdrop-blur">
+              <span aria-hidden className="relative flex h-1.5 w-1.5">
+                <span className="absolute inline-flex h-full w-full rounded-full bg-brand-400 opacity-75 motion-safe:animate-ping" />
+                <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-brand-400" />
+              </span>
               {hero.eyebrow}
             </span>
 
-            <h1 className="mt-5 text-4xl font-extrabold leading-[1.05] tracking-tight text-ink-900 sm:text-6xl">{hero.title}</h1>
+            {/* The clause after the comma is the promise, so it wears the lime. */}
+            <h1 className="mt-6 text-balance text-4xl font-extrabold leading-[1.05] tracking-tight sm:text-5xl lg:text-6xl xl:text-7xl">
+              {titleHead}
+              {titleRest ? (
+                <>
+                  ,<span className="text-brand-400">{titleRest}</span>
+                </>
+              ) : null}
+            </h1>
 
-            <p className="mt-5 max-w-xl text-lg leading-relaxed text-ink-600">{hero.subtitle}</p>
+            <p className="mt-6 max-w-xl text-pretty text-lg leading-relaxed text-white/70">{hero.subtitle}</p>
 
-            <div className="mt-8 flex flex-col gap-3 sm:flex-row">
+            <div className="mt-9 flex flex-col gap-3 sm:flex-row">
               <Link
                 href="/sign-up"
-                className="inline-flex h-12 items-center justify-center gap-2 rounded-xl bg-brand-400 px-6 text-sm font-bold text-ink-900 shadow-card transition-colors hover:bg-brand-500 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600"
+                className="inline-flex h-12 items-center justify-center gap-2 rounded-full bg-brand-400 px-7 text-sm font-bold text-ink-950 shadow-lg shadow-brand-400/25 transition hover:bg-brand-300 motion-safe:hover:-translate-y-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-300 focus-visible:ring-offset-2 focus-visible:ring-offset-ink-900"
               >
                 <MapPinned className="h-5 w-5" />
                 {hero.primaryCta}
@@ -109,17 +150,17 @@ export default function Landing() {
 
               <Link
                 href="/sign-up?role=driver"
-                className="inline-flex h-12 items-center justify-center gap-2 rounded-xl border border-ink-200 bg-white px-6 text-sm font-bold text-ink-900 transition-colors hover:bg-ink-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink-400"
+                className="inline-flex h-12 items-center justify-center gap-2 rounded-full border border-white/15 bg-white/5 px-7 text-sm font-semibold text-white backdrop-blur transition hover:border-white/30 hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-300 focus-visible:ring-offset-2 focus-visible:ring-offset-ink-900"
               >
                 {hero.secondaryCta}
                 <ArrowRight className="h-4 w-4" />
               </Link>
             </div>
 
-            <ul className="mt-8 flex flex-wrap gap-x-6 gap-y-2 text-sm text-ink-600">
+            <ul className="mt-9 flex flex-wrap items-center gap-x-7 gap-y-2 text-sm text-white/60">
               {hero.trust.map((item) => (
                 <li key={item} className="flex items-center gap-1.5">
-                  <CheckCircle2 aria-hidden className="h-4 w-4 text-emerald-500" />
+                  <CheckCircle2 aria-hidden className="h-4 w-4 text-brand-400" />
                   {item}
                 </li>
               ))}

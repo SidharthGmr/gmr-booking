@@ -15,40 +15,41 @@
      * utilities AND the shadcn semantic tokens below, so one colour cannot drift
      * from the other.
      *
-     * `brand` is the brand yellow (#FFC21F): accents, focus, the active nav item, CTAs.
-     * `ink` is the neutral black the product is built on. It is a palette, not a
+     * `brand` is the brand lime (#93E85F): accents, focus, the active nav item, CTAs.
+     * `ink` is the deep teal (#01353C) the product is built on. It is a palette, not a
      * semantic token, so it does NOT invert in dark mode - `bg-ink-900` is a dark
      * surface in both themes, which is what every panel using it expects.
      * ------------------------------------------------------------------ */
-    /* Anchored on the brand yellow, #FFC21F (= brand-400). Everything branded reads from
-       this ramp, so re-anchoring it here is what moves the whole product - admin, public
-       site and dark mode - onto the brand. The hue warms slightly as the ramp darkens so
-       the deep steps read as amber-brown rather than olive. */
-    --brand-50: 46 100% 96%;
-    --brand-100: 46 100% 90%;
-    --brand-200: 45 100% 81%;
-    --brand-300: 44 100% 70%;
-    --brand-400: 43.7 100% 56.1%;
-    --brand-500: 42 92% 47%;
-    --brand-600: 40 90% 39%;
-    --brand-700: 38 88% 31%;
-    --brand-800: 36 85% 25%;
-    --brand-900: 34 80% 20%;
+    /* Anchored on the brand lime, #93E85F (= brand-400), after the Lexend template.
+       Everything branded reads from this ramp, so re-anchoring it here is what moves the
+       whole product - admin, public site and dark mode - onto the brand. Like the old
+       yellow, the lime is too light to carry white text: wherever it is a button the
+       text on it is the teal ink. */
+    --brand-50: 95 70% 95%;
+    --brand-100: 96 72% 89%;
+    --brand-200: 96 74% 80%;
+    --brand-300: 97 74% 72%;
+    --brand-400: 97 75% 64%;
+    --brand-500: 98 62% 48%;
+    --brand-600: 99 62% 38%;
+    --brand-700: 100 60% 30%;
+    --brand-800: 101 56% 24%;
+    --brand-900: 102 52% 19%;
 
-    /* Anchored on the brand black (= ink-900). A neutral scale on purpose: the black half
-       of a yellow-and-black identity must not tint the cards, borders and greys built on
-       this ramp, so saturation stays at zero the whole way up. */
-    --ink-50: 0 0% 97%;
-    --ink-100: 0 0% 94%;
-    --ink-200: 0 0% 87%;
-    --ink-300: 0 0% 74%;
-    --ink-400: 0 0% 58%;
-    --ink-500: 0 0% 44%;
-    --ink-600: 0 0% 34%;
-    --ink-700: 0 0% 25%;
-    --ink-800: 0 0% 17%;
-    --ink-900: 0 0% 10%;
-    --ink-950: 0 0% 6%;
+    /* Anchored on the brand teal, #01353C (= ink-900). Saturation climbs with darkness so
+       the light steps stay usable greys for cards and borders while every dark surface -
+       the hero, the sidebar, the auth screens - wears the teal. */
+    --ink-50: 185 20% 97%;
+    --ink-100: 185 18% 93%;
+    --ink-200: 186 16% 86%;
+    --ink-300: 186 14% 72%;
+    --ink-400: 187 12% 56%;
+    --ink-500: 187 16% 42%;
+    --ink-600: 187 30% 32%;
+    --ink-700: 187 50% 24%;
+    --ink-800: 187 75% 17%;
+    --ink-900: 187 97% 12%;
+    --ink-950: 188 97% 8%;
 
     /* The brand green #4FB783: a surface accent. As small text it fails contrast on white,
        which is why --success below is a darker step of the same hue. */
@@ -73,7 +74,8 @@
     --popover: 0 0% 100%;
     --popover-foreground: 222.2 47.4% 11.2%;
     --input: var(--ink-200);
-    --accent: var(--ink-50);
+    /* The template's cream (#FCF0E7): its one warm note, here as the quiet hover tint. */
+    --accent: 26 78% 95%;
     --accent-foreground: var(--ink-900);
     --card: 0 0% 100%;
     --card-foreground: var(--ink-900);
@@ -101,13 +103,13 @@
        palette (and stays the brand yellow in the default themes). Hover is a lighter
        black, deliberately never the accent: the accent means "this is the page you
        are on", and a hover borrowing it would say so falsely. */
-    --sidebar-background: 0 0% 10%;
+    --sidebar-background: var(--ink-900);
     --sidebar-foreground: 0 0% 100%;
     --sidebar-primary: var(--brand-400);
-    --sidebar-primary-foreground: 0 0% 10%;
-    --sidebar-accent: 0 0% 18%;
+    --sidebar-primary-foreground: 187 97% 10%;
+    --sidebar-accent: 187 70% 17%;
     --sidebar-accent-foreground: 0 0% 100%;
-    --sidebar-border: 0 0% 20%;
+    --sidebar-border: 187 55% 19%;
     --sidebar-ring: var(--brand-400);
 
 
@@ -122,11 +124,11 @@
     --site-hero-cta-foreground: var(--ink-900);
     --site-accent: var(--brand-400);
     --site-accent-foreground: var(--ink-950);
-    --site-surface: 0 0% 10%;
+    --site-surface: var(--ink-900);
     --site-surface-heading: 0 0% 100%;
-    --site-surface-foreground: 0 0% 84%;
-    --site-surface-muted: 0 0% 65%;
-    --site-surface-border: 0 0% 18%;
+    --site-surface-foreground: 184 25% 86%;
+    --site-surface-muted: 186 15% 64%;
+    --site-surface-border: 187 50% 19%;
   }
 
   .dark {
@@ -472,6 +474,17 @@
     --site-surface-border: 0 0% 18%;
   }
 
+
+  /* The landing hero's floating ride card. Gated behind motion-safe where it is used. */
+  @keyframes hero-float {
+    0%,
+    100% {
+      transform: translateY(0);
+    }
+    50% {
+      transform: translateY(-10px);
+    }
+  }
 
   /*!---- Loader CSS ----*/
   .loader-dots div {

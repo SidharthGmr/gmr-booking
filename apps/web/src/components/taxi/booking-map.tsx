@@ -34,8 +34,8 @@ type Tone = 'pickup' | 'drop' | 'here';
  * sidestep it completely and let the A / B pins match the pickers they come from.
  */
 const PIN_STYLE: Record<Tone, { background: string; color: string; label: string; ring: string }> = {
-  pickup: { background: '#102037', color: '#ffffff', label: 'A', ring: 'rgba(16,32,55,0.25)' },
-  drop: { background: '#f5b301', color: '#102037', label: 'B', ring: 'rgba(245,179,1,0.3)' },
+  pickup: { background: 'hsl(var(--ink-900))', color: '#ffffff', label: 'A', ring: 'hsl(var(--ink-900) / 0.25)' },
+  drop: { background: 'hsl(var(--brand-400))', color: 'hsl(var(--ink-950))', label: 'B', ring: 'hsl(var(--brand-400) / 0.3)' },
   here: { background: '#2563eb', color: '#ffffff', label: '', ring: 'rgba(37,99,235,0.3)' },
 };
 

@@ -16,7 +16,7 @@ export const THEME_MODES = [
 
 /** `swatches` are plain hex values so the dots render without a Tailwind safelist. */
 export const THEME_COLORS = [
-  { value: 'light', label: 'Default', swatches: ['#0f172a', '#64748b'] },
+  { value: 'light', label: 'Default', swatches: ['#01353c', '#93e85f'] },
   { value: 'red', label: 'Red', swatches: ['#dc2626', '#f87171'] },
   { value: 'green', label: 'Green', swatches: ['#16a34a', '#4ade80'] },
   { value: 'sunset', label: 'Sunset', swatches: ['#ea580c', '#fbbf24'] },

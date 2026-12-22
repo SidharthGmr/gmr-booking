@@ -1,6 +1,5 @@
 'use client';
 
-import { Button } from '@/components/ui/button';
 import { Sheet, SheetContent, SheetTitle, SheetTrigger } from '@/components/ui/sheet';
 import { BRAND, NAV_LINKS } from '@/data/theme.config';
 import { useGetPublicMenus } from '@/hooks/service-hooks/useMenuService';
@@ -15,10 +14,11 @@ import { usePathname } from 'next/navigation';
 import { useEffect, useState } from 'react';
 
 /*
- * The public site's header: the yellow signature line, then one glass
- * bar - logo, the menu-driven nav as pills, and the three actions a visitor came for
- * (call, book, sign in). It firms up with a shadow once the page scrolls, so the bar reads
- * as floating over content rather than part of it.
+ * The public site's header: one dark-teal bar that fuses with the hero on the home page and
+ * reads as site chrome everywhere else - the footer wears the same teal, so the page is framed
+ * top and bottom by the brand surface. The nav sits in the middle as quiet pills, the lime
+ * carries exactly two things: the page you are on, and the one action the bar exists for.
+ * It firms up with a deeper tint and a shadow once the page scrolls under it.
  */
 
 /**
@@ -45,25 +45,35 @@ function useHeaderLinks(): { label: string; href: string; target: string; childr
 /** `tel:` wants no spaces or punctuation; the displayed number keeps them. */
 const telHref = (value: string) => `tel:${value.replace(/[^\d+]/g, '')}`;
 
+/** Desktop nav pill. Active wears the lime - "you are here" is the accent's one meaning. */
 const navPill = (active: boolean) =>
   cn(
     'flex items-center gap-1 rounded-full px-3.5 py-2 text-sm font-medium transition-colors',
-    active ? 'bg-ink-900 text-white dark:bg-brand-400 dark:text-ink-950' : 'text-muted-foreground hover:bg-muted hover:text-foreground'
+    active ? 'bg-brand-400 font-semibold text-ink-950' : 'text-white/65 hover:bg-white/[0.08] hover:text-white'
   );
+
+/** Quiet text action on the dark bar (call, log in, dashboard). */
+const ghostAction =
+  'inline-flex items-center gap-2 rounded-full px-4 py-2 text-sm font-semibold text-white/70 transition-colors hover:bg-white/[0.08] hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-300';
 
 export default function Header() {
   const { currentUser, status, isAuthenticated } = useGetCurrentUser();
   const dashboardHref = dashboardPathFor(currentUser?.role ? [currentUser.role] : []);
   const navLinks = useHeaderLinks();
   const pathname = usePathname();
+  // The site serves trailing-slash URLs, so '/contact-us/' must still light up '/contact-us'.
+  const isActive = (href: string) => href.replace(/\/+$/, '') === pathname.replace(/\/+$/, '');
 
-  // The bar floats over the page; once anything has scrolled under it, it earns a shadow.
+  // The bar floats over the page; once anything has scrolled under it, it deepens and
+  // earns a shadow so it reads as a layer rather than part of the hero.
   const [scrolled, setScrolled] = useState(false);
   useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > 8);
+    // The app scrolls on the <html> element itself, where window.scrollY stays 0, so the
+    // position is read from the element and the listener captures on document to hear it.
+    const onScroll = () => setScrolled((window.scrollY || document.documentElement.scrollTop) > 8);
     onScroll();
-    window.addEventListener('scroll', onScroll, { passive: true });
-    return () => window.removeEventListener('scroll', onScroll);
+    document.addEventListener('scroll', onScroll, { passive: true, capture: true });
+    return () => document.removeEventListener('scroll', onScroll, { capture: true });
   }, []);
 
   // A signed-in rider goes straight to the booking screen; everyone else lands on the home
@@ -73,28 +83,19 @@ export default function Header() {
   return (
     <header
       className={cn(
-        'sticky top-0 z-50 w-full border-b border-border/60 backdrop-blur-xl transition-[background-color,box-shadow] duration-300',
-        scrolled ? 'bg-background/95 shadow-md shadow-ink-950/5' : 'bg-background/80'
+        'sticky top-0 z-50 w-full border-b backdrop-blur-xl transition-[background-color,border-color,box-shadow] duration-300',
+        scrolled ? 'border-white/10 bg-ink-950/90 shadow-lg shadow-ink-950/40' : 'border-white/[0.06] bg-ink-900/95'
       )}
     >
-      {/* The taxi signature: one thin line of the brand yellow across the very top. */}
-      <div aria-hidden className="h-0.5 w-full bg-gradient-to-r from-brand-400 via-brand-500 to-brand-400" />
-
       <div className="mx-auto flex h-16 max-w-7xl items-center gap-4 px-4 sm:px-6 lg:px-8">
-        {/* The header sits on `background`, which inverts with the theme, so the dark cut of the
-            logo is swapped in there. The mark alone carries the brand on phones, where the
-            lockup would crowd the call button. */}
-        <Link href="/" className="flex shrink-0 items-center" title={BRAND.name}>
+        {/* The bar is always dark, so only the light cut of the logo is ever shown. The mark
+            alone carries the brand on phones, where the lockup would crowd the call button. */}
+        <Link
+          href="/"
+          title={BRAND.name}
+          className="flex shrink-0 items-center rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-300"
+        >
           {/* `unoptimized`: first-party PNGs generated at the size they are shown. */}
-          <Image
-            src="/logo-full.png"
-            alt={BRAND.name}
-            width={975}
-            height={320}
-            priority
-            unoptimized
-            className="hidden h-9 w-auto object-contain sm:block dark:sm:hidden"
-          />
           <Image
             src="/logo-full-light.png"
             alt={BRAND.name}
@@ -102,18 +103,9 @@ export default function Header() {
             height={320}
             priority
             unoptimized
-            className="hidden h-9 w-auto object-contain dark:sm:block"
+            className="hidden h-9 w-auto object-contain sm:block"
           />
-          <Image src="/logo.png" alt={BRAND.name} width={512} height={512} priority unoptimized className="h-9 w-9 object-contain sm:hidden dark:hidden" />
-          <Image
-            src="/logo-light.png"
-            alt={BRAND.name}
-            width={512}
-            height={512}
-            priority
-            unoptimized
-            className="hidden h-9 w-9 object-contain dark:block dark:sm:hidden"
-          />
+          <Image src="/logo-light.png" alt={BRAND.name} width={512} height={512} priority unoptimized className="h-9 w-9 object-contain sm:hidden" />
         </Link>
 
         {/* The main nav: short, inline, each link a pill so the hover state has a shape.
@@ -121,7 +113,7 @@ export default function Header() {
             reachable by keyboard as well as pointer. */}
         <nav className="mx-auto hidden items-center gap-1 md:flex">
           {navLinks.map((link) => {
-            const active = link.href === pathname;
+            const active = isActive(link.href);
             const caret = link.children.length > 0 && (
               <ChevronDown className="h-3.5 w-3.5 transition-transform duration-200 group-hover:rotate-180" aria-hidden />
             );
@@ -152,15 +144,15 @@ export default function Header() {
                       'group-hover:visible group-hover:translate-y-0 group-hover:opacity-100'
                     )}
                   >
-                    <div className="overflow-hidden rounded-2xl border border-border bg-popover p-1.5 shadow-xl shadow-ink-950/10">
-                      {/* The dropdown wears the same yellow signature as the header itself. */}
-                      <div aria-hidden className="mb-1 h-0.5 rounded-full bg-gradient-to-r from-brand-400 to-brand-500" />
+                    {/* The dropdown is the bar's own surface lifted off it: same teal, lime signature. */}
+                    <div className="overflow-hidden rounded-2xl border border-white/10 bg-ink-900/95 p-1.5 shadow-xl shadow-ink-950/50 backdrop-blur-xl">
+                      <div aria-hidden className="mb-1 h-0.5 rounded-full bg-gradient-to-r from-brand-400 to-brand-500/40" />
                       {link.children.map((child) =>
                         child.href.startsWith('/') ? (
                           <Link
                             key={child.label}
                             href={child.href}
-                            className="block rounded-xl px-3 py-2 text-sm text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+                            className="block rounded-xl px-3 py-2 text-sm text-white/65 transition-colors hover:bg-white/[0.08] hover:text-white"
                           >
                             {child.label}
                           </Link>
@@ -169,7 +161,7 @@ export default function Header() {
                             key={child.label}
                             href={child.href}
                             {...(child.target === '_blank' ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
-                            className="block rounded-xl px-3 py-2 text-sm text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+                            className="block rounded-xl px-3 py-2 text-sm text-white/65 transition-colors hover:bg-white/[0.08] hover:text-white"
                           >
                             {child.label}
                           </a>
@@ -185,66 +177,56 @@ export default function Header() {
 
         <div className="ml-auto flex items-center gap-1">
           {/* Phoning the office is a first-class way to book a cab, not a fallback. */}
-          <a href={telHref(BRAND.phone)} className="hidden lg:block">
-            <Button variant="ghost" className="gap-2 rounded-full font-semibold">
-              <Phone className="h-4 w-4" />
-              {BRAND.phone}
-            </Button>
+          <a href={telHref(BRAND.phone)} className={cn(ghostAction, 'hidden lg:inline-flex')}>
+            <Phone className="h-4 w-4" />
+            {BRAND.phone}
           </a>
-          <a href={telHref(BRAND.phone)} aria-label={`Call ${BRAND.name} to book`} className="lg:hidden">
-            <Button variant="ghost" size="icon" className="rounded-full">
-              <Phone className="h-5 w-5" />
-            </Button>
+          <a
+            href={telHref(BRAND.phone)}
+            aria-label={`Call ${BRAND.name} to book`}
+            className={cn(ghostAction, 'inline-flex h-10 w-10 justify-center px-0 lg:hidden')}
+          >
+            <Phone className="h-5 w-5" />
           </a>
 
-          {/* The one loud control in the bar: taxi yellow, black text. */}
+          {status === 'loading' ? (
+            <span aria-hidden className="hidden h-10 w-24 animate-pulse rounded-full bg-white/[0.08] md:block" />
+          ) : (
+            <Link href={isAuthenticated ? dashboardHref : '/login'} className={cn(ghostAction, 'hidden md:inline-flex')}>
+              {isAuthenticated ? <LayoutDashboard className="h-4 w-4" /> : <LogIn className="h-4 w-4" />}
+              {isAuthenticated ? 'Dashboard' : 'Log in'}
+            </Link>
+          )}
+
+          {/* The one loud control in the bar: the lime, with the teal ink on it. */}
           <Link
             href={bookHref}
             className={cn(
-              'hidden items-center gap-1.5 rounded-full bg-site-accent px-5 py-2.5 text-sm font-bold text-site-accent-foreground sm:inline-flex',
-              'shadow-sm shadow-brand-500/30 transition-all hover:shadow-md hover:shadow-brand-500/40 hover:brightness-95',
-              'motion-safe:hover:-translate-y-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2'
+              'hidden items-center gap-1.5 rounded-full bg-brand-400 px-5 py-2.5 text-sm font-bold text-ink-950 sm:inline-flex',
+              'shadow-md shadow-brand-400/20 transition hover:bg-brand-300 hover:shadow-lg hover:shadow-brand-400/30',
+              'motion-safe:hover:-translate-y-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-300 focus-visible:ring-offset-2 focus-visible:ring-offset-ink-900'
             )}
           >
             <CarTaxiFront className="h-4 w-4" />
             Book a cab
           </Link>
 
-          {status === 'loading' ? (
-            <span aria-hidden className="ml-1 hidden h-10 w-24 animate-pulse rounded-full bg-muted md:block" />
-          ) : (
-            <Link href={isAuthenticated ? dashboardHref : '/login'} className="hidden md:block">
-              <Button variant="ghost" className="ml-1 gap-1.5 rounded-full font-semibold">
-                {isAuthenticated ? <LayoutDashboard className="h-4 w-4" /> : <LogIn className="h-4 w-4" />}
-                {isAuthenticated ? 'Dashboard' : 'Log in'}
-              </Button>
-            </Link>
-          )}
-
           <div className="md:hidden">
             <Sheet>
               <SheetTrigger asChild>
-                <Button variant="ghost" size="icon" aria-label="Open menu">
+                <button type="button" aria-label="Open menu" className={cn(ghostAction, 'h-10 w-10 justify-center px-0')}>
                   <Menu className="h-5 w-5" />
-                </Button>
+                </button>
               </SheetTrigger>
-              <SheetContent side="right" className="flex w-[300px] flex-col p-0">
+              {/* The sheet is the bar unfolded: same teal surface, same lime for the one action. */}
+              <SheetContent side="right" className="flex w-[300px] flex-col border-white/10 bg-ink-900 p-0 text-white">
                 <SheetTitle className="sr-only">Menu</SheetTitle>
 
-                {/* The sheet opens on the brand, then the one action that matters. */}
-                <div className="border-b border-border px-5 pb-4 pt-10">
-                  <Image src="/logo-full.png" alt={BRAND.name} width={975} height={320} unoptimized className="h-8 w-auto object-contain dark:hidden" />
-                  <Image
-                    src="/logo-full-light.png"
-                    alt={BRAND.name}
-                    width={975}
-                    height={320}
-                    unoptimized
-                    className="hidden h-8 w-auto object-contain dark:block"
-                  />
+                <div className="border-b border-white/10 px-5 pb-4 pt-10">
+                  <Image src="/logo-full-light.png" alt={BRAND.name} width={975} height={320} unoptimized className="h-8 w-auto object-contain" />
                   <Link
                     href={bookHref}
-                    className="mt-4 flex w-full items-center justify-center gap-2 rounded-xl bg-site-accent px-4 py-3 text-sm font-bold text-site-accent-foreground transition hover:brightness-95"
+                    className="mt-4 flex w-full items-center justify-center gap-2 rounded-xl bg-brand-400 px-4 py-3 text-sm font-bold text-ink-950 transition hover:bg-brand-300"
                   >
                     <CarTaxiFront className="h-4 w-4" />
                     Book a cab
@@ -257,14 +239,20 @@ export default function Header() {
                   {navLinks.map((link) => (
                     <div key={link.label}>
                       {link.href.startsWith('/') ? (
-                        <Link href={link.href} className="block rounded-xl px-3 py-2.5 text-sm font-semibold hover:bg-muted">
+                        <Link
+                          href={link.href}
+                          className={cn(
+                            'block rounded-xl px-3 py-2.5 text-sm font-semibold transition-colors',
+                            isActive(link.href) ? 'bg-brand-400 text-ink-950' : 'text-white/85 hover:bg-white/[0.08] hover:text-white'
+                          )}
+                        >
                           {link.label}
                         </Link>
                       ) : (
                         <a
                           href={link.href}
                           {...(link.target === '_blank' ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
-                          className="block rounded-xl px-3 py-2.5 text-sm font-semibold hover:bg-muted"
+                          className="block rounded-xl px-3 py-2.5 text-sm font-semibold text-white/85 transition-colors hover:bg-white/[0.08] hover:text-white"
                         >
                           {link.label}
                         </a>
@@ -274,7 +262,11 @@ export default function Header() {
                         <div className="mb-1 ml-4 border-l-2 border-brand-400/60 pl-2">
                           {link.children.map((child) =>
                             child.href.startsWith('/') ? (
-                              <Link key={child.label} href={child.href} className="block rounded-lg px-3 py-2 text-sm text-muted-foreground hover:bg-muted">
+                              <Link
+                                key={child.label}
+                                href={child.href}
+                                className="block rounded-lg px-3 py-2 text-sm text-white/60 transition-colors hover:bg-white/[0.08] hover:text-white"
+                              >
                                 {child.label}
                               </Link>
                             ) : (
@@ -282,7 +274,7 @@ export default function Header() {
                                 key={child.label}
                                 href={child.href}
                                 {...(child.target === '_blank' ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
-                                className="block rounded-lg px-3 py-2 text-sm text-muted-foreground hover:bg-muted"
+                                className="block rounded-lg px-3 py-2 text-sm text-white/60 transition-colors hover:bg-white/[0.08] hover:text-white"
                               >
                                 {child.label}
                               </a>
@@ -294,18 +286,21 @@ export default function Header() {
                   ))}
                 </nav>
 
-                <div className="space-y-1 border-t border-border px-3 py-4">
-                  <a href={telHref(BRAND.phone)} className="flex items-center gap-2 rounded-xl px-3 py-2.5 text-sm font-medium hover:bg-muted">
+                <div className="space-y-1 border-t border-white/10 px-3 py-4">
+                  <a
+                    href={telHref(BRAND.phone)}
+                    className="flex items-center gap-2 rounded-xl px-3 py-2.5 text-sm font-medium text-white/75 transition-colors hover:bg-white/[0.08] hover:text-white"
+                  >
                     <Phone className="h-4 w-4" />
                     {BRAND.phone}
                   </a>
 
                   {status === 'loading' ? (
-                    <span aria-hidden className="block h-10 w-full animate-pulse rounded-xl bg-muted" />
+                    <span aria-hidden className="block h-10 w-full animate-pulse rounded-xl bg-white/[0.08]" />
                   ) : (
                     <Link
                       href={isAuthenticated ? dashboardHref : '/login'}
-                      className="flex items-center gap-2 rounded-xl bg-primary/10 px-3 py-2.5 text-sm font-semibold text-primary hover:bg-primary/15"
+                      className="flex items-center gap-2 rounded-xl bg-white/[0.07] px-3 py-2.5 text-sm font-semibold text-brand-300 transition-colors hover:bg-white/[0.12]"
                     >
                       {isAuthenticated ? <LayoutDashboard className="h-4 w-4" /> : <LogIn className="h-4 w-4" />}
                       {isAuthenticated ? 'Dashboard' : 'Log in / Sign up'}

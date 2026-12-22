@@ -1,3 +1,4 @@
+import FooterRoad from '@/components/Header/footer-road';
 import { BRAND } from '@/data/theme.config';
 import { FooterColumn } from '@/lib/footer-columns';
 import { CarTaxiFront, Clock3, Headphones, Mail, MapPin, MapPinned, Phone } from 'lucide-react';
@@ -36,21 +37,18 @@ function ContactRow({ icon, children }: { icon: React.ReactNode; children: React
 
 export default function Footer({ columns }: FooterProps) {
   return (
-    <footer id="footer" className="relative overflow-hidden bg-site-surface text-site-surface-foreground">
-      {/* The taxi signature: a checker strip where the page hands over to the footer. */}
-      <div
-        aria-hidden
-        className="h-2 w-full"
-        style={{
-          backgroundImage: 'repeating-linear-gradient(90deg, hsl(var(--brand-400)) 0 10px, transparent 10px 20px)',
-          backgroundColor: 'hsl(var(--ink-950, 0 0% 6%))',
-        }}
-      />
+    <footer id="footer" className="relative bg-site-surface text-site-surface-foreground">
+      {/* The checker strip, with the scroll-driven cab. Sits outside the clipped area so the
+          cab can ride on top of the strip instead of being cut off at the footer's edge. */}
+      <FooterRoad />
 
-      {/* Ambient brand light and a watermark cab, both decoration only. */}
-      <div aria-hidden className="pointer-events-none absolute -left-24 top-24 h-72 w-72 rounded-full bg-brand-400/10 blur-3xl" />
-      <div aria-hidden className="pointer-events-none absolute -bottom-10 -right-8 text-white/[0.04]">
-        <CarTaxiFront className="h-64 w-64" strokeWidth={1} />
+      {/* Ambient brand light and a watermark cab, both decoration only - clipped here, in
+          their own layer, so the footer itself no longer hides the cab above the strip. */}
+      <div aria-hidden className="pointer-events-none absolute inset-x-0 bottom-0 top-2 overflow-hidden">
+        <div className="absolute -left-24 top-24 h-72 w-72 rounded-full bg-brand-400/10 blur-3xl" />
+        <div className="absolute -bottom-10 -right-8 text-white/[0.04]">
+          <CarTaxiFront className="h-64 w-64" strokeWidth={1} />
+        </div>
       </div>
 
       <div className="relative mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
