@@ -75,9 +75,9 @@ export default function ManageDriver({ id, isOpen, onClose }: ManageDriverProps)
   const fill = (data: DriverDto) => {
     reset({
       name: data.name,
-      phone: data.phone,
+      phone: data.phone ?? '',
       email: data.email ?? '',
-      licenseNumber: data.licenseNumber,
+      licenseNumber: data.licenseNumber ?? '',
       licenseExpiry: toDateInput(data.licenseExpiry),
       photoUrl: data.photoUrl ?? '',
       dateOfBirth: toDateInput(data.dateOfBirth),

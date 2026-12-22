@@ -3,9 +3,9 @@ import { DriverStatus, VerificationStatus } from "../enum/fleet.enum";
 export interface DriverDto {
   id: number;
   name: string;
-  phone: string;
+  phone: string | null;
   email: string | null;
-  licenseNumber: string;
+  licenseNumber: string | null;
   licenseExpiry: Date | string | null;
   photoUrl: string | null;
   dateOfBirth: Date | string | null;
@@ -66,9 +66,9 @@ export interface DriverProfileDto {
 export interface DriverListItemDto {
   id: number;
   name: string;
-  phone: string;
+  phone: string | null;
   email: string | null;
-  licenseNumber: string;
+  licenseNumber: string | null;
   licenseExpiry: Date | string | null;
   photoUrl: string | null;
   city: string | null;
@@ -87,6 +87,6 @@ export interface DriverListItemDto {
 export interface DriverOptionDto {
   id: number;
   name: string;
-  phone: string;
+  phone: string | null;
   status: DriverStatus;
 }

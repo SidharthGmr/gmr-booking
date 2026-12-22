@@ -1,0 +1,3 @@
+-- AlterTable
+ALTER TABLE "Driver" ALTER COLUMN "phone" DROP NOT NULL,
+ALTER COLUMN "licenseNumber" DROP NOT NULL;

@@ -11,7 +11,8 @@ export interface VehicleTypeSummaryDto {
 export interface DriverSummaryDto {
   id: number;
   name: string;
-  phone: string;
+  /** Null until the driver has completed their profile (a Google sign-up starts without one). */
+  phone: string | null;
 }
 
 export interface VehicleDto {

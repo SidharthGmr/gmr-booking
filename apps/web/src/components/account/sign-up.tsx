@@ -9,8 +9,9 @@ import { container } from '@/config/ioc';
 import { TYPES } from '@/config/types';
 import IUnitOfService from '@/services/interfaces/IUnitOfService';
 import { RegisterDriverModel, registerCustomerFields, registerDriverFields } from '@cms/types';
-import { AUTH_CONTROL, AUTH_FIELD, AUTH_FIELD_INVALID, AUTH_LABEL, AuthCard } from './auth-ui';
-import { ArrowRight, CalendarDays, CarTaxiFront, Check, Contact, Eye, EyeOff, Lock, Mail, MapPin, Phone, UserRound } from 'lucide-react';
+import { AUTH_CONTROL, AUTH_FIELD, AUTH_FIELD_INVALID, AUTH_FLOAT_LABEL, AuthCard, AuthDivider } from './auth-ui';
+import GoogleSignInButton from './google-signin-button';
+import { ArrowRight, CarTaxiFront, Check, Eye, EyeOff, Lock, Mail, Phone, UserRound } from 'lucide-react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { useState } from 'react';
@@ -24,9 +25,6 @@ const DEFAULT_VALUES: RegisterDriverModel = {
   phone: '',
   password: '',
   confirmPassword: '',
-  licenseNumber: '',
-  licenseExpiry: '',
-  city: '',
 };
 
 /**
@@ -57,8 +55,6 @@ export default function SignUpModule() {
 
   const chooseKind = (next: Kind) => {
     setKind(next);
-    // A licence error from the driver schema must not linger once those fields leave the screen.
-    if (next === 'customer') form.clearErrors(['licenseNumber', 'licenseExpiry', 'city']);
   };
 
   const submit = form.handleSubmit(async (model) => {
@@ -83,7 +79,7 @@ export default function SignUpModule() {
         {/* <h1 className="mt-4 text-2xl font-bold tracking-tight">Account created</h1> */}
         <p className="mt-2 text-sm text-muted-foreground">
           {kind === 'driver'
-            ? 'Sign in to set up your cab. You can take rides once the office has verified your licence.'
+            ? 'Sign in, add your licence details from your dashboard and set up your cab. You can take rides once the office has verified your licence.'
             : 'Sign in and book your first ride.'}
         </p>
         <Button asChild size="lg" className="mt-6 h-11 w-full gap-2 rounded-xl text-base shadow-lg shadow-primary/25">
@@ -101,7 +97,9 @@ export default function SignUpModule() {
      
 
       {/* The role picker: the chosen card goes full black with the yellow icon tile - the same
-          selected language the rest of the product uses - so the state reads at a glance. */}
+          selected language the rest of the product uses - so the state reads at a glance.
+          One horizontal row per card keeps the picker compact: the form below it is long
+          enough already, and the icon + label read fine side by side. */}
       <div className="mt-6 grid grid-cols-2 gap-3" role="radiogroup" aria-label="Account type">
         {(
           [
@@ -118,37 +116,37 @@ export default function SignUpModule() {
               aria-checked={selected}
               onClick={() => chooseKind(option.value)}
               className={cn(
-                'relative flex flex-col items-start gap-2.5 overflow-hidden rounded-2xl border p-4 text-left transition-all duration-200',
+                'relative flex items-center gap-3 overflow-hidden rounded-xl border p-3 pr-8 text-left transition-all duration-200',
                 'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2',
                 selected
                   ? 'border-ink-900 bg-gradient-to-br from-ink-900 via-ink-800 to-ink-950 text-white shadow-lift'
                   : 'border-border bg-card text-foreground hover:border-ink-300 hover:shadow-card motion-safe:hover:-translate-y-0.5'
               )}
             >
+              <span
+                aria-hidden
+                className={cn(
+                  'flex h-9 w-9 shrink-0 items-center justify-center rounded-lg transition-colors',
+                  selected ? 'bg-brand-400 text-ink-950' : 'bg-ink-900/5 text-ink-700 dark:bg-white/10 dark:text-ink-200'
+                )}
+              >
+                <option.icon className="h-[18px] w-[18px]" />
+              </span>
+
+              <span className="min-w-0">
+                <span className="block truncate text-sm font-bold">{option.label}</span>
+                <span className={cn('block truncate text-xs', selected ? 'text-white/60' : 'text-muted-foreground')}>{option.hint}</span>
+              </span>
+
               {/* Selection badge: a yellow tick, not just a tint, so it survives a quick scan. */}
               <span
                 aria-hidden
                 className={cn(
-                  'absolute right-3 top-3 flex h-5 w-5 items-center justify-center rounded-full transition-all duration-200',
+                  'absolute right-2.5 top-1/2 flex h-5 w-5 -translate-y-1/2 items-center justify-center rounded-full transition-all duration-200',
                   selected ? 'scale-100 bg-brand-400 text-ink-950 opacity-100' : 'scale-50 bg-muted text-transparent opacity-0'
                 )}
               >
                 <Check className="h-3.5 w-3.5" strokeWidth={3} />
-              </span>
-
-              <span
-                aria-hidden
-                className={cn(
-                  'flex h-10 w-10 items-center justify-center rounded-xl transition-colors',
-                  selected ? 'bg-brand-400 text-ink-950' : 'bg-ink-900/5 text-ink-700 dark:bg-white/10 dark:text-ink-200'
-                )}
-              >
-                <option.icon className="h-5 w-5" />
-              </span>
-
-              <span className="min-w-0">
-                <span className="block text-sm font-bold">{option.label}</span>
-                <span className={cn('block text-xs', selected ? 'text-white/60' : 'text-muted-foreground')}>{option.hint}</span>
               </span>
             </button>
           );
@@ -162,9 +160,9 @@ export default function SignUpModule() {
             name="name"
             render={({ field, fieldState }) => (
               <FormItem>
-                <FormLabel className={AUTH_LABEL}>Full name</FormLabel>
                 <FormControl>
-                  <div className={cn(AUTH_FIELD, fieldState.invalid && AUTH_FIELD_INVALID)}>
+                  <div className={cn(AUTH_FIELD, 'relative', fieldState.invalid && AUTH_FIELD_INVALID)}>
+                    <FormLabel className={AUTH_FLOAT_LABEL}>Full name</FormLabel>
                     <UserRound className="h-4 w-4 shrink-0 text-muted-foreground" />
                     <input placeholder="Your full name" autoComplete="name" className={AUTH_CONTROL} {...field} />
                   </div>
@@ -179,9 +177,9 @@ export default function SignUpModule() {
             name="email"
             render={({ field, fieldState }) => (
               <FormItem>
-                <FormLabel className={AUTH_LABEL}>Email address</FormLabel>
                 <FormControl>
-                  <div className={cn(AUTH_FIELD, fieldState.invalid && AUTH_FIELD_INVALID)}>
+                  <div className={cn(AUTH_FIELD, 'relative', fieldState.invalid && AUTH_FIELD_INVALID)}>
+                    <FormLabel className={AUTH_FLOAT_LABEL}>Email address</FormLabel>
                     <Mail className="h-4 w-4 shrink-0 text-muted-foreground" />
                     <input type="email" placeholder="name@example.com" autoComplete="email" inputMode="email" className={AUTH_CONTROL} {...field} />
                   </div>
@@ -196,9 +194,9 @@ export default function SignUpModule() {
             name="phone"
             render={({ field, fieldState }) => (
               <FormItem>
-                <FormLabel className={AUTH_LABEL}>Mobile number</FormLabel>
                 <FormControl>
-                  <div className={cn(AUTH_FIELD, fieldState.invalid && AUTH_FIELD_INVALID)}>
+                  <div className={cn(AUTH_FIELD, 'relative', fieldState.invalid && AUTH_FIELD_INVALID)}>
+                    <FormLabel className={AUTH_FLOAT_LABEL}>Mobile number</FormLabel>
                     <Phone className="h-4 w-4 shrink-0 text-muted-foreground" />
                     <input placeholder="10-digit mobile number" autoComplete="tel" inputMode="tel" className={AUTH_CONTROL} {...field} />
                   </div>
@@ -208,80 +206,15 @@ export default function SignUpModule() {
             )}
           />
 
-          {kind === 'driver' && (
-            <>
-              <FormField
-                control={form.control}
-                name="licenseNumber"
-                render={({ field, fieldState }) => (
-                  <FormItem>
-                    <FormLabel className={AUTH_LABEL}>Driving licence number</FormLabel>
-                    <FormControl>
-                      <div className={cn(AUTH_FIELD, fieldState.invalid && AUTH_FIELD_INVALID)}>
-                        <Contact className="h-4 w-4 shrink-0 text-muted-foreground" />
-                        <input placeholder="As printed on your licence" className={AUTH_CONTROL} {...field} />
-                      </div>
-                    </FormControl>
-                    <p className="text-xs text-muted-foreground">The office checks this before you can take rides.</p>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-
-              <div className="grid gap-4 sm:grid-cols-2">
-                <FormField
-                  control={form.control}
-                  name="licenseExpiry"
-                  render={({ field, fieldState }) => (
-                    <FormItem>
-                      <FormLabel className={AUTH_LABEL}>Licence expiry</FormLabel>
-                      <FormControl>
-                        <div className={cn(AUTH_FIELD, fieldState.invalid && AUTH_FIELD_INVALID)}>
-                          <CalendarDays className="h-4 w-4 shrink-0 text-muted-foreground" />
-                          <input
-                            type="date"
-                            className={AUTH_CONTROL}
-                            name={field.name}
-                            ref={field.ref}
-                            onBlur={field.onBlur}
-                            onChange={field.onChange}
-                            value={typeof field.value === 'string' ? field.value : ''}
-                          />
-                        </div>
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-
-                <FormField
-                  control={form.control}
-                  name="city"
-                  render={({ field, fieldState }) => (
-                    <FormItem>
-                      <FormLabel className={AUTH_LABEL}>City</FormLabel>
-                      <FormControl>
-                        <div className={cn(AUTH_FIELD, fieldState.invalid && AUTH_FIELD_INVALID)}>
-                          <MapPin className="h-4 w-4 shrink-0 text-muted-foreground" />
-                          <input placeholder="Where you drive" className={AUTH_CONTROL} {...field} value={field.value ?? ''} />
-                        </div>
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-              </div>
-            </>
-          )}
 
           <FormField
             control={form.control}
             name="password"
             render={({ field, fieldState }) => (
               <FormItem>
-                <FormLabel className={AUTH_LABEL}>Password</FormLabel>
                 <FormControl>
-                  <div className={cn(AUTH_FIELD, 'pr-1.5', fieldState.invalid && AUTH_FIELD_INVALID)}>
+                  <div className={cn(AUTH_FIELD, 'relative pr-1.5', fieldState.invalid && AUTH_FIELD_INVALID)}>
+                    <FormLabel className={AUTH_FLOAT_LABEL}>Password</FormLabel>
                     <Lock className="h-4 w-4 shrink-0 text-muted-foreground" />
                     <input
                       type={showPassword ? 'text' : 'password'}
@@ -312,9 +245,9 @@ export default function SignUpModule() {
             name="confirmPassword"
             render={({ field, fieldState }) => (
               <FormItem>
-                <FormLabel className={AUTH_LABEL}>Confirm password</FormLabel>
                 <FormControl>
-                  <div className={cn(AUTH_FIELD, fieldState.invalid && AUTH_FIELD_INVALID)}>
+                  <div className={cn(AUTH_FIELD, 'relative', fieldState.invalid && AUTH_FIELD_INVALID)}>
+                    <FormLabel className={AUTH_FLOAT_LABEL}>Confirm password</FormLabel>
                     <Lock className="h-4 w-4 shrink-0 text-muted-foreground" />
                     <input
                       type={showPassword ? 'text' : 'password'}
@@ -330,12 +263,25 @@ export default function SignUpModule() {
             )}
           />
 
-          <Button type="submit" size="lg" className="h-11 w-full gap-2 rounded-xl text-base shadow-lg shadow-primary/25" loading={isSaving}>
+       
+          
+          {kind === 'driver' && (
+            <small className="rounded-xl border border-border bg-muted/50 px-4 py-3 text-xs text-muted-foreground">
+              You will add your driving licence details from your driver dashboard after signing up. The office verifies them before you can take rides.
+            </small>
+          )}
+   <Button type="submit" size="lg" className="h-11 w-full gap-2 rounded-xl text-base shadow-lg shadow-primary/25" loading={isSaving}>
             {kind === 'driver' ? 'Apply to drive' : 'Create account'}
             {!isSaving && <ArrowRight className="h-4 w-4" />}
           </Button>
+
         </form>
       </Form>
+
+      <AuthDivider label="or" />
+      {/* The chosen tab decides which account a brand-new Google email becomes;
+          licence details are added afterwards from the driver portal. */}
+      <GoogleSignInButton label="Sign up with Google" signupRole={kind} />
 
       {/* <AuthDivider label="Already with us" />
 

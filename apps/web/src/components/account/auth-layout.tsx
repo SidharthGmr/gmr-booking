@@ -2,6 +2,7 @@
 
 import { cn } from '@/lib/utils';
 import { CheckCircle2 } from 'lucide-react';
+import Link from 'next/link';
 import { ReactNode } from 'react';
 import Logo from '../common/Logo';
 
@@ -23,7 +24,9 @@ export default function AuthLayout({ title, subtitle, children, aside, contentCl
             <div className="absolute -bottom-32 left-10 h-96 w-96 rounded-full bg-brand-400/10 blur-3xl" />
             <div className="relative flex h-full flex-col justify-center px-16 text-white">
               {/* The orange cut: the navy lockup vanishes against bg-ink-900. */}
-              <Logo tone="orange" className="mb-10 h-auto w-64" />
+              <Link href="/" aria-label="Go to homepage" className="mb-10 w-fit focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400/60 focus-visible:ring-offset-2 focus-visible:ring-offset-ink-900">
+                <Logo tone="orange" className="h-auto w-64" />
+              </Link>
               <h2 className="max-w-md text-4xl font-bold leading-tight tracking-tight">{aside.title}</h2>
               <ul className="mt-8 space-y-4">
                 {aside.points.map((p) => (

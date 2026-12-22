@@ -7,7 +7,7 @@ import { AccountController } from "../controllers/auth.controller";
 import asyncHandler from "../middleware/asyncHandler.middleware";
 import { authenticateToken } from "../middleware/authentication.middleware";
 import { validate } from "../middleware/validate";
-import { createUserByAdminSchema, forgotPasswordSchema, loginSchema, refreshTokenSchema, resetPasswordSchema, signupSchema, verifyOtpSchema, verifyOtpByIdSchema, sendOtpSchema, verifyEmailTokenSchema } from "../schemas/userSchema";
+import { createUserByAdminSchema, forgotPasswordSchema, googleLoginSchema, loginSchema, refreshTokenSchema, resetPasswordSchema, signupSchema, verifyOtpSchema, verifyOtpByIdSchema, sendOtpSchema, verifyEmailTokenSchema } from "../schemas/userSchema";
 import { authLimiter, refreshLimiter } from "../middleware/rateLimiter.middleware";
 import authorization from "../middleware/authorization.middleware";
 import { ChangePasswordValidator, RegisterCustomerValidator, RegisterDriverValidator, Roles } from '@cms/types';
@@ -67,6 +67,37 @@ const accountController = container.get<AccountController>(
  *         description: Server error
  */
 accountRouter.post("/login", authLimiter, validate(loginSchema), asyncHandler(accountController.login));
+
+/**
+ * @swagger
+ * /auth/google:
+ *   post:
+ *     summary: Sign in with a Google ID token
+ *     description: >
+ *       Verifies a Google ID token (from the web app's Google OAuth flow) and signs in
+ *       the account with that email, provisioning a CUSTOMER account first when the
+ *       email is new (the "Sign up with Google" path).
+ *     tags: [Account]
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required: [idToken]
+ *             properties:
+ *               idToken:
+ *                 type: string
+ *                 description: The Google-issued ID token (JWT)
+ *     responses:
+ *       200:
+ *         description: Login successful
+ *       401:
+ *         description: Invalid, expired or foreign Google token
+ *       403:
+ *         description: The account with this email is deactivated
+ */
+accountRouter.post("/google", authLimiter, validate(googleLoginSchema), asyncHandler(accountController.googleLogin));
 
 /**
  * @swagger

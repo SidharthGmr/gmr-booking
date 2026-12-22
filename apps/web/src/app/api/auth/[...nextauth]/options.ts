@@ -3,6 +3,17 @@ import { UserDto } from '@cms/types';
 import axios from 'axios';
 import { NextAuthOptions } from 'next-auth';
 import CredentialsProvider from 'next-auth/providers/credentials';
+import GoogleProvider from 'next-auth/providers/google';
+
+// Server-side only (no NEXT_PUBLIC_ prefix): the client secret must never be
+// bundled into browser JavaScript. Failing loudly here beats the silent
+// OAuthSignin error an empty string produces at runtime.
+const googleClientId = process.env.GOOGLE_CLIENT_ID;
+const googleClientSecret = process.env.GOOGLE_CLIENT_SECRET;
+
+if (!googleClientId || !googleClientSecret) {
+  throw new Error('Please define GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET in apps/web/.env.local');
+}
 
 /** Refresh this far before the access token actually expires. Must stay larger
  *  than the client-side pre-emptive refresh window in `utils/auth.ts`. */
@@ -10,6 +21,10 @@ const REFRESH_SKEW_MS = 120_000;
 
 export const authOptions: NextAuthOptions = {
   providers: [
+    GoogleProvider({
+      clientId: googleClientId,
+      clientSecret: googleClientSecret,
+    }),
     CredentialsProvider({
       name: 'Credentials',
       credentials: {
@@ -58,6 +73,7 @@ export const authOptions: NextAuthOptions = {
         }
       },
     }),
+   
   ],
   secret: `${process.env.NEXTAUTH_SECRET}`,
   // callbacks: {
@@ -80,13 +96,66 @@ export const authOptions: NextAuthOptions = {
   // },
 
   callbacks: {
+    /**
+     * A Google sign-in only proves who the user is to Google — the API still has
+     * to issue its own access/refresh pair, exactly as /auth/login does for
+     * credentials. The exchange happens here so that by the time the jwt
+     * callback runs, `user` carries the API tokens whichever provider was used.
+     */
+    async signIn({ user, account }) {
+      if (account?.provider !== 'google') {
+        return true;
+      }
+
+      // Which self-service account to provision if the email is new. The OAuth
+      // round-trip to Google loses all page context, so the sign-up page leaves
+      // this short-lived cookie before redirecting (see GoogleSignInButton).
+      // The API accepts only customer/driver, so a forged cookie cannot escalate.
+      let signupRole: string | undefined;
+      try {
+        const { cookies } = await import('next/headers');
+        const roleCookie = cookies().get('g-signup-role')?.value;
+        if (roleCookie === 'driver' || roleCookie === 'customer') signupRole = roleCookie;
+      } catch {
+        // Outside a request scope (e.g. tests): fall through to the customer default.
+      }
+
+      try {
+        const response = await axios.post(
+          `${config.apiBaseUrl}/auth/google`,
+          { idToken: account.id_token, ...(signupRole && { role: signupRole }) },
+          { headers: { 'content-type': 'application/json', clientId: config.clientId } }
+        );
+
+        const data = response.data.data as { token: string; refreshToken: string; user: UserDto };
+        // Mutating `user` is the supported hand-off: NextAuth passes this same
+        // object to the jwt callback on the initial sign-in.
+        Object.assign(user, data.user, { token: data.token, refreshToken: data.refreshToken });
+        return true;
+      } catch (error) {
+        const message =
+          axios.isAxiosError(error) && error.response
+            ? error.response.data?.message || 'Google sign-in failed'
+            : 'Cannot reach the server. Please try again in a moment.';
+        // Returning a URL (instead of false) lets the login page show the real reason.
+        return `/login?error=${encodeURIComponent(message)}`;
+      }
+    },
+
     async jwt({ token, user }) {
       // 1. Initial Sign In
       if (user) {
         token = { ...token, ...user };
 
+        const apiToken = (user as any).token as string | undefined;
+        if (!apiToken) {
+          // Should not happen (both providers set it), but a missing API token
+          // must surface as a session error, not a crash in the auth route.
+          return { ...token, error: 'MissingApiToken' };
+        }
+
         // Decode the JWT to find out when it actually expires
-        const parsedToken = JSON.parse(Buffer.from((user as any).token.split('.')[1], 'base64').toString());
+        const parsedToken = JSON.parse(Buffer.from(apiToken.split('.')[1], 'base64').toString());
         token.accessTokenExpires = parsedToken.exp * 1000;
         return token;
       }

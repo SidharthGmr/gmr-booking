@@ -2,18 +2,18 @@
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
-import { AUTH_CONTROL, AUTH_FIELD, AUTH_FIELD_INVALID, AUTH_LABEL } from './auth-ui';
+import { AUTH_CONTROL, AUTH_FIELD, AUTH_FIELD_INVALID, AUTH_LABEL, AuthDivider } from './auth-ui';
+import GoogleSignInButton from './google-signin-button';
 import { toast } from '@/components/ui/use-toast';
 import { useRoleRedirect } from '@/hooks/use-role-base-redirection';
-import { cn } from '@/lib/utils';
-
+import { cn } from '@/lib/utils'; 
 import LoginSchema from '@/schema/LoginSchema';
 import { yupResolver } from '@hookform/resolvers/yup';
 import { UserDto, LoginModel } from '@cms/types';
 import { ArrowRight, Eye, EyeOff, Lock, Mail } from 'lucide-react';
 import { getSession, signIn, useSession } from 'next-auth/react';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { useForm } from 'react-hook-form';
 
@@ -21,8 +21,24 @@ export default function LoginModule() {
   const { data: session, status } = useSession();
   const { redirectToRoleBasedDashboard } = useRoleRedirect();
   const router = useRouter();
+  const searchParams = useSearchParams();
   const [showLoader, setShowLoader] = useState<boolean>(false);
   const [showPassword, setShowPassword] = useState(false);
+
+  // A failed OAuth sign-in (e.g. Google email with no account here) comes back
+  // as a redirect to /login?error=<message> — surface it, then clean the URL.
+  useEffect(() => {
+    const oauthError = searchParams.get('error');
+    if (oauthError) {
+      toast({
+        variant: 'destructive',
+        title: 'Sign-in failed',
+        description: <span>{oauthError}</span>,
+      });
+      router.replace('/login');
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [searchParams]);
 
   const form = useForm<LoginModel>({
     resolver: yupResolver(LoginSchema),
@@ -189,12 +205,8 @@ export default function LoginModule() {
           </Button>
         </form>
       </Form>
-      {/* <AuthDivider label="New here" /> */}
-      {/* <AuthAltAction href="/sign-up">Create an account</AuthAltAction> */}
-      {/*
-
-      */}
-
+      <AuthDivider label="or" />
+      <GoogleSignInButton />
       {/* <AuthFootnote>Sessions are encrypted. By signing in you agree to our terms of service and privacy policy.</AuthFootnote> */}
     </>
   );

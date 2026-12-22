@@ -25,6 +25,7 @@ import {
 } from '@cms/types';
 import ForbiddenError from '../exceptions/forbidden-error';
 import CustomError from '../exceptions/custom-error';
+import env from '../config/env';
 
 
 
@@ -117,6 +118,115 @@ export class AccountController {
 
     const user = await this.unitOfService.Account.recordLogin(loggedInUser.userId, context.ipAddress);
 
+    if (!user) {
+      throw new CustomError('Login processing failed', 500);
+    }
+
+    return res.status(200).json({
+      success: true,
+      message: 'Login successful',
+      data: {
+        token: accessToken,
+        refreshToken,
+        user: toAuthUser(user, accessToken, refreshToken),
+      },
+    });
+  };
+
+  /**
+   * Sign in with a Google ID token (from NextAuth's Google provider).
+   *
+   * Google already proved the user controls the email, so this maps that proof
+   * onto the account with that email and issues the same session pair as
+   * /auth/login. An unknown email provisions a fresh CUSTOMER account (the
+   * "Sign up with Google" path) — never a back-office role: those are minted
+   * by an admin, exactly as with form sign-up.
+   */
+  googleLogin = async (req: Request, res: Response): Promise<Response<CustomResponse<LoginResponseDto>>> => {
+    const { idToken, role } = req.body as { idToken: string; role?: 'customer' | 'driver' };
+
+    if (!env.GOOGLE_CLIENT_ID) {
+      throw new CustomError('Google sign-in is not configured on this server', 503);
+    }
+
+    // tokeninfo validates the signature and expiry; aud/iss/email_verified are
+    // checked here because those are about *our* app, not token integrity.
+    const tokenInfoResponse = await fetch(`https://oauth2.googleapis.com/tokeninfo?id_token=${encodeURIComponent(idToken)}`);
+    if (!tokenInfoResponse.ok) {
+      throw new CustomError('Invalid or expired Google token', 401);
+    }
+
+    const payload = (await tokenInfoResponse.json()) as { aud?: string; iss?: string; email?: string; email_verified?: string; name?: string };
+
+    if (payload.aud !== env.GOOGLE_CLIENT_ID) {
+      throw new CustomError('Google token was issued for a different application', 401);
+    }
+    if (payload.iss !== 'https://accounts.google.com' && payload.iss !== 'accounts.google.com') {
+      throw new CustomError('Invalid Google token issuer', 401);
+    }
+    if (!payload.email || payload.email_verified !== 'true') {
+      throw new CustomError('Your Google account email is not verified', 403);
+    }
+
+    let loggedInUser = await this.unitOfService.User.getByEmail(payload.email);
+
+    // Unknown email: this is a "Sign up with Google" — provision a self-service
+    // account on the spot (driver when the sign-up page's driver tab asked for it,
+    // customer otherwise; the schema refuses any other role). The password is
+    // random and never disclosed, so the only ways into the account are Google
+    // itself or an explicit password reset. A Google driver starts with no phone
+    // or licence: they add those from the portal, and stay PENDING until verified.
+    if (!loggedInUser) {
+      const registration = {
+        name: payload.name?.trim() || payload.email.split('@')[0] || payload.email,
+        email: payload.email,
+        phone: '',
+        password: crypto.randomBytes(32).toString('base64url'),
+      };
+      if (role === 'driver') {
+        await this.unitOfService.Account.registerDriver(registration);
+      } else {
+        await this.unitOfService.Account.registerCustomer(registration);
+      }
+      loggedInUser = await this.unitOfService.User.getByEmail(payload.email);
+      if (!loggedInUser) {
+        throw new CustomError('Account creation failed', 500);
+      }
+
+      // Only a brand-new account gets the welcome email - a returning Google
+      // sign-in is a login, not a registration.
+      this.sendWelcomeEmail(loggedInUser);
+    }
+
+    // Google vouches for the email, so a pending email-verification state is
+    // settled here rather than blocking the login. This runs before the
+    // isActive gate because verification is what activates a fresh account.
+    if (!loggedInUser.isEmailVerified) {
+      const verified = await this.unitOfService.Account.updateEmailStatus(loggedInUser.email);
+      if (verified) loggedInUser = { ...loggedInUser, isEmailVerified: verified.isEmailVerified, isActive: verified.isActive };
+    }
+
+    if (!loggedInUser.isActive) {
+      return res.status(403).json({
+        success: false,
+        message: 'Your account has been deactivated. Please contact an administrator.',
+        data: null,
+      });
+    }
+
+    const context = sessionContext(req);
+    const { accessToken, refreshToken } = await this.unitOfService.UserSession.issue(
+      {
+        id: loggedInUser.id,
+        userId: loggedInUser.userId,
+        name: loggedInUser.name,
+        email: loggedInUser.email,
+        role: loggedInUser.role,
+      },
+      context
+    );
+
+    const user = await this.unitOfService.Account.recordLogin(loggedInUser.userId, context.ipAddress);
     if (!user) {
       throw new CustomError('Login processing failed', 500);
     }
@@ -251,6 +361,28 @@ export class AccountController {
   };
 
   /**
+   * The welcome email every self-service sign-up gets (form or Google). Fire-and-forget
+   * like the admin notification: a mail failure must never fail or slow the sign-up,
+   * and the dispatcher already logs its own errors.
+   */
+  private sendWelcomeEmail = (user: UserDto): void => {
+    const esc = (value: string) => value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    const siteUrl = (process.env.APP_PUBLIC_URL || process.env.NEXT_PUBLIC_MAIN_DOMAIN_URL || process.env.JWT_ISSUER || '').replace(/\/$/, '');
+
+    void dispatchEmailAsync({
+      userId: user.userId,
+      to: user.email,
+      subject: `Welcome to ${process.env.NEXT_PUBLIC_APP_NAME || process.env.APP_NAME || 'our platform'}`,
+      templateName: 'welcome',
+      templateData: {
+        Name: esc(user.name || 'there'),
+        LoginLink: `${siteUrl}/login`,
+        SupportEmail: process.env.ADMIN_NOTIFY_EMAIL || process.env.BREVO_SENDER_EMAIL || '',
+      },
+    });
+  };
+
+  /**
    * Signs a freshly registered account in, unless the install requires email verification
    * first - in which case there is nothing to sign in with yet and only the account comes
    * back.
@@ -259,6 +391,8 @@ export class AccountController {
     if (!newUser.isActive || !newUser.isEmailVerified) {
       return res.status(201).json({ success: true, message: 'Account created. Please verify your email before signing in.', data: newUser });
     }
+
+    this.sendWelcomeEmail(newUser);
 
     const context = sessionContext(req);
     const { accessToken, refreshToken } = await this.unitOfService.UserSession.issue(

@@ -23,6 +23,16 @@ export const signupSchema = z.object({
   }),
 });
 
+export const googleLoginSchema = z.object({
+  body: z.object({
+    idToken: z.string().min(1, "Google ID token is required."),
+    // Which self-service account to provision when the email is new. Only the two
+    // public sign-up roles are accepted: an admin role in this enum would turn the
+    // Google button into an administrator factory.
+    role: z.enum(["customer", "driver"]).optional(),
+  }),
+});
+
 export const refreshTokenSchema = z.object({
   body: z.object({
     token: z.string().min(1, "Refresh token is required."),

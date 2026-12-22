@@ -12,6 +12,10 @@ export const AUTH_FIELD =
 export const AUTH_CONTROL = 'h-full w-full bg-transparent text-sm outline-none placeholder:text-muted-foreground/70 disabled:cursor-not-allowed';
 export const AUTH_FIELD_INVALID = 'border-destructive focus-within:border-destructive focus-within:ring-destructive/20';
 export const AUTH_LABEL = 'text-xs font-semibold uppercase tracking-wide text-muted-foreground';
+/** A label notched into the field's top border (the field div must also be `relative`).
+ *  It matches the field's own background so it reads as a gap in the border line. */
+export const AUTH_FLOAT_LABEL =
+  'pointer-events-none absolute -top-[7px] left-3 z-[1] bg-background px-1 text-[10px] font-semibold uppercase leading-none tracking-wide text-muted-foreground';
 
 export function AuthCard({ children, className }: { children: ReactNode; className?: string }) {
   return <div className={cn('rounded-2xl bg-card/95 p-6  backdrop-blur sm:p-8', className)}>{children}</div>;

@@ -13,12 +13,13 @@ export interface RegisterCustomerModel {
 }
 
 /**
- * A driver signs up with everything a customer does, plus the licence details the back
- * office needs to verify them. The account is created at once; the right to take bookings
- * waits on an admin.
+ * A driver signs up with the same details as a customer; the licence details the back
+ * office needs are added afterwards from the driver portal (they are optional here so a
+ * Google sign-up, which has none of them, can still create the account). The right to
+ * take bookings waits on an admin either way.
  */
 export interface RegisterDriverModel extends RegisterCustomerModel {
-  licenseNumber: string;
+  licenseNumber?: string | null;
   licenseExpiry?: Date | string | null;
   city?: string | null;
   address?: string | null;

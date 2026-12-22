@@ -46,8 +46,13 @@ export const registerCustomerFields = matchingPasswords(registerShape);
 
 export const RegisterCustomerValidator = z.object({ body: matchingPasswords(registerShape) });
 
+// Licence details are no longer collected at sign-up: a driver adds them from the
+// portal afterwards (a Google sign-up has none of them to give). They stay accepted
+// here, optionally, so an older client or script that still sends them keeps working.
 const registerDriverShape = registerShape.extend({
-  licenseNumber: z.string().trim().min(4, "Enter your driving licence number").max(50, "Licence number must be 50 characters or fewer").toUpperCase(),
+  licenseNumber: z
+    .preprocess(emptyToNull, z.string().trim().min(4, "Enter your driving licence number").max(50, "Licence number must be 50 characters or fewer").toUpperCase().nullable())
+    .optional(),
   licenseExpiry: nullableDate("Licence expiry"),
   city: z.preprocess(emptyToNull, z.string().trim().max(100).nullable()).optional(),
   address: z.preprocess(emptyToNull, z.string().trim().max(500).nullable()).optional(),

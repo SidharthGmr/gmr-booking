@@ -108,14 +108,16 @@ export class AccountService implements IAccountService {
    * carry passengers, and only an admin can close that gap.
    */
   async registerDriver(data: RegisterDriverModel): Promise<UserDto> {
-    const licenseNumber = data.licenseNumber.trim().toUpperCase();
-    const phone = data.phone.trim();
+    // Licence (and, for a Google sign-up, phone) may be absent at sign-up: the
+    // driver adds them from the portal, and the record stays PENDING until then.
+    const licenseNumber = data.licenseNumber?.trim().toUpperCase() || null;
+    const phone = data.phone?.trim() || null;
 
     // Checked before the transaction so the caller gets "that licence is already
     // registered" rather than a unique-constraint violation mapped to a generic 400.
     const [licenseTaken, phoneTaken] = await Promise.all([
-      this.unitOfWork.Driver.licenseExists(licenseNumber),
-      this.unitOfWork.Driver.phoneExists(phone),
+      licenseNumber ? this.unitOfWork.Driver.licenseExists(licenseNumber) : Promise.resolve(false),
+      phone ? this.unitOfWork.Driver.phoneExists(phone) : Promise.resolve(false),
     ]);
     if (licenseTaken) throw new ConflictError('That driving licence is already registered');
     if (phoneTaken) throw new ConflictError('That phone number is already registered to a driver');

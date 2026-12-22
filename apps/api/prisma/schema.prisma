@@ -367,16 +367,18 @@ model VehicleType {
 }
 
 /// Someone who drives a cab. `phone` and `licenseNumber` are unique because both are how a
-/// dispatcher actually identifies a driver.
+/// dispatcher actually identifies a driver. Both are nullable because a self-service
+/// sign-up (Google especially) can create the account before those details are known;
+/// the record stays PENDING until they are provided and verified.
 model Driver {
   id                 Int                @id @default(autoincrement())
   /// The login this driver signs in with. Null for a dispatch-only record created by the
   /// back office before (or without) the driver ever holding an account.
   userId             String?            @unique
   name               String             @db.VarChar(150)
-  phone              String             @unique @db.VarChar(20)
+  phone              String?            @unique @db.VarChar(20)
   email              String?            @db.VarChar(255)
-  licenseNumber      String             @unique @db.VarChar(50)
+  licenseNumber      String?            @unique @db.VarChar(50)
   licenseExpiry      DateTime?
   photoUrl           String?            @db.VarChar(1000)
   dateOfBirth        DateTime?

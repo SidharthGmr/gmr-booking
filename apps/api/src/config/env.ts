@@ -46,6 +46,11 @@ const schema = z.object({
   JWT_EMAIL_VERIFY_EXPIRES: z.string().default('1d'),
   JWT_PASSWORD_RESET_EXPIRES: z.string().default('1h'),
 
+  // Google OAuth client ID: the audience /auth/google verifies ID tokens against.
+  // Optional because installs without Google sign-in must still boot; the endpoint
+  // itself refuses when it is missing.
+  GOOGLE_CLIENT_ID: z.string().optional(),
+
   // Browser origins allowed to call this API. There is no default: a wrong
   // guess here either blocks the real UI or opens the API to every site.
   CORS_ORIGINS: originList,

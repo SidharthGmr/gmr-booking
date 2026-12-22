@@ -94,22 +94,21 @@
     --ring: var(--brand-700);
     --radius: 0.5rem;
 
-    /* The dashboard sidebar wears the brand black in every theme. It is chrome,
-       not canvas: the dark brand field is what lets the yellow current-page pill read as
-       a call to action rather than as one more tinted row. Primary is written as a
-       literal, not var(--brand-400), so the pill stays the brand yellow (#FFC21F) under
-       the red/green/sunset/royal accent themes too - "you are here" is not an accent.
-       Black text on that yellow is about 12:1; white would fail. Hover is a lighter
-       black, deliberately never yellow: yellow means "this is the page you are on",
-       and a hover borrowing it would say so falsely. */
+    /* The dashboard sidebar wears the brand black in every theme: it is chrome, not
+       canvas - the dark field is what lets the current-page pill read as a call to
+       action rather than as one more tinted row. The pill follows the brand ramp,
+       which each accent theme re-anchors, so "you are here" matches the chosen
+       palette (and stays the brand yellow in the default themes). Hover is a lighter
+       black, deliberately never the accent: the accent means "this is the page you
+       are on", and a hover borrowing it would say so falsely. */
     --sidebar-background: 0 0% 10%;
     --sidebar-foreground: 0 0% 100%;
-    --sidebar-primary: 43.7 100% 56.1%;
+    --sidebar-primary: var(--brand-400);
     --sidebar-primary-foreground: 0 0% 10%;
     --sidebar-accent: 0 0% 18%;
     --sidebar-accent-foreground: 0 0% 100%;
     --sidebar-border: 0 0% 20%;
-    --sidebar-ring: 43.7 100% 56.1%;
+    --sidebar-ring: var(--brand-400);
 
 
   
@@ -167,22 +166,21 @@
     --ring: var(--brand-400);
     --radius: 0.5rem;
 
-    /* The dashboard sidebar wears the brand black in every theme. It is chrome,
-       not canvas: the dark brand field is what lets the yellow current-page pill read as
-       a call to action rather than as one more tinted row. Primary is written as a
-       literal, not var(--brand-400), so the pill stays the brand yellow (#FFC21F) under
-       the red/green/sunset/royal accent themes too - "you are here" is not an accent.
-       Black text on that yellow is about 12:1; white would fail. Hover is a lighter
-       black, deliberately never yellow: yellow means "this is the page you are on",
-       and a hover borrowing it would say so falsely. */
+    /* The dashboard sidebar wears the brand black in every theme: it is chrome, not
+       canvas - the dark field is what lets the current-page pill read as a call to
+       action rather than as one more tinted row. The pill follows the brand ramp,
+       which each accent theme re-anchors, so "you are here" matches the chosen
+       palette (and stays the brand yellow in the default themes). Hover is a lighter
+       black, deliberately never the accent: the accent means "this is the page you
+       are on", and a hover borrowing it would say so falsely. */
     --sidebar-background: 0 0% 10%;
     --sidebar-foreground: 0 0% 100%;
-    --sidebar-primary: 43.7 100% 56.1%;
+    --sidebar-primary: var(--brand-400);
     --sidebar-primary-foreground: 0 0% 10%;
     --sidebar-accent: 0 0% 18%;
     --sidebar-accent-foreground: 0 0% 100%;
     --sidebar-border: 0 0% 20%;
-    --sidebar-ring: 43.7 100% 56.1%;
+    --sidebar-ring: var(--brand-400);
 
 
 
@@ -205,6 +203,21 @@
   }
 
   .red {
+    /* Re-anchor the brand ramp on the theme accent. `brand-*` utilities paint the
+       auth screens, the taxi portals and the public-site skin, so a theme that only
+       recolors --primary leaves all of them on the default yellow. */
+    --brand-50: 0 86% 97%;
+    --brand-100: 0 93% 94%;
+    --brand-200: 0 96% 89%;
+    --brand-300: 0 94% 82%;
+    --brand-400: 0 72% 51%;
+    --brand-500: 0 74% 42%;
+    --brand-600: 0 70% 35%;
+    --brand-700: 0 66% 30%;
+    --brand-800: 0 62% 26%;
+    --brand-900: 0 58% 22%;
+    --brand: var(--brand-400);
+
     --background: 0 0% 100%;
     --foreground: 222.2 47.4% 11.2%;
     --muted: 210 40% 96.1%;
@@ -226,22 +239,21 @@
     --ring: 0 72% 51%;
     --radius: 0.5rem;
 
-    /* The dashboard sidebar wears the brand black in every theme. It is chrome,
-       not canvas: the dark brand field is what lets the yellow current-page pill read as
-       a call to action rather than as one more tinted row. Primary is written as a
-       literal, not var(--brand-400), so the pill stays the brand yellow (#FFC21F) under
-       the red/green/sunset/royal accent themes too - "you are here" is not an accent.
-       Black text on that yellow is about 12:1; white would fail. Hover is a lighter
-       black, deliberately never yellow: yellow means "this is the page you are on",
-       and a hover borrowing it would say so falsely. */
+    /* The dashboard sidebar wears the brand black in every theme: it is chrome, not
+       canvas - the dark field is what lets the current-page pill read as a call to
+       action rather than as one more tinted row. The pill follows the brand ramp,
+       which each accent theme re-anchors, so "you are here" matches the chosen
+       palette (and stays the brand yellow in the default themes). Hover is a lighter
+       black, deliberately never the accent: the accent means "this is the page you
+       are on", and a hover borrowing it would say so falsely. */
     --sidebar-background: 0 0% 10%;
     --sidebar-foreground: 0 0% 100%;
-    --sidebar-primary: 43.7 100% 56.1%;
+    --sidebar-primary: var(--brand-400);
     --sidebar-primary-foreground: 0 0% 10%;
     --sidebar-accent: 0 0% 18%;
     --sidebar-accent-foreground: 0 0% 100%;
     --sidebar-border: 0 0% 20%;
-    --sidebar-ring: 43.7 100% 56.1%;
+    --sidebar-ring: var(--brand-400);
   
     /* Public-site skin. Kept separate from the shadcn tokens above so the public pages can be
        rebranded per store without shifting the admin UI, and so every palette below keeps a
@@ -261,6 +273,19 @@
   }
 
   .green {
+    /* Re-anchor the brand ramp on the theme accent (see .red). */
+    --brand-50: 138 76% 97%;
+    --brand-100: 141 84% 93%;
+    --brand-200: 141 79% 85%;
+    --brand-300: 142 77% 73%;
+    --brand-400: 142 71% 45%;
+    --brand-500: 142 76% 36%;
+    --brand-600: 142 72% 29%;
+    --brand-700: 142 69% 24%;
+    --brand-800: 143 64% 20%;
+    --brand-900: 144 61% 16%;
+    --brand: var(--brand-400);
+
     --background: 0 0% 100%;
     --foreground: 222.2 47.4% 11.2%;
     --muted: 210 40% 96.1%;
@@ -282,22 +307,21 @@
     --ring: 142 71% 45%;
     --radius: 0.5rem;
 
-    /* The dashboard sidebar wears the brand black in every theme. It is chrome,
-       not canvas: the dark brand field is what lets the yellow current-page pill read as
-       a call to action rather than as one more tinted row. Primary is written as a
-       literal, not var(--brand-400), so the pill stays the brand yellow (#FFC21F) under
-       the red/green/sunset/royal accent themes too - "you are here" is not an accent.
-       Black text on that yellow is about 12:1; white would fail. Hover is a lighter
-       black, deliberately never yellow: yellow means "this is the page you are on",
-       and a hover borrowing it would say so falsely. */
+    /* The dashboard sidebar wears the brand black in every theme: it is chrome, not
+       canvas - the dark field is what lets the current-page pill read as a call to
+       action rather than as one more tinted row. The pill follows the brand ramp,
+       which each accent theme re-anchors, so "you are here" matches the chosen
+       palette (and stays the brand yellow in the default themes). Hover is a lighter
+       black, deliberately never the accent: the accent means "this is the page you
+       are on", and a hover borrowing it would say so falsely. */
     --sidebar-background: 0 0% 10%;
     --sidebar-foreground: 0 0% 100%;
-    --sidebar-primary: 43.7 100% 56.1%;
+    --sidebar-primary: var(--brand-400);
     --sidebar-primary-foreground: 0 0% 10%;
     --sidebar-accent: 0 0% 18%;
     --sidebar-accent-foreground: 0 0% 100%;
     --sidebar-border: 0 0% 20%;
-    --sidebar-ring: 43.7 100% 56.1%;
+    --sidebar-ring: var(--brand-400);
   
     /* Public-site skin. Kept separate from the shadcn tokens above so the public pages can be
        rebranded per store without shifting the admin UI, and so every palette below keeps a
@@ -319,6 +343,19 @@
   /* Duotone palettes: unlike .red/.green, which recolor --primary alone, these set --primary and
      --secondary as a pair, so buttons, charts and the site hero all carry both colors. */
   .sunset {
+    /* Re-anchor the brand ramp on the primary accent (see .red). */
+    --brand-50: 33 100% 96%;
+    --brand-100: 34 100% 92%;
+    --brand-200: 32 98% 83%;
+    --brand-300: 31 97% 72%;
+    --brand-400: 24.6 95% 53.1%;
+    --brand-500: 21 90% 48%;
+    --brand-600: 17 88% 40%;
+    --brand-700: 15 79% 34%;
+    --brand-800: 15 75% 28%;
+    --brand-900: 15 70% 23%;
+    --brand: var(--brand-400);
+
     --background: 0 0% 100%;
     --foreground: 222.2 47.4% 11.2%;
     --muted: 210 40% 96.1%;
@@ -340,22 +377,21 @@
     --ring: 24.6 95% 53.1%;
     --radius: 0.5rem;
 
-    /* The dashboard sidebar wears the brand black in every theme. It is chrome,
-       not canvas: the dark brand field is what lets the yellow current-page pill read as
-       a call to action rather than as one more tinted row. Primary is written as a
-       literal, not var(--brand-400), so the pill stays the brand yellow (#FFC21F) under
-       the red/green/sunset/royal accent themes too - "you are here" is not an accent.
-       Black text on that yellow is about 12:1; white would fail. Hover is a lighter
-       black, deliberately never yellow: yellow means "this is the page you are on",
-       and a hover borrowing it would say so falsely. */
+    /* The dashboard sidebar wears the brand black in every theme: it is chrome, not
+       canvas - the dark field is what lets the current-page pill read as a call to
+       action rather than as one more tinted row. The pill follows the brand ramp,
+       which each accent theme re-anchors, so "you are here" matches the chosen
+       palette (and stays the brand yellow in the default themes). Hover is a lighter
+       black, deliberately never the accent: the accent means "this is the page you
+       are on", and a hover borrowing it would say so falsely. */
     --sidebar-background: 0 0% 10%;
     --sidebar-foreground: 0 0% 100%;
-    --sidebar-primary: 43.7 100% 56.1%;
+    --sidebar-primary: var(--brand-400);
     --sidebar-primary-foreground: 0 0% 10%;
     --sidebar-accent: 0 0% 18%;
     --sidebar-accent-foreground: 0 0% 100%;
     --sidebar-border: 0 0% 20%;
-    --sidebar-ring: 43.7 100% 56.1%;
+    --sidebar-ring: var(--brand-400);
 
     --site-hero-from: var(--primary);
     --site-hero-to: var(--secondary);
@@ -372,6 +408,19 @@
   }
 
   .royal {
+    /* Re-anchor the brand ramp on the primary accent (see .red). */
+    --brand-50: 250 100% 98%;
+    --brand-100: 251 91% 95%;
+    --brand-200: 251 95% 92%;
+    --brand-300: 252 95% 85%;
+    --brand-400: 262 83% 58%;
+    --brand-500: 263 70% 50%;
+    --brand-600: 263 69% 42%;
+    --brand-700: 264 67% 35%;
+    --brand-800: 264 63% 29%;
+    --brand-900: 264 60% 24%;
+    --brand: var(--brand-400);
+
     --background: 0 0% 100%;
     --foreground: 222.2 47.4% 11.2%;
     --muted: 210 40% 96.1%;
@@ -393,22 +442,21 @@
     --ring: 262 83% 58%;
     --radius: 0.5rem;
 
-    /* The dashboard sidebar wears the brand black in every theme. It is chrome,
-       not canvas: the dark brand field is what lets the yellow current-page pill read as
-       a call to action rather than as one more tinted row. Primary is written as a
-       literal, not var(--brand-400), so the pill stays the brand yellow (#FFC21F) under
-       the red/green/sunset/royal accent themes too - "you are here" is not an accent.
-       Black text on that yellow is about 12:1; white would fail. Hover is a lighter
-       black, deliberately never yellow: yellow means "this is the page you are on",
-       and a hover borrowing it would say so falsely. */
+    /* The dashboard sidebar wears the brand black in every theme: it is chrome, not
+       canvas - the dark field is what lets the current-page pill read as a call to
+       action rather than as one more tinted row. The pill follows the brand ramp,
+       which each accent theme re-anchors, so "you are here" matches the chosen
+       palette (and stays the brand yellow in the default themes). Hover is a lighter
+       black, deliberately never the accent: the accent means "this is the page you
+       are on", and a hover borrowing it would say so falsely. */
     --sidebar-background: 0 0% 10%;
     --sidebar-foreground: 0 0% 100%;
-    --sidebar-primary: 43.7 100% 56.1%;
+    --sidebar-primary: var(--brand-400);
     --sidebar-primary-foreground: 0 0% 10%;
     --sidebar-accent: 0 0% 18%;
     --sidebar-accent-foreground: 0 0% 100%;
     --sidebar-border: 0 0% 20%;
-    --sidebar-ring: 43.7 100% 56.1%;
+    --sidebar-ring: var(--brand-400);
 
     --site-hero-from: var(--primary);
     --site-hero-to: var(--secondary);
