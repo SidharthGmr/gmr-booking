@@ -1,6 +1,7 @@
 'use client';
 
 import DistanceExplorer from '@/components/home/distance-explorer';
+import DriverWaitingIllustration from '@/components/home/driver-waiting-illustration';
 import EmptyReturns from '@/components/home/empty-returns';
 import { BRAND, LANDING } from '@/data/theme.config';
 import { useTranslations } from '@/i18n/locale-provider';
@@ -193,16 +194,22 @@ export default function Landing() {
         <div className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:py-20">
           <h2 className="max-w-2xl text-3xl font-bold tracking-tight text-ink-900 sm:text-4xl">{t('home.features.heading')}</h2>
 
-          <div className="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
-            {features.map(({ key, icon: Icon }) => (
-              <div key={key} className="rounded-2xl border border-ink-100 bg-white p-6 shadow-card">
-                <div aria-hidden className="flex h-11 w-11 items-center justify-center rounded-xl bg-brand-100 text-brand-700">
-                  <Icon className="h-5 w-5" />
+          {/* The four cards fold to a 2x2 beside the illustration. Picture second on a
+              narrow screen: what the product does should come before a drawing of it. */}
+          <div className="mt-10 grid gap-8 lg:grid-cols-[minmax(0,440px)_1fr] lg:items-center">
+            <DriverWaitingIllustration label={t('home.features.illustrationAlt')} className="order-2 h-auto w-full lg:order-1" />
+
+            <div className="order-1 grid gap-5 sm:grid-cols-2 lg:order-2">
+              {features.map(({ key, icon: Icon }) => (
+                <div key={key} className="rounded-2xl border border-ink-100 bg-white p-6 shadow-card">
+                  <div aria-hidden className="flex h-11 w-11 items-center justify-center rounded-xl bg-brand-100 text-brand-700">
+                    <Icon className="h-5 w-5" />
+                  </div>
+                  <h3 className="mt-4 text-base font-semibold text-ink-900">{t(`home.features.${key}.title`)}</h3>
+                  <p className="mt-2 text-sm leading-relaxed text-ink-600">{t(`home.features.${key}.body`)}</p>
                 </div>
-                <h3 className="mt-4 text-base font-semibold text-ink-900">{t(`home.features.${key}.title`)}</h3>
-                <p className="mt-2 text-sm leading-relaxed text-ink-600">{t(`home.features.${key}.body`)}</p>
-              </div>
-            ))}
+              ))}
+            </div>
           </div>
         </div>
       </section>

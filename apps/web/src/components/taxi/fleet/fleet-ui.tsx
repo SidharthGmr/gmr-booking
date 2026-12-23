@@ -1,5 +1,6 @@
 'use client';
 
+import { formatTime12 } from '@/components/common/time-select';
 import { Badge, type BadgeTone } from '@/components/taxi/ui';
 import {
   FLEET_BOOKING_STATUS_LABELS,
@@ -9,7 +10,8 @@ import {
   FleetBookingStatusEnum,
   FleetTripType,
   FleetTripTypeEnum,
-  fleetBookableDates,
+  fleetToday,
+  fleetTomorrow,
 } from '@cms/types';
 import { MoveRight, Repeat } from 'lucide-react';
 
@@ -68,8 +70,17 @@ export const minutesInFleetDay = (value: Date | string): number => {
 };
 
 /** "Full day" or "10:00 - 14:00". */
+/*
+ * Slots read back in 12-hour time, because that is the clock the office and its drivers
+ * use. `fleetTime` stays 24-hour: it also seeds the form's own values, and the schema
+ * stores "HH:mm". Only what a person reads is converted.
+ *
+ * This is every slot on the fleet screens, the driver's WhatsApp brief included - a form
+ * that offers "2:30 PM" and a message that says "14:30" would be the same booking in two
+ * languages.
+ */
 export const formatSlot = (b: Pick<FleetBookingDto, 'isFullDay' | 'slotStart' | 'slotEnd'>): string =>
-  b.isFullDay ? 'Full day' : `${fleetTime(b.slotStart)} - ${fleetTime(b.slotEnd)}`;
+  b.isFullDay ? 'Full day' : `${formatTime12(fleetTime(b.slotStart))} - ${formatTime12(fleetTime(b.slotEnd))}`;
 
 /** "Tue, 9 Dec" for a YYYY-MM-DD date (or a timestamp, read in the fleet zone). */
 export const formatFleetDate = (value: Date | string): string => {
@@ -81,9 +92,15 @@ export const formatFleetDate = (value: Date | string): string => {
 /** The YYYY-MM-DD a timestamp falls on, in the fleet zone - for comparing against bookingDate. */
 export const fleetDateOf = (value: Date | string): string => new Intl.DateTimeFormat('en-CA', { timeZone: FLEET_TIME_ZONE }).format(new Date(value));
 
-/** Today / Tomorrow with their dates - the whole booking horizon. */
+/**
+ * Today / Tomorrow with their dates - the two quick picks, not the whole horizon.
+ *
+ * The counter books months ahead now, so these are shortcuts beside the calendar rather
+ * than the complete list of choices they once were.
+ */
 export const fleetDays = (): { value: string; label: string; sub: string }[] => {
-  const [today, tomorrow] = fleetBookableDates();
+  const today = fleetToday();
+  const tomorrow = fleetTomorrow();
   return [
     { value: today, label: 'Today', sub: formatFleetDate(today) },
     { value: tomorrow, label: 'Tomorrow', sub: formatFleetDate(tomorrow) },

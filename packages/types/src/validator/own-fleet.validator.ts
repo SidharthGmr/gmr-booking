@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { FLEET_BOOKING_HORIZON_DAYS, FLEET_TIME_ZONE, FleetBookingStatusEnum, FleetTripActionEnum, FleetTripTypeEnum } from "../enum/own-fleet.enum";
+import { FLEET_BOOKING_HORIZON_MONTHS, FLEET_TIME_ZONE, FleetBookingStatusEnum, FleetTripActionEnum, FleetTripTypeEnum } from "../enum/own-fleet.enum";
 
 const emptyToNull = (v: unknown) => (v === "" || v == null ? null : v);
 
@@ -15,14 +15,34 @@ const YYYY_MM_DD = /^\d{4}-\d{2}-\d{2}$/;
  */
 export const fleetToday = (now: Date = new Date()): string => new Intl.DateTimeFormat("en-CA", { timeZone: FLEET_TIME_ZONE }).format(now);
 
-/** The days the counter may book, in order: today, then tomorrow. */
-export const fleetBookableDates = (now: Date = new Date()): string[] => {
-  const dates: string[] = [];
-  for (let offset = 0; offset <= FLEET_BOOKING_HORIZON_DAYS; offset += 1) {
-    dates.push(fleetToday(new Date(now.getTime() + offset * 86_400_000)));
-  }
-  return dates;
+/** Tomorrow in the fleet's zone - the second of the counter's two quick-pick days. */
+export const fleetTomorrow = (now: Date = new Date()): string => fleetToday(new Date(now.getTime() + 86_400_000));
+
+/**
+ * The last date the counter may book, as YYYY-MM-DD.
+ *
+ * Built from today's fleet-local date rather than by adding milliseconds, so the horizon
+ * lands on the same day of the month two months out whatever the months in between are
+ * worth. A 31st clamps to the target month's last day instead of rolling into the month
+ * after it: day 0 of the following month is that last day, which is what the first Date
+ * here works out.
+ */
+export const fleetLastBookableDate = (now: Date = new Date()): string => {
+  const [year, month, day] = fleetToday(now).split("-").map(Number) as [number, number, number];
+  const lastDayOfTarget = new Date(Date.UTC(year, month - 1 + FLEET_BOOKING_HORIZON_MONTHS + 1, 0)).getUTCDate();
+  const target = new Date(Date.UTC(year, month - 1 + FLEET_BOOKING_HORIZON_MONTHS, Math.min(day, lastDayOfTarget)));
+  return target.toISOString().slice(0, 10);
 };
+
+/**
+ * Whether the counter may book this date: today or later, up to the horizon.
+ *
+ * A range check, not a list: the window is about sixty days wide now, and building every
+ * date in it to run `includes` would be wasted work on every single validation. YYYY-MM-DD
+ * sorts the same way as the calendar, so plain string comparison is the whole rule.
+ */
+export const fleetIsBookableDate = (date: string, now: Date = new Date()): boolean =>
+  date >= fleetToday(now) && date <= fleetLastBookableDate(now);
 
 /** Now, as HH:mm in the fleet's time zone - for "the start must still be in the future". */
 export const fleetNowTime = (now: Date = new Date()): string =>
@@ -97,7 +117,11 @@ const fleetBookingShape = z.object({
     .max(20, "Phone number must be 20 characters or fewer")
     .regex(/^[0-9+\-\s()]+$/, "Phone number may only contain digits and + - ( )"),
   fromAddress: z.string().trim().min(3, "Enter where the trip starts").max(500, "Address must be 500 characters or fewer"),
+  fromLatitude: z.preprocess(emptyToNull, z.coerce.number().min(-90).max(90).nullable()).optional(),
+  fromLongitude: z.preprocess(emptyToNull, z.coerce.number().min(-180).max(180).nullable()).optional(),
   toAddress: z.string().trim().min(3, "Enter where the trip ends").max(500, "Address must be 500 characters or fewer"),
+  toLatitude: z.preprocess(emptyToNull, z.coerce.number().min(-90).max(90).nullable()).optional(),
+  toLongitude: z.preprocess(emptyToNull, z.coerce.number().min(-180).max(180).nullable()).optional(),
   tripType: z.nativeEnum(FleetTripTypeEnum).optional(),
   bookingDate: z.string().regex(YYYY_MM_DD, "Pick a date"),
   isFullDay: z.coerce.boolean().optional(),
@@ -105,7 +129,7 @@ const fleetBookingShape = z.object({
   endTime: z.preprocess(emptyToNull, z.string().regex(HH_MM, "End time must be HH:mm").nullable()).optional(),
   returnTime: z.preprocess(emptyToNull, z.string().regex(HH_MM, "Return time must be HH:mm").nullable()).optional(),
   price: z.coerce.number({ message: "Enter the price" }).positive("The price must be more than zero").max(99999999, "That price is too large"),
-  notes: z.preprocess(emptyToNull, z.string().trim().max(2000).nullable()).optional(),
+  advanceAmount: z.preprocess(emptyToNull, z.coerce.number().min(0, "An advance cannot be negative").max(99999999, "That advance is too large").nullable()).optional(),
   returnForBookingId: z.preprocess(emptyToNull, z.coerce.number().int().positive().nullable()).optional(),
 });
 
@@ -126,10 +150,22 @@ const bookingRules = <T extends z.ZodTypeAny>(schema: T) =>
       const endTime = value['endTime'] as string | null | undefined;
       const returnTime = value['returnTime'] as string | null | undefined;
       const tripType = value['tripType'] as string | undefined;
+      const price = value['price'];
+      const advanceAmount = value['advanceAmount'];
+
+      // Taking more up front than the trip costs is always a typo, and it would make the
+      // balance negative on every screen that shows one.
+      if (price != null && advanceAmount != null && Number(advanceAmount) > Number(price)) {
+        ctx.addIssue({ code: 'custom', path: ['advanceAmount'], message: 'The advance cannot be more than the price' });
+      }
 
       if (bookingDate !== undefined) {
-        if (!fleetBookableDates().includes(bookingDate)) {
-          ctx.addIssue({ code: 'custom', path: ['bookingDate'], message: 'Bookings can only be made for today or tomorrow' });
+        if (!fleetIsBookableDate(bookingDate)) {
+          ctx.addIssue({
+            code: 'custom',
+            path: ['bookingDate'],
+            message: `Bookings run from today up to ${fleetLastBookableDate()} - a past date cannot be booked`,
+          });
         }
       }
 

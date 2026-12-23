@@ -59,7 +59,11 @@ export interface IFleetBookingRepository {
       customerName: string;
       customerPhone: string;
       fromAddress: string;
+      fromLatitude: number | null;
+      fromLongitude: number | null;
       toAddress: string;
+      toLatitude: number | null;
+      toLongitude: number | null;
       tripType: string;
       bookingDate: Date;
       isFullDay: boolean;
@@ -67,7 +71,7 @@ export interface IFleetBookingRepository {
       slotEnd: Date;
       returnAt: Date | null;
       price: number;
-      notes: string | null;
+      advanceAmount: number | null;
       /** The trip whose empty return this fills; linked in the same transaction. */
       returnForBookingId: number | null;
     },

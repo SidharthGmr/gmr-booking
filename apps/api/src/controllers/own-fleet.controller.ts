@@ -19,7 +19,7 @@ import {
   UpdateFleetBookingStatusModel,
   UpdateFleetCarModel,
   UpdateFleetDriverModel,
-  fleetBookableDates,
+  fleetToday,
 } from '@cms/types';
 import { Request, Response } from 'express';
 import { container } from '../config/ioc.config';
@@ -197,13 +197,13 @@ export class OwnFleetController {
 
   getSchedule = async (req: Request, res: Response): Promise<Response<CustomResponse<FleetScheduleRowDto[]>>> => {
     // Defaults to today in the fleet's zone, so an empty query is never an empty board.
-    const date = (req.query['date'] as string | undefined) || fleetBookableDates()[0]!;
+    const date = (req.query['date'] as string | undefined) || fleetToday();
     const data = await this.unitOfService.OwnFleet.getSchedule(date);
     return res.status(200).json({ success: true, message: 'Schedule fetched successfully', data });
   };
 
   getAvailability = async (req: Request, res: Response): Promise<Response<CustomResponse<FleetAvailabilityDto[]>>> => {
-    const date = (req.query['date'] as string | undefined) || fleetBookableDates()[0]!;
+    const date = (req.query['date'] as string | undefined) || fleetToday();
     const isFullDay = parseBoolQuery(req.query['isFullDay']) === true;
     const startTime = req.query['startTime'] as string | undefined;
     const endTime = req.query['endTime'] as string | undefined;

@@ -875,24 +875,24 @@ enum NotificationType {
 
 // ------------------------------------------------------------------ own fleet
 
- /// A car the company owns outright.
- ///
- /// Kept apart from `Vehicle`, which belongs to a partner driver and is what the public
- /// booking flow quotes against. These never appear in a customer-facing list: they are
- /// rented at the counter, by a person, at a price that person agrees.
+/// A car the company owns outright.
+///
+/// Kept apart from `Vehicle`, which belongs to a partner driver and is what the public
+/// booking flow quotes against. These never appear in a customer-facing list: they are
+/// rented at the counter, by a person, at a price that person agrees.
 model FleetCar {
-  id                 Int       @id @default(autoincrement())
-  registrationNumber String    @unique
+  id                 Int     @id @default(autoincrement())
+  registrationNumber String  @unique
   make               String?
   model              String?
   manufactureYear    Int?
   color              String?
-  seatingCapacity    Int       @default(4)
+  seatingCapacity    Int     @default(4)
   /// Optional: the class this car is equivalent to, for the counter's own reference.
   vehicleTypeId      Int?
   /// Who normally drives it. The booking form starts here and can be overridden.
   defaultDriverId    Int?
-  isActive           Boolean   @default(true)
+  isActive           Boolean @default(true)
   notes              String?
 
   createdById String?
@@ -910,10 +910,10 @@ model FleetCar {
   @@index([defaultDriverId])
 }
 
- /// An employed driver.
- ///
- /// They have no login at all - no `userId`, nothing in `users`. They work from the trip
- /// link the office sends them, which is why that token has to be unguessable.
+/// An employed driver.
+///
+/// They have no login at all - no `userId`, nothing in `users`. They work from the trip
+/// link the office sends them, which is why that token has to be unguessable.
 model FleetDriver {
   id            Int       @id @default(autoincrement())
   name          String
@@ -935,13 +935,13 @@ model FleetDriver {
   @@index([isActive])
 }
 
- /// A counter rental of an own car.
- ///
- /// `slotStart`/`slotEnd` carry the window the car is held for, with a full day stored as
- /// the whole of `bookingDate`. Storing both as timestamps rather than as a flag plus two
- /// optional times means the clash test is one comparison - `start < otherEnd AND end >
- /// otherStart` - for every kind of booking, and back-to-back slots fall out of it correctly
- /// instead of needing a special case.
+/// A counter rental of an own car.
+///
+/// `slotStart`/`slotEnd` carry the window the car is held for, with a full day stored as
+/// the whole of `bookingDate`. Storing both as timestamps rather than as a flag plus two
+/// optional times means the clash test is one comparison - `start < otherEnd AND end >
+/// otherStart` - for every kind of booking, and back-to-back slots fall out of it correctly
+/// instead of needing a special case.
 model FleetBooking {
   id        Int                @id @default(autoincrement())
   reference String             @unique
@@ -954,19 +954,26 @@ model FleetBooking {
   customerName  String
   customerPhone String
 
-  fromAddress String
-  toAddress   String
+  fromAddress   String
+  fromLatitude  Decimal? @db.Decimal(10, 7)
+  fromLongitude Decimal? @db.Decimal(10, 7)
+  toAddress     String
+  toLatitude    Decimal? @db.Decimal(10, 7)
+  toLongitude   Decimal? @db.Decimal(10, 7)
 
   /// Midnight UTC of the booked calendar date, so "everything on the 11th" is an exact
   /// equality test no offset change can disturb. The window actually held is slotStart/slotEnd.
   bookingDate DateTime
-  isFullDay   Boolean  @default(false)
+  isFullDay   Boolean   @default(false)
   slotStart   DateTime
   slotEnd     DateTime
   /// Round trips only: when the customer leaves the destination to come back.
   returnAt    DateTime?
 
-  price Decimal @db.Decimal(10, 2)
+  price         Decimal  @db.Decimal(10, 2)
+  /// What the customer has already paid. Never more than `price`; the balance is the
+  /// difference, and is not stored because a stored total and a stored balance can disagree.
+  advanceAmount Decimal? @db.Decimal(10, 2)
 
   /// Unguessable; whoever holds it can see the trip, so it is rotated rather than reused.
   tripToken String @unique
@@ -977,7 +984,6 @@ model FleetBooking {
   cancelledAt DateTime?
 
   cancellationReason String?
-  notes              String?
 
   /// Set when a one-way car is driving home empty, cleared when it reaches base.
   returningEmptyAt DateTime?

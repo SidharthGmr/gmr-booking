@@ -79,6 +79,12 @@ export function BookingMap({
       const map = L.map(containerRef.current, {
         center: DEFAULT_CENTER,
         zoom: DEFAULT_ZOOM,
+        // The on-map credit is turned off at the owner's instruction. Note that attributing
+        // OpenStreetMap is a condition of the default tile URL's licence, so whoever runs
+        // this install is responsible for crediting the tile source another way - a line in
+        // the page footer, or a provider whose terms do not require it (both NEXT_PUBLIC_MAP_TILE_URL
+        // and NEXT_PUBLIC_MAP_TILE_ATTRIBUTION are env-driven, so swapping provider is config).
+        attributionControl: false,
         // The map sits inside a scrolling booking form; wheel-zoom would swallow the scroll
         // that was meant for the page. The +/- control and pinch-zoom both still work.
         scrollWheelZoom: false,

@@ -58,7 +58,11 @@ export interface FleetBookingDto {
   customerPhone: string;
 
   fromAddress: string;
+  fromLatitude: number | null;
+  fromLongitude: number | null;
   toAddress: string;
+  toLatitude: number | null;
+  toLongitude: number | null;
 
   /** The calendar day, in the fleet's time zone. */
   bookingDate: Date | string;
@@ -70,6 +74,10 @@ export interface FleetBookingDto {
   returnAt: Date | string | null;
 
   price: number;
+  /** What the customer has already paid, if anything. */
+  advanceAmount: number | null;
+  /** price - advanceAmount. Derived on read so the two can never disagree. */
+  balanceAmount: number;
 
   car: FleetBookingSummaryDto;
 
@@ -85,9 +93,6 @@ export interface FleetBookingDto {
   /** The return leg sold off this trip's empty drive home, if one was. */
   returnBookingId: number | null;
   returnBookingReference: string | null;
-
-  /** Internal only. Never present on anything a trip link serves. */
-  notes: string | null;
 
   /**
    * The credential inside the driver's trip link (/trip/<token>).

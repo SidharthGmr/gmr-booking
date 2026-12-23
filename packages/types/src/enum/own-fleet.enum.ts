@@ -97,8 +97,12 @@ export const FLEET_TRIP_CONFIRM_ACTIONS: FleetTripAction[] = ['DROPPED', 'COMPLE
  */
 export const FLEET_TIME_ZONE = 'Asia/Kolkata';
 
-/** How far ahead the counter may book. Today and tomorrow, and nothing else. */
-export const FLEET_BOOKING_HORIZON_DAYS = 1;
+/**
+ * How far ahead the counter may book: today, through the same day-of-month this many
+ * calendar months out. Months rather than days because the horizon is quoted to customers
+ * in months ("we take bookings two months ahead"), and a day count drifts against that.
+ */
+export const FLEET_BOOKING_HORIZON_MONTHS = 2;
 
 /** A trip link dies at the end of the day after the booking's date. */
 export const FLEET_TRIP_LINK_GRACE_DAYS = 1;

@@ -1,6 +1,7 @@
 'use client';
 
 import { cn } from '@/lib/utils';
+import { Slot, Slottable } from '@radix-ui/react-slot';
 import { AlertTriangle, Inbox, Loader2 } from 'lucide-react';
 import { forwardRef, type ButtonHTMLAttributes, type HTMLAttributes, type ReactNode } from 'react';
 
@@ -41,18 +42,30 @@ export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   loading?: boolean;
   icon?: ReactNode;
   fullWidth?: boolean;
+  /**
+   * Put this button's styling on its child instead of rendering a `<button>`.
+   *
+   * For navigation: wrapping a `<Link>` gives a real anchor, so the control can be
+   * middle-clicked, opened in a new tab and copied, which an onClick that calls
+   * router.push cannot. Pass exactly one element as the child.
+   */
+  asChild?: boolean;
 }
 
 export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button(
-  { variant = 'primary', size = 'md', loading, icon, fullWidth, className, children, disabled, ...props },
+  { variant = 'primary', size = 'md', loading, icon, fullWidth, className, children, disabled, asChild = false, ...props },
   ref
 ) {
+  const Comp = asChild ? Slot : 'button';
   return (
-    <button
+    <Comp
       ref={ref}
       // A loading button is disabled too: the second click is always the one that
       // double-submits, and it arrives before any spinner has registered with the user.
-      disabled={disabled || loading}
+      //
+      // Only on a real button, though: `disabled` means nothing to an anchor and React
+      // would pass it through to the DOM as a stray attribute.
+      {...(asChild ? {} : { disabled: disabled || loading })}
       className={cn(
         'inline-flex items-center justify-center font-semibold transition-all duration-150',
         'disabled:pointer-events-none disabled:opacity-50',
@@ -65,8 +78,9 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
       {...props}
     >
       {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : icon}
-      {children}
-    </button>
+      {/* Slottable lets the icon sit beside the child's own content rather than replacing it. */}
+      <Slottable>{children}</Slottable>
+    </Comp>
   );
 });
 

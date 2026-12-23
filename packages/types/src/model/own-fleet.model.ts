@@ -41,7 +41,12 @@ export interface CreateFleetBookingModel {
   customerName: string;
   customerPhone: string;
   fromAddress: string;
+  /** From the place search, when one was used. A hand-typed address has no fix. */
+  fromLatitude?: number | null;
+  fromLongitude?: number | null;
   toAddress: string;
+  toLatitude?: number | null;
+  toLongitude?: number | null;
   tripType?: FleetTripType;
   /** The day, as YYYY-MM-DD in the fleet's time zone. Today or tomorrow only. */
   bookingDate: string;
@@ -52,7 +57,8 @@ export interface CreateFleetBookingModel {
   /** HH:mm. Required for a round trip: when the customer heads back. */
   returnTime?: string | null;
   price: number;
-  notes?: string | null;
+  /** Taken at the counter. Never more than `price`; the balance is the difference. */
+  advanceAmount?: number | null;
   /** Set when this rental is the return leg sold off another trip's empty drive home. */
   returnForBookingId?: number | null;
 }

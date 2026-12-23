@@ -165,7 +165,8 @@
       "ledger": {
         "title": "One book for the agency",
         "body": "Trips, drivers, and what each one brought in, kept in one place - so the day closes without a notebook and a calculator."
-      }
+      },
+      "illustrationAlt": "A driver waiting beside his cab, looking for a ride"
     },
     "steps": {
       "eyebrow": "How it works",
@@ -291,5 +292,13 @@
       "cta": "Open a fleet account",
       "tagline": "Dispatch, drivers and empty returns, in one place."
     }
+  },
+  "notFound": {
+    "code": "404",
+    "title": "This road doesn't go anywhere.",
+    "body": "The page you asked for is not here. It may have moved, or the link may be wrong.",
+    "home": "Back to home",
+    "book": "Book a cab",
+    "contact": "Contact us"
   }
 }

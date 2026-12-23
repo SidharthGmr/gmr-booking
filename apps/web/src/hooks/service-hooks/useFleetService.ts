@@ -24,6 +24,7 @@ const unitOfService = container.get<IUnitOfService>(TYPES.IUnitOfService);
 
 const BOOKING_KEYS = {
   bookings: ['FleetService.getBookings'] as const,
+  booking: ['FleetService.getBookingById'] as const,
   schedule: ['FleetService.getSchedule'] as const,
   returningEmpty: ['FleetService.getReturningEmpty'] as const,
 };
@@ -32,6 +33,20 @@ export function useFleetBookings(params?: FleetBookingFilterParams) {
   return useQuery({
     queryKey: [...BOOKING_KEYS.bookings, params],
     queryFn: async () => (await unitOfService.FleetService.getBookings(params)).data.data,
+  });
+}
+
+/**
+ * One booking, for the edit page.
+ *
+ * The list cannot stand in for this: an edit page can be opened by its URL, in a new tab or
+ * after a reload, with no list in the cache to read from.
+ */
+export function useFleetBooking(id: number | null) {
+  return useQuery({
+    queryKey: [...BOOKING_KEYS.booking, id],
+    enabled: Number.isFinite(id) && (id ?? 0) > 0,
+    queryFn: async () => (await unitOfService.FleetService.getBookingById(id!)).data.data,
   });
 }
 
@@ -85,6 +100,8 @@ function useInvalidateBookingViews() {
     void queryClient.invalidateQueries({ queryKey: BOOKING_KEYS.bookings });
     void queryClient.invalidateQueries({ queryKey: BOOKING_KEYS.schedule });
     void queryClient.invalidateQueries({ queryKey: BOOKING_KEYS.returningEmpty });
+    // The edit page reads this one; without it, saving and reopening shows the old values.
+    void queryClient.invalidateQueries({ queryKey: BOOKING_KEYS.booking });
   };
 }
 

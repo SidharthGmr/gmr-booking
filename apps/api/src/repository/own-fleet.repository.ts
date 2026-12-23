@@ -86,7 +86,11 @@ export const fleetBookingSelect = {
   customerName: true,
   customerPhone: true,
   fromAddress: true,
+  fromLatitude: true,
+  fromLongitude: true,
   toAddress: true,
+  toLatitude: true,
+  toLongitude: true,
   bookingDate: true,
   isFullDay: true,
   slotStart: true,
@@ -101,7 +105,7 @@ export const fleetBookingSelect = {
   returningEmptyAt: true,
   backAtBaseAt: true,
   returnBookingId: true,
-  notes: true,
+  advanceAmount: true,
   tripToken: true,
   createdAt: true,
   updatedAt: true,
@@ -117,9 +121,20 @@ const carLabel = (car: { registrationNumber: string; make: string | null; model:
 
 export const toFleetBookingDto = (row: FleetBookingRow): FleetBookingDto => {
   const { car, driver, returnBooking, carId, driverId, ...rest } = row;
+  const price = toNumber(rest.price);
+  // Prisma hands Decimals back as Decimal objects, so every money and coordinate column is
+  // converted here rather than at each call site.
+  const advanceAmount = rest.advanceAmount == null ? null : toNumber(rest.advanceAmount);
   return {
     ...rest,
-    price: toNumber(rest.price),
+    price,
+    advanceAmount,
+    // Derived, never stored: a stored total and a stored balance can drift apart.
+    balanceAmount: Math.max(0, Number((price - (advanceAmount ?? 0)).toFixed(2))),
+    fromLatitude: rest.fromLatitude == null ? null : toNumber(rest.fromLatitude),
+    fromLongitude: rest.fromLongitude == null ? null : toNumber(rest.fromLongitude),
+    toLatitude: rest.toLatitude == null ? null : toNumber(rest.toLatitude),
+    toLongitude: rest.toLongitude == null ? null : toNumber(rest.toLongitude),
     car: {
       carId,
       registrationNumber: car.registrationNumber,
@@ -477,7 +492,11 @@ export class FleetBookingRepository implements IFleetBookingRepository {
       customerName: string;
       customerPhone: string;
       fromAddress: string;
+      fromLatitude: number | null;
+      fromLongitude: number | null;
       toAddress: string;
+      toLatitude: number | null;
+      toLongitude: number | null;
       tripType: string;
       bookingDate: Date;
       isFullDay: boolean;
@@ -485,7 +504,7 @@ export class FleetBookingRepository implements IFleetBookingRepository {
       slotEnd: Date;
       returnAt: Date | null;
       price: number;
-      notes: string | null;
+      advanceAmount: number | null;
       /**
        * The trip whose empty drive home this rental fills.
        *
@@ -529,7 +548,11 @@ export class FleetBookingRepository implements IFleetBookingRepository {
           customerName: data.customerName,
           customerPhone: data.customerPhone,
           fromAddress: data.fromAddress,
+          fromLatitude: data.fromLatitude,
+          fromLongitude: data.fromLongitude,
           toAddress: data.toAddress,
+          toLatitude: data.toLatitude,
+          toLongitude: data.toLongitude,
           tripType: data.tripType as never,
           bookingDate: data.bookingDate,
           isFullDay: data.isFullDay,
@@ -537,7 +560,7 @@ export class FleetBookingRepository implements IFleetBookingRepository {
           slotEnd: data.slotEnd,
           returnAt: data.returnAt,
           price: data.price,
-          notes: data.notes,
+          advanceAmount: data.advanceAmount,
           createdById: actorUserId,
         },
         select: fleetBookingSelect,

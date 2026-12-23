@@ -23,7 +23,7 @@ import {
   UpdateFleetBookingModel,
   UpdateFleetCarModel,
   UpdateFleetDriverModel,
-  fleetBookableDates,
+  fleetToday,
   type FleetBookingStatus,
   type FleetTripAction,
 } from "@cms/types";
@@ -263,7 +263,11 @@ export class OwnFleetService implements IOwnFleetService {
         customerName: model.customerName.trim(),
         customerPhone: model.customerPhone.trim(),
         fromAddress: model.fromAddress.trim(),
+        fromLatitude: model.fromLatitude ?? null,
+        fromLongitude: model.fromLongitude ?? null,
         toAddress: model.toAddress.trim(),
+        toLatitude: model.toLatitude ?? null,
+        toLongitude: model.toLongitude ?? null,
         tripType: model.tripType ?? FleetTripTypeEnum.OneWay,
         bookingDate: dayKey(model.bookingDate),
         isFullDay,
@@ -271,7 +275,7 @@ export class OwnFleetService implements IOwnFleetService {
         slotEnd,
         returnAt: model.returnTime ? zonedInstant(model.bookingDate, model.returnTime) : null,
         price: model.price,
-        notes: model.notes ?? null,
+        advanceAmount: model.advanceAmount ?? null,
         returnForBookingId: model.returnForBookingId ?? null,
       },
       actorUserId
@@ -352,9 +356,13 @@ export class OwnFleetService implements IOwnFleetService {
       ...(model.customerName !== undefined && { customerName: model.customerName.trim() }),
       ...(model.customerPhone !== undefined && { customerPhone: model.customerPhone.trim() }),
       ...(model.fromAddress !== undefined && { fromAddress: model.fromAddress.trim() }),
+      ...(model.fromLatitude !== undefined && { fromLatitude: model.fromLatitude }),
+      ...(model.fromLongitude !== undefined && { fromLongitude: model.fromLongitude }),
       ...(model.toAddress !== undefined && { toAddress: model.toAddress.trim() }),
+      ...(model.toLatitude !== undefined && { toLatitude: model.toLatitude }),
+      ...(model.toLongitude !== undefined && { toLongitude: model.toLongitude }),
       ...(model.price !== undefined && { price: model.price }),
-      ...(model.notes !== undefined && { notes: model.notes }),
+      ...(model.advanceAmount !== undefined && { advanceAmount: model.advanceAmount }),
       ...(model.tripType !== undefined && { tripType: model.tripType as never }),
       returnAt,
       ...(movesInTime && {
@@ -664,16 +672,21 @@ export class OwnFleetService implements IOwnFleetService {
 
     const now = new Date();
     const nextHalfHour = new Date(Math.ceil(now.getTime() / 1_800_000) * 1_800_000);
-    const today = fleetBookableDates(now)[0]!;
+    const today = fleetToday(now);
 
     return {
       carId: booking.car.carId,
       driverId: booking.car.driverId,
       customerName: '',
       customerPhone: '',
-      // Reversed: the car is at the drop and heading back to where it started.
+      // Reversed: the car is at the drop and heading back to where it started. The fixes
+      // swap with the addresses, or the draft would open with the map pointing the wrong way.
       fromAddress: booking.toAddress,
+      fromLatitude: booking.toLatitude,
+      fromLongitude: booking.toLongitude,
       toAddress: booking.fromAddress,
+      toLatitude: booking.fromLatitude,
+      toLongitude: booking.fromLongitude,
       tripType: FleetTripTypeEnum.OneWay,
       bookingDate: today,
       isFullDay: false,

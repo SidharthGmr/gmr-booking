@@ -1,21 +1,19 @@
 'use client';
 
+
+import { useRouter } from 'next/navigation';
 import { messageOf } from '@/components/taxi/format';
 import { Avatar, Badge, Button, Card, CardBody, CardHeader, EmptyState, ErrorState, LoadingState, Stat } from '@/components/taxi/ui';
 import {
-  useCreateFleetBooking,
   useFleetBookings,
   useFleetSchedule,
   useMarkBackAtBase,
-  useReturnLegDraft,
   useReturningEmpty,
   useRotateTripToken,
   useSetFleetBookingStatus,
-  useUpdateFleetBooking,
 } from '@/hooks/service-hooks/useFleetService';
 import { cn } from '@/lib/utils';
 import {
-  CreateFleetBookingModel,
   FLEET_BOOKING_STATUS_LABELS,
   FleetBookingDto,
   FleetBookingStatus,
@@ -43,7 +41,7 @@ import {
 } from 'lucide-react';
 import { useState } from 'react';
 import { formatMoney } from '../format';
-import { FleetBookingForm, isEditable } from './booking-form';
+import { isEditable } from './booking-form';
 import {
   BLOCK_COLORS,
   DayToggle,
@@ -56,6 +54,7 @@ import {
   tripLinkUrl,
   whatsAppTripUrl,
 } from './fleet-ui';
+import Link from 'next/link';
 
 const MINUTES_IN_DAY = 24 * 60;
 const STATUSES: FleetBookingStatus[] = ['CONFIRMED', 'ON_TRIP', 'COMPLETED', 'CANCELLED'];
@@ -213,7 +212,7 @@ function DaySchedule({ date, onBook, onOpen }: { date: string; onBook: (carId: n
 }
 
 /** Cars driving home empty after a one-way drop - each one a return trip waiting to be sold. */
-function ReturningEmptyCard({ onBookReturn, pendingReturnId }: { onBookReturn: (item: ReturningEmptyDto) => void; pendingReturnId: number | null }) {
+function ReturningEmptyCard({ onBookReturn }: { onBookReturn: (item: ReturningEmptyDto) => void }) {
   const board = useReturningEmpty();
   const backAtBase = useMarkBackAtBase();
   const items = board.data ?? [];
@@ -250,7 +249,7 @@ function ReturningEmptyCard({ onBookReturn, pendingReturnId }: { onBookReturn: (
             </div>
             <div className="flex shrink-0 gap-2">
               {!item.returnBookingReference && (
-                <Button size="sm" loading={pendingReturnId === item.bookingId} onClick={() => onBookReturn(item)}>
+                <Button size="sm" onClick={() => onBookReturn(item)}>
                   <Plus className="h-3.5 w-3.5" />
                   Book return customer
                 </Button>
@@ -272,57 +271,44 @@ function ReturningEmptyCard({ onBookReturn, pendingReturnId }: { onBookReturn: (
   );
 }
 
-type FormTarget = {
-  booking?: FleetBookingDto;
-  carId?: number;
-  returnDraft?: CreateFleetBookingModel;
-  returnOf?: { registrationNumber: string; driverName: string; emptyAt: string };
-} | null;
-
 export default function FleetBookingsScreen() {
+  const router = useRouter();
   const [day, setDay] = useState<string | undefined>(fleetToday());
   const [status, setStatus] = useState<FleetBookingStatus | undefined>(undefined);
   const [page, setPage] = useState(1);
-  const [form, setForm] = useState<FormTarget>(null);
   const [cancelling, setCancelling] = useState<FleetBookingDto | null>(null);
   const [cancelReason, setCancelReason] = useState('');
   const [copiedId, setCopiedId] = useState<number | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
-  const [formError, setFormError] = useState<string | null>(null);
 
   const bookings = useFleetBookings({ page, recordPerPage: PAGE_SIZE, bookingDate: day, status });
   // The same query the schedule board runs; the stats row reads it from the cache.
   const schedule = useFleetSchedule(day ?? null);
 
-  const create = useCreateFleetBooking();
-  const update = useUpdateFleetBooking();
   const setBookingStatus = useSetFleetBookingStatus();
   const rotate = useRotateTripToken();
-  const returnDraft = useReturnLegDraft();
 
-  const closeForm = () => {
-    setForm(null);
-    setFormError(null);
+  /*
+   * The form is a page of its own now, so every way in is a link.
+   *
+   * Only ids and a date travel in the query string - never a customer's or driver's name or
+   * an address. A URL is kept in history and written to server logs, and none of that
+   * belongs there; the page asks the API for whatever else it needs.
+   */
+  const newBookingHref = (carId?: number) => {
+    const query = new URLSearchParams();
+    if (carId) query.set('carId', String(carId));
+    if (day) query.set('date', day);
+    const qs = query.toString();
+    return `/admin/fleet/bookings/new${qs ? `?${qs}` : ''}`;
   };
 
-  const saveBooking = (model: CreateFleetBookingModel) => {
-    setFormError(null);
-    const onError = (error: unknown) => setFormError(messageOf(error, 'We could not save that booking.'));
-    if (form?.booking) update.mutate({ id: form.booking.id, model }, { onSuccess: closeForm, onError });
-    else create.mutate(model, { onSuccess: closeForm, onError });
-  };
+  const openForm = (href: string) => router.push(href);
 
-  /** The return-leg form opens with the API's reversed draft, not a blank page. */
+  /** The return leg: the page asks the API for the reversed draft behind this id. */
   const openReturnForm = (item: ReturningEmptyDto) => {
     setProblem(null);
-    returnDraft.mutate(item.bookingId, {
-      onSuccess: (draft) =>
-        setForm({
-          returnDraft: draft,
-          returnOf: { registrationNumber: item.registrationNumber, driverName: item.driverName, emptyAt: item.emptyAt },
-        }),
-      onError: (error) => setProblem(messageOf(error, 'We could not prepare the return leg.')),
-    });
+    router.push(`/admin/fleet/bookings/new?returnFor=${item.bookingId}`);
   };
 
   const copyLink = async (b: FleetBookingDto) => {
@@ -360,16 +346,25 @@ export default function FleetBookingsScreen() {
           <div className="min-w-0 flex-1">
             <p className="mb-1.5 text-[11px] font-semibold uppercase tracking-[0.18em] text-brand-300">Own fleet</p>
             <h1 className="text-2xl font-extrabold tracking-tight text-white">Fleet bookings</h1>
-            <p className="mb-0 mt-1 text-sm text-ink-300">Counter rentals of the company&apos;s own cars. Bookings can be made for today or tomorrow.</p>
+            <p className="mb-0 mt-1 text-sm text-ink-300">Counter rentals of the company&apos;s own cars. Bookings can be taken from today up to two months ahead.</p>
           </div>
-          <Button onClick={() => setForm({ carId: undefined })} className="shrink-0">
+          {/* <Button onClick={() => openForm(newBookingHref())} className="shrink-0">
             <Plus className="h-4 w-4" />
             New booking
+          </Button> */}
+
+             <Button asChild className="shrink-0" >
+            <Link href="/admin/fleet/bookings/new">
+              <Plus className="h-4 w-4" />
+                New booking
+            </Link>
           </Button>
+
+
         </div>
       </section>
 
-      <ReturningEmptyCard onBookReturn={openReturnForm} pendingReturnId={returnDraft.isPending ? (returnDraft.variables ?? null) : null} />
+      <ReturningEmptyCard onBookReturn={openReturnForm} />
 
       <div className="flex flex-wrap items-center justify-between gap-3">
         <DayToggle
@@ -434,7 +429,11 @@ export default function FleetBookingsScreen() {
               </div>
             }
           />
-          <DaySchedule date={day} onBook={(carId) => setForm({ carId })} onOpen={(b) => isEditable(b) && setForm({ booking: b })} />
+          <DaySchedule
+            date={day}
+            onBook={(carId) => openForm(newBookingHref(carId))}
+            onOpen={(b) => isEditable(b) && openForm(`/admin/fleet/bookings/${b.id}/edit`)}
+          />
         </Card>
       )}
 
@@ -552,7 +551,7 @@ export default function FleetBookingsScreen() {
                         </Button>
                       )}
                       {isEditable(b) && (
-                        <Button size="sm" variant="ghost" title="Edit" onClick={() => setForm({ booking: b })}>
+                        <Button size="sm" variant="ghost" title="Edit" onClick={() => openForm(`/admin/fleet/bookings/${b.id}/edit`)}>
                           <Pencil className="h-3.5 w-3.5" />
                         </Button>
                       )}
@@ -594,19 +593,6 @@ export default function FleetBookingsScreen() {
           </CardBody>
         )}
       </Card>
-
-      <FleetBookingForm
-        open={form !== null}
-        booking={form?.booking ?? null}
-        returnDraft={form?.returnDraft ?? null}
-        returnOf={form?.returnOf ?? null}
-        initialCarId={form?.carId}
-        initialDate={day}
-        pending={create.isPending || update.isPending}
-        serverError={formError}
-        onClose={closeForm}
-        onSubmit={saveBooking}
-      />
 
       {/* Cancel, with a reason the customer may hear quoted back */}
       {cancelling && (

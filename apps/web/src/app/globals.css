@@ -685,3 +685,107 @@ html[lang='hi'] .uppercase {
   text-transform: none;
   letter-spacing: normal;
 }
+
+/*
+ * The driver-waiting illustration on the home page.
+ *
+ * Everything here is behind prefers-reduced-motion: the scene has to say "a driver waiting on
+ * a job" as a still drawing, and the movement only makes that easier to read. Only transform
+ * and opacity are animated, so each one stays on the compositor and none of it forces layout.
+ * transform-box: fill-box makes a percentage transform-origin mean the shape's own box rather
+ * than the whole SVG viewport, which is what SVG defaults to.
+ */
+@media (prefers-reduced-motion: no-preference) {
+  /* The route runs out toward a job that has not been found yet. */
+  .gw-route {
+    animation: gw-route-flow 2.4s linear infinite;
+  }
+
+  /* The pin hangs at the far end, waiting to be filled. */
+  .gw-pin {
+    animation: gw-pin-bob 3.2s ease-in-out infinite;
+  }
+
+  /* The cab is parked with the engine running. */
+  .gw-cab {
+    animation: gw-cab-idle 4.5s ease-in-out infinite;
+  }
+
+  /* His phone is awake, and the search on it is live. */
+  .gw-screen {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: gw-screen-wake 2.8s ease-in-out infinite;
+  }
+
+  .gw-scan {
+    transform-box: fill-box;
+    transform-origin: left center;
+    animation: gw-scan-pulse 2.4s ease-in-out infinite;
+  }
+}
+
+@keyframes gw-route-flow {
+  to {
+    stroke-dashoffset: -16;
+  }
+}
+
+@keyframes gw-pin-bob {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-7px);
+  }
+}
+
+@keyframes gw-cab-idle {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-2.5px);
+  }
+}
+
+@keyframes gw-screen-wake {
+  0%,
+  100% {
+    opacity: 0.55;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+@keyframes gw-scan-pulse {
+  0%,
+  100% {
+    transform: scaleX(1);
+    opacity: 1;
+  }
+  50% {
+    transform: scaleX(0.68);
+    opacity: 0.75;
+  }
+}
+
+/* The zero in the 404 lockup: a wheel that keeps turning while the page waits. Inside the
+   reduced-motion guard with the rest - a decorative loop is exactly what that setting is
+   asking about, and the glyph reads the same standing still. */
+@keyframes gw-wheel-roll {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .gw-wheel {
+    transform-box: fill-box;
+    transform-origin: 50% 50%;
+    animation: gw-wheel-roll 9s linear infinite;
+  }
+}
