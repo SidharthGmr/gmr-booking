@@ -144,6 +144,8 @@ export class OwnFleetController {
         carId: parseIntQuery(req.query['carId']),
         driverId: parseIntQuery(req.query['driverId']),
         bookingDate: req.query['bookingDate'] as string | undefined,
+        startDate: req.query['startDate'] as string | undefined,
+        endDate: req.query['endDate'] as string | undefined,
         search: req.query['search'] as string | undefined,
         page: parseIntQuery(req.query['page']),
         recordPerPage: parseIntQuery(req.query['recordPerPage']),

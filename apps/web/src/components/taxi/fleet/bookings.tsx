@@ -29,6 +29,7 @@ import {
   CheckCheck,
   Home,
   Link2,
+  ListChecks,
   MessageCircle,
   Pencil,
   Play,
@@ -44,6 +45,7 @@ import { formatMoney } from '../format';
 import { isEditable } from './booking-form';
 import {
   BLOCK_COLORS,
+  STATUS_DOTS,
   DayToggle,
   FleetStatusBadge,
   TripTypeBadge,
@@ -60,13 +62,8 @@ const MINUTES_IN_DAY = 24 * 60;
 const STATUSES: FleetBookingStatus[] = ['CONFIRMED', 'ON_TRIP', 'COMPLETED', 'CANCELLED'];
 const PAGE_SIZE = 20;
 
-/** Solid marker per status: the filter dots and each list row's accent bar. */
-const STATUS_DOTS: Record<FleetBookingStatus, string> = {
-  CONFIRMED: 'bg-sky-500',
-  ON_TRIP: 'bg-amber-400',
-  COMPLETED: 'bg-emerald-500',
-  CANCELLED: 'bg-ink-300',
-};
+/** How many recent bookings the strip at the foot of the desk shows. */
+const RECENT_COUNT = 5;
 
 /** A car's registration, drawn as the number plate it is. */
 function Plate({ number }: { number: string }) {
@@ -282,6 +279,16 @@ export default function FleetBookingsScreen() {
   const [problem, setProblem] = useState<string | null>(null);
 
   const bookings = useFleetBookings({ page, recordPerPage: PAGE_SIZE, bookingDate: day, status });
+
+  /*
+   * The last few rentals taken, whatever day they are for and whatever is on the chart above.
+   *
+   * Deliberately not filtered: the box above answers "who is out today", and this one
+   * answers "what came in lately" - tying it to the same date would make it a copy of its
+   * neighbour on a busy day and blank on a quiet one. Anything more than a glance belongs
+   * to /admin/fleet/bookings/all, which is built for searching.
+   */
+  const recent = useFleetBookings({ page: 1, recordPerPage: RECENT_COUNT });
   // The same query the schedule board runs; the stats row reads it from the cache.
   const schedule = useFleetSchedule(day ?? null);
 
@@ -333,6 +340,7 @@ export default function FleetBookingsScreen() {
   const rows = bookings.data?.data ?? [];
   const total = bookings.data?.totalRecord ?? 0;
   const lastPage = Math.max(1, Math.ceil(total / PAGE_SIZE));
+  const recentRows = recent.data?.data ?? [];
   const today = fleetToday();
 
   return (
@@ -376,38 +384,47 @@ export default function FleetBookingsScreen() {
           extra="All dates"
         />
 
-        {/* Status filter: one segmented pill, each status wearing its chart colour. */}
-        <div className="inline-flex flex-wrap gap-1 rounded-2xl border border-ink-100 bg-card p-1 shadow-card">
-          <button
-            type="button"
-            onClick={() => {
-              setStatus(undefined);
-              setPage(1);
-            }}
-            className={cn(
-              'rounded-xl px-3.5 py-2 text-xs font-semibold transition',
-              status === undefined ? 'bg-ink-900 text-white shadow-sm' : 'text-ink-600 hover:bg-ink-100'
-            )}
-          >
-            All
-          </button>
-          {STATUSES.map((s) => (
+        <div className="flex flex-wrap items-center gap-2">
+          {/* Status filter: one segmented pill, each status wearing its chart colour. */}
+          <div className="inline-flex flex-wrap gap-1 rounded-2xl border border-ink-100 bg-card p-1 shadow-card">
             <button
-              key={s}
               type="button"
               onClick={() => {
-                setStatus(s);
+                setStatus(undefined);
                 setPage(1);
               }}
               className={cn(
-                'flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-semibold transition',
-                status === s ? 'bg-ink-900 text-white shadow-sm' : 'text-ink-600 hover:bg-ink-100'
+                'rounded-xl px-3.5 py-2 text-xs font-semibold transition',
+                status === undefined ? 'bg-ink-900 text-white shadow-sm' : 'text-ink-600 hover:bg-ink-100'
               )}
             >
-              <span aria-hidden className={cn('h-1.5 w-1.5 rounded-full', STATUS_DOTS[s])} />
-              {FLEET_BOOKING_STATUS_LABELS[s]}
+              All
             </button>
-          ))}
+            {STATUSES.map((s) => (
+              <button
+                key={s}
+                type="button"
+                onClick={() => {
+                  setStatus(s);
+                  setPage(1);
+                }}
+                className={cn(
+                  'flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-semibold transition',
+                  status === s ? 'bg-ink-900 text-white shadow-sm' : 'text-ink-600 hover:bg-ink-100'
+                )}
+              >
+                <span aria-hidden className={cn('h-1.5 w-1.5 rounded-full', STATUS_DOTS[s])} />
+                {FLEET_BOOKING_STATUS_LABELS[s]}
+              </button>
+            ))}
+          </div>
+
+          <Button asChild variant="secondary" size="sm">
+            <Link href="/admin/fleet/bookings/all">
+              <ListChecks className="h-4 w-4" />
+              All bookings
+            </Link>
+          </Button>
         </div>
       </div>
 
@@ -444,6 +461,12 @@ export default function FleetBookingsScreen() {
       )}
 
       <Card className="overflow-hidden">
+        <CardHeader
+          title={day ? `Bookings - ${formatFleetDate(day)}` : 'Bookings'}
+          description={
+            bookings.isLoading ? 'Loading' : `${total} ${total === 1 ? 'booking' : 'bookings'}${status ? ` - ${FLEET_BOOKING_STATUS_LABELS[status].toLowerCase()}` : ''}`
+          }
+        />
         {bookings.isLoading ? (
           <LoadingState label="Loading bookings" />
         ) : bookings.isError ? (
@@ -591,6 +614,51 @@ export default function FleetBookingsScreen() {
               </Button>
             </div>
           </CardBody>
+        )}
+      </Card>
+
+      {/* The last few taken, at a glance - a compact strip, not a second copy of the list
+          above: one line each, and anything more goes to the register. */}
+      <Card className="overflow-hidden">
+        <CardHeader
+          title="Latest bookings"
+          description={`The ${RECENT_COUNT} most recently booked rentals, whatever day they run.`}
+          action={
+            <Button asChild variant="ghost" size="sm">
+              <Link href="/admin/fleet/bookings/all">
+                View all
+                <ArrowRight className="h-3.5 w-3.5" />
+              </Link>
+            </Button>
+          }
+        />
+        {recent.isLoading ? (
+          <LoadingState label="Loading recent bookings" />
+        ) : recent.isError ? (
+          <ErrorState onRetry={() => void recent.refetch()} />
+        ) : recentRows.length === 0 ? (
+          <EmptyState title="Nothing booked yet" body="New rentals will show up here as they are taken." />
+        ) : (
+          <ul className="m-0 list-none divide-y divide-ink-100 p-0">
+            {recentRows.map((b) => (
+              <li key={b.id}>
+                <Link
+                  href={`/admin/fleet/bookings/${b.id}/edit`}
+                  className="relative flex flex-wrap items-center gap-x-4 gap-y-1.5 px-5 py-3 no-underline transition-colors hover:bg-ink-50/60"
+                >
+                  <span aria-hidden className={cn('absolute inset-y-2.5 left-0 w-1 rounded-r-full', STATUS_DOTS[b.status])} />
+                  <span className="font-mono text-xs font-semibold text-ink-900">{b.reference}</span>
+                  <span className="min-w-0 flex-1 truncate text-sm font-semibold text-ink-900">{b.customerName}</span>
+                  <span className="hidden min-w-0 max-w-[16rem] flex-1 truncate text-xs text-ink-500 md:block" title={`${b.fromAddress} to ${b.toAddress}`}>
+                    {b.fromAddress} &rarr; {b.toAddress}
+                  </span>
+                  <span className="whitespace-nowrap text-xs text-ink-500">{formatFleetDate(b.bookingDate)}</span>
+                  <span className="whitespace-nowrap text-sm font-semibold text-ink-900">{formatMoney(b.price)}</span>
+                  <FleetStatusBadge status={b.status} />
+                </Link>
+              </li>
+            ))}
+          </ul>
         )}
       </Card>
 

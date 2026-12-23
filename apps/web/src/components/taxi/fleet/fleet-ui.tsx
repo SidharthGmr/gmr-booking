@@ -32,6 +32,14 @@ export const STATUS_TONES: Record<FleetBookingStatus, BadgeTone> = {
 };
 
 /** Block colours on the day schedule bars - stronger fills than the badges so thin slots stay visible. */
+/** Solid marker per status: filter dots, list row accents and table cells. */
+export const STATUS_DOTS: Record<FleetBookingStatus, string> = {
+  CONFIRMED: 'bg-sky-500',
+  ON_TRIP: 'bg-amber-400',
+  COMPLETED: 'bg-emerald-500',
+  CANCELLED: 'bg-ink-300',
+};
+
 export const BLOCK_COLORS: Record<FleetBookingStatus, string> = {
   CONFIRMED: 'bg-gradient-to-b from-sky-500 to-sky-600 text-white',
   ON_TRIP: 'bg-gradient-to-b from-amber-300 to-amber-400 text-ink-900',

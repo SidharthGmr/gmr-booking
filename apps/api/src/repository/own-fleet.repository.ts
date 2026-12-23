@@ -383,6 +383,15 @@ class ReturnLegTaken extends Error {
   }
 }
 
+/**
+ * Midnight UTC of a calendar day, the form every `bookingDate` is stored in.
+ *
+ * Accepts the `YYYY-MM-DD` the API is given and the Date a caller may pass instead, so a
+ * filter never compares a timestamp against a day key and quietly drops that whole day.
+ */
+const dayKey = (value: Date | string): Date =>
+  typeof value === 'string' ? new Date(`${value.slice(0, 10)}T00:00:00.000Z`) : new Date(`${value.toISOString().slice(0, 10)}T00:00:00.000Z`);
+
 export class FleetBookingRepository implements IFleetBookingRepository {
   async findAll(filters?: FleetBookingFilterParams): Promise<ListResponseDto<FleetBookingDto>> {
     const where: Prisma.FleetBookingWhereInput = { deletedAt: null };
@@ -390,8 +399,15 @@ export class FleetBookingRepository implements IFleetBookingRepository {
     if (filters?.carId != null) where.carId = filters.carId;
     if (filters?.driverId != null) where.driverId = filters.driverId;
     if (filters?.bookingDate) {
-      const day = new Date(`${filters.bookingDate}T00:00:00.000Z`);
-      where.bookingDate = day;
+      where.bookingDate = dayKey(filters.bookingDate);
+    } else if (filters?.startDate || filters?.endDate) {
+      // A window of days, for the register's date filter. Both ends are inclusive, which is
+      // what a person picking "1 Jan to 31 Jan" means; `bookingDate` is already midnight UTC
+      // of the calendar day, so comparing against another day key needs no time arithmetic.
+      where.bookingDate = {
+        ...(filters.startDate ? { gte: dayKey(filters.startDate) } : {}),
+        ...(filters.endDate ? { lte: dayKey(filters.endDate) } : {}),
+      };
     }
     if (filters?.search) {
       where.OR = [
