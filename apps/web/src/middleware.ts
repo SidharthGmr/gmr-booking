@@ -49,6 +49,16 @@ export default withAuth(function middleware(req) {
   }
 },
   {
+    /*
+     * next-auth/middleware does not read `pages` from authOptions - it has its own copy,
+     * and falls back to the built-in /api/auth/signin when none is given. That built-in
+     * page has no error boundary under the App Router, so turning an signed-out visitor
+     * away from /admin/... rendered "missing required error components" instead of a
+     * login form. Both this and authOptions.pages must name the same page.
+     */
+    pages: {
+      signIn: '/login',
+    },
     callbacks: {
       authorized: ({ token }) => {
         return !!token;

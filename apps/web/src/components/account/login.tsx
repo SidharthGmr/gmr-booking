@@ -14,7 +14,7 @@ import { ArrowRight, Eye, EyeOff, Lock, Mail } from 'lucide-react';
 import { getSession, signIn, useSession } from 'next-auth/react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useForm } from 'react-hook-form';
 
 export default function LoginModule() {
@@ -35,7 +35,7 @@ export default function LoginModule() {
         title: 'Sign-in failed',
         description: <span>{oauthError}</span>,
       });
-      router.replace('/login');
+      router.replace(callbackUrl ? `/login?callbackUrl=${encodeURIComponent(callbackUrl)}` : '/login');
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [searchParams]);
@@ -50,11 +50,38 @@ export default function LoginModule() {
 
   const { handleSubmit } = form;
 
+  /**
+   * Where to go once signed in.
+   *
+   * The middleware appends ?callbackUrl= when it turns someone away from a page they asked
+   * for, and returning them to it beats dropping them on a dashboard they then have to
+   * navigate out of. Only same-site paths are honoured: an absolute URL, or a
+   * protocol-relative "//somewhere.else", would turn this form into an open redirect that
+   * anyone could point at their own page.
+   */
+  const callbackUrl = useMemo(() => {
+    const raw = searchParams.get('callbackUrl');
+    if (!raw) return null;
+    try {
+      const decoded = decodeURIComponent(raw);
+      return decoded.startsWith('/') && !decoded.startsWith('//') ? decoded : null;
+    } catch {
+      return null;
+    }
+  }, [searchParams]);
+
+  const goOnward = (roles: string[]) => {
+    if (callbackUrl) {
+      router.replace(callbackUrl);
+      return;
+    }
+    redirectToRoleBasedDashboard(roles);
+  };
+
   // Redirect to role-based dashboard if user is already logged in
   useEffect(() => {
     if (session && session?.user?.role) {
-      const roles = session?.user?.role ? [session?.user?.role] : [];
-      redirectToRoleBasedDashboard(roles);
+      goOnward([session.user.role]);
     }
   }, [status, session, router]);
 
@@ -101,7 +128,7 @@ export default function LoginModule() {
               localStorage.setItem('profilePicture', user.profileImageUrl || (session?.user as any)?.image || '');
             }
 
-            redirectToRoleBasedDashboard([user.role]);
+            goOnward([user.role]);
             return;
           }
 

@@ -212,6 +212,8 @@ export const authOptions: NextAuthOptions = {
   // Enable debug messages in the console if you are having problems
   debug: config.environment !== 'production',
   pages: {
-    signIn: '/',
+    // The real login screen. '/' sent a signed-out visitor to the public homepage, which
+    // has no sign-in form on it, leaving them to find /login themselves.
+    signIn: '/login',
   },
 };
