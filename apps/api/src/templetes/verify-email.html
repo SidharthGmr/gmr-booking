@@ -1,21 +1,65 @@
-<!--preheader: Confirm your email address to finish setting up your {{PlatformName}} account.-->
-<!--footer: You received this email because an account was created on {{WebsiteUrl}}.-->
+<!--preheader: One tap to confirm {{email}} and your {{PlatformName}} account is ready.-->
+<!--footer: You received this email because this address was used to create a {{PlatformName}} account.-->
 
-<h1 class="ink" style="margin:0;font-size:22px;line-height:1.3;font-weight:700;letter-spacing:-0.2px;color:#0f172a;">Confirm your email</h1>
-<p class="body-text" style="margin:14px 0 0 0;font-size:15px;line-height:1.7;color:#475569;">Hi {{name}}, one last step - confirm this address and your {{PlatformName}} account is ready to use.</p>
-
-<table role="presentation" cellpadding="0" cellspacing="0" border="0" align="center" style="margin:28px auto 6px auto;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
   <tr>
-    <td align="center" bgcolor="#092a55" style="border-radius:10px;background:#092a55;">
-      <a href="{{verifyUrl}}" target="_blank" style="display:inline-block;padding:14px 36px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Arial,Helvetica,sans-serif;font-size:15px;font-weight:700;color:#ffffff;text-decoration:none;border-radius:10px;">Verify my email</a>
+    <td style="padding:0 0 18px 0;">
+      <span class="eyebrow" style="display:inline-block;padding:5px 12px;background:#eaf7e2;border-radius:999px;font-size:11px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;color:#4f9d25;">One step left</span>
     </td>
   </tr>
 </table>
 
-<p class="muted" style="margin:22px 0 0 0;font-size:12px;line-height:1.7;color:#94a3b8;">This link expires in {{expiresIn}}. If the button does not work, paste this into your browser:</p>
-<p style="margin:6px 0 0 0;font-size:12px;line-height:1.6;word-break:break-all;"><a href="{{verifyUrl}}" target="_blank" style="color:#092a55;text-decoration:underline;">{{verifyUrl}}</a></p>
+<h1 class="ink" style="margin:0;font-size:26px;line-height:1.25;font-weight:800;letter-spacing:-0.4px;color:#01353c;">Confirm your email</h1>
+
+<p class="body-text" style="margin:14px 0 0 0;font-size:15px;line-height:1.7;color:#39646a;">
+  Hi {{name}}, your {{PlatformName}} account is created. Confirm the address below and you can sign in straight away.
+</p>
+
+<!-- The address being confirmed, stated plainly. This is how someone tells a signup they made
+     from one made with their address by somebody else - and it is the single most useful thing
+     a verification email can show. -->
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:22px 0 0 0;">
+  <tr>
+    <td class="panel" bgcolor="#f6f9f9" align="center" style="background:#f6f9f9;border:1px solid #d6e0e1;border-radius:12px;padding:16px 20px;">
+      <p class="muted" style="margin:0;font-size:11px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;color:#81999c;">Verifying</p>
+      <p class="ink" style="margin:5px 0 0 0;font-size:16px;font-weight:700;color:#01353c;word-break:break-all;">{{email}}</p>
+    </td>
+  </tr>
+</table>
+
+<!-- Bulletproof button. The fill sits on the <td> and mso-padding-alt repeats the padding
+     there, because Outlook's Word engine will not honour padding on an inline-block anchor. -->
+<table role="presentation" cellpadding="0" cellspacing="0" border="0" align="center" style="margin:28px auto 0 auto;">
+  <tr>
+    <td align="center" bgcolor="#93e85e" style="border-radius:12px;background:#93e85e;mso-padding-alt:15px 42px;">
+      <a href="{{verifyUrl}}" target="_blank" style="display:inline-block;padding:15px 42px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Arial,Helvetica,sans-serif;font-size:15px;font-weight:800;color:#01353c;text-decoration:none;border-radius:12px;">Verify my email</a>
+    </td>
+  </tr>
+</table>
+
+<p class="muted" style="margin:14px 0 0 0;font-size:12px;line-height:1.6;text-align:center;color:#81999c;">
+  This link expires in {{expiresIn}}.
+</p>
+
+<!-- The token makes this URL about 400 characters, so it is boxed and set small: still
+     copyable for anyone whose client strips the button, but never the loudest thing here. -->
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:22px 0 0 0;">
+  <tr>
+    <td class="panel" bgcolor="#f6f9f9" style="background:#f6f9f9;border:1px solid #d6e0e1;border-radius:10px;padding:12px 14px;">
+      <p class="muted" style="margin:0 0 5px 0;font-size:11px;line-height:1.5;color:#81999c;">Button not working? Paste this into your browser:</p>
+      <p style="margin:0;font-size:11px;line-height:1.55;word-break:break-all;">
+        <a class="link-soft" href="{{verifyUrl}}" target="_blank" style="color:#39646a;text-decoration:underline;">{{verifyUrl}}</a>
+      </p>
+    </td>
+  </tr>
+</table>
 
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:24px 0 0 0;">
-  <tr><td class="rule" style="border-top:1px solid #e2e8f0;font-size:0;line-height:0;height:1px;">&nbsp;</td></tr>
+  <tr>
+    <td class="rule" height="1" style="height:1px;font-size:0;line-height:0;border-top:1px solid #d6e0e1;">&nbsp;</td>
+  </tr>
 </table>
-<p class="muted" style="margin:16px 0 0 0;font-size:13px;line-height:1.7;color:#94a3b8;">Did not create this account? Ignore this email and nothing further will happen.</p>
+
+<p class="muted" style="margin:16px 0 0 0;font-size:13px;line-height:1.7;color:#81999c;">
+  Didn't create a {{PlatformName}} account? Ignore this email - nothing happens until the button above is used, and the link expires on its own.
+</p>

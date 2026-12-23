@@ -21,13 +21,15 @@ export const dispatchEmailAsync = async ({ userId, to, subject, html, templateNa
       // Every templated email carries the brand: logo, name, site link and year, in both
       // placeholder casings the templates use. Values the caller sends always win.
       const siteUrl = (env.APP_PUBLIC_URL || "").replace(/\/$/, "");
+      // Images come from the public site, links from this install - see EMAIL_ASSET_BASE_URL.
+      const assetUrl = env.EMAIL_ASSET_BASE_URL.replace(/\/$/, "");
       const year = String(new Date().getFullYear());
       const brandDefaults = {
         appName: env.APP_NAME,
         PlatformName: env.APP_NAME,
         siteUrl,
         WebsiteUrl: siteUrl,
-        logoUrl: `${siteUrl}/logo-full-light.png`,
+        logoUrl: `${assetUrl}/logo-full-light.png`,
         year,
         Year: year,
       };

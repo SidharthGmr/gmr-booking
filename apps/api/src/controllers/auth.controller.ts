@@ -3,6 +3,7 @@ import crypto from 'crypto';
 import { Request, Response } from 'express';
 import jwt from 'jsonwebtoken';
 import config from '../config';
+import logger from '../utils/logger';
 import { container } from '../config/ioc.config';
 import { MISSING_USER_ID } from '../constants/responses';
 import { TYPES } from '../config/ioc.types';
@@ -26,8 +27,6 @@ import {
 import ForbiddenError from '../exceptions/forbidden-error';
 import CustomError from '../exceptions/custom-error';
 import env from '../config/env';
-
-
 
 import IUnitOfService from '../services/interfaces/iunitof.service';
 import { isExpired } from '../utils/timeExpiry.util';
@@ -195,7 +194,7 @@ export class AccountController {
 
       // Only a brand-new account gets the welcome email - a returning Google
       // sign-in is a login, not a registration.
-      this.sendWelcomeEmail(loggedInUser);
+      void this.sendWelcomeEmail(loggedInUser);
     }
 
     // Google vouches for the email, so a pending email-verification state is
@@ -276,7 +275,6 @@ export class AccountController {
       issuer: config.jwt.issuer,
     });
 
-
     const signupTokenUpdted = await this.unitOfService.Account.updateToken(newUser.userId, token);
     const otpUser = await this.unitOfService.User.getUserOtp(newUser.userId);
 
@@ -288,20 +286,23 @@ export class AccountController {
     // as the entire body and the template never rendered. The link now travels as template data.
     const esc = (value: string) => value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
     // Email clients need absolute image URLs; the light logo cut reads on the navy masthead.
-    const siteUrl = (process.env.APP_PUBLIC_URL || process.env.NEXT_PUBLIC_MAIN_DOMAIN_URL || process.env.JWT_ISSUER || '').replace(/\/$/, '');
-    const expiresIn = String(config.jwt.emailVerifyExpires).replace(/^(\d+)([smhd])$/, (_, n, u) => `${n} ${({ s: 'second', m: 'minute', h: 'hour', d: 'day' } as Record<string, string>)[u]}${n === '1' ? '' : 's'}`);
+    const siteUrl = (env.APP_PUBLIC_URL || config.jwt.issuer || '').replace(/\/$/, '');
+    const expiresIn = String(config.jwt.emailVerifyExpires).replace(
+      /^(\d+)([smhd])$/,
+      (_, n, u) => `${n} ${({ s: 'second', m: 'minute', h: 'hour', d: 'day' } as Record<string, string>)[u]}${n === '1' ? '' : 's'}`
+    );
 
     dispatchEmailAsync({
       userId: signupTokenUpdted.userId,
       to: signupTokenUpdted.email,
-      subject: `Verify your email · ${process.env.NEXT_PUBLIC_APP_NAME}`,
+      subject: `Verify your email · ${env.APP_NAME}`,
       templateName: 'verify-email',
       templateData: {
-        appName: process.env.NEXT_PUBLIC_APP_NAME || 'CMS',
+        appName: env.APP_NAME,
         name: esc(newUser.name || 'there'),
+        email: esc(signupTokenUpdted.email),
         verifyUrl: `${process.env.JWT_ISSUER}/verify-email?token=${token}`,
         siteUrl: siteUrl,
-        logoUrl: `${siteUrl}/logo-full-light.png`,
         expiresIn,
         year: String(new Date().getFullYear()),
       },
@@ -309,7 +310,7 @@ export class AccountController {
 
     // dispatchEmailAsync({
     //   to: otpUser.email,
-    //   subject: `Your ${process.env.NEXT_PUBLIC_APP_NAME} verification code`,
+    //   subject: `Your ${env.APP_NAME} verification code`,
     //   templateName: 'otp',
     //   templateData: {
     //     FirstName: otpUser.name || otpUser.userName || 'there',
@@ -320,7 +321,6 @@ export class AccountController {
     //     Year: String(new Date().getFullYear()),
     //   },
     // });
-
 
     response = {
       success: true,
@@ -365,21 +365,38 @@ export class AccountController {
    * like the admin notification: a mail failure must never fail or slow the sign-up,
    * and the dispatcher already logs its own errors.
    */
-  private sendWelcomeEmail = (user: UserDto): void => {
-    const esc = (value: string) => value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
-    const siteUrl = (process.env.APP_PUBLIC_URL || process.env.NEXT_PUBLIC_MAIN_DOMAIN_URL || process.env.JWT_ISSUER || '').replace(/\/$/, '');
+  private sendWelcomeEmail = async (user: UserDto): Promise<void> => {
+    try {
+      const esc = (value: string) => value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+      const siteUrl = (env.APP_PUBLIC_URL || config.jwt.issuer || '').replace(/\/$/, '');
 
-    void dispatchEmailAsync({
-      userId: user.userId,
-      to: user.email,
-      subject: `Welcome to ${process.env.NEXT_PUBLIC_APP_NAME || process.env.APP_NAME || 'our platform'}`,
-      templateName: 'welcome',
-      templateData: {
-        Name: esc(user.name || 'there'),
-        LoginLink: `${siteUrl}/login`,
-        SupportEmail: process.env.ADMIN_NOTIFY_EMAIL || process.env.BREVO_SENDER_EMAIL || '',
-      },
-    });
+      // The welcome email's button is the verification link, so it is minted and stored the
+      // same way the dedicated verification email does it - the stored token is what
+      // /verify-email checks, so passing a signed token the account does not hold would
+      // produce a button that always fails.
+      const token = jwt.sign({ id: user.id, userId: user.userId, name: user.name, email: user.email, role: user.role }, config.jwt.secret, {
+        expiresIn: config.jwt.emailVerifyExpires as any, // long-lived: a verification link, not an access token
+        algorithm: 'HS256',
+        audience: config.jwt.audience,
+        issuer: config.jwt.issuer,
+      });
+      await this.unitOfService.Account.updateToken(user.userId, token);
+
+      void dispatchEmailAsync({
+        userId: user.userId,
+        to: user.email,
+        subject: `Welcome to ${env.APP_NAME}`,
+        templateName: 'welcome',
+        templateData: {
+          Name: esc(user.name || 'there'),
+          VerifyLink: `${siteUrl}/verify-email?token=${token}`,
+          SupportEmail: env.ADMIN_NOTIFY_EMAIL || process.env.BREVO_SENDER_EMAIL || '',
+        },
+      });
+    } catch (error) {
+      // Fire-and-forget: the account already exists and the caller must not be affected.
+      logger.error('welcome email failed', { userId: user.userId, error: (error as Error)?.message });
+    }
   };
 
   /**
@@ -392,7 +409,7 @@ export class AccountController {
       return res.status(201).json({ success: true, message: 'Account created. Please verify your email before signing in.', data: newUser });
     }
 
-    this.sendWelcomeEmail(newUser);
+    void this.sendWelcomeEmail(newUser);
 
     const context = sessionContext(req);
     const { accessToken, refreshToken } = await this.unitOfService.UserSession.issue(
@@ -434,9 +451,7 @@ export class AccountController {
     if (user) {
       throw new CustomError('User already exists', 409);
     }
-
-    // Only a SUPER_ADMIN may mint another administrator. Without this an ADMIN could
-    // promote themselves sideways into SUPER_ADMIN and take the install over.
+ 
     if (data.role && ADMIN_ROLES.includes(data.role) && req.user?.role !== Roles.SUPER_ADMIN) {
       throw new ForbiddenError('Only a super admin can create an administrator account');
     }
@@ -578,20 +593,21 @@ export class AccountController {
 
     const user = await this.unitOfService.Account.sendVerificationOtp(userByEmail.userId);
 
+    const siteUrl = (env.APP_PUBLIC_URL || config.jwt.issuer || '').replace(/\/$/, '');
+
     dispatchEmailAsync({
       to: user.email,
-      subject: `Your ${process.env.NEXT_PUBLIC_APP_NAME} verification code`,
+      subject: `Your ${env.APP_NAME} verification code`,
       templateName: 'otp',
       templateData: {
         FirstName: user.name || user.userName || 'there',
-        PlatformName: process.env.NEXT_PUBLIC_APP_NAME,
+        PlatformName: env.APP_NAME,
         OTP_CODE: user.emailVerificationToken,
         OtpExpiryMinutes: user.emailVerificationExpires,
-        LoginLink: `${process.env.NEXT_PUBLIC_MAIN_DOMAIN_URL}/login`,
+        LoginLink: `${siteUrl}/login`,
         Year: String(new Date().getFullYear()),
       },
     });
-
 
     const response: CustomResponse<UserDto> = {
       success: true,
@@ -713,7 +729,6 @@ export class AccountController {
       message: 'Email verified successfully',
       data: updatedUser,
     });
-
   };
 
   forgotPassword = async (req: Request, res: Response): Promise<Response<CustomResponse<null>>> => {
@@ -750,20 +765,22 @@ export class AccountController {
         // as the entire body and the template never rendered. The link now travels as template data.
         const esc = (value: string) => value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
         // Email clients need absolute image URLs; the light logo cut reads on the navy masthead.
-        const siteUrl = (process.env.APP_PUBLIC_URL || process.env.NEXT_PUBLIC_MAIN_DOMAIN_URL || process.env.JWT_ISSUER || '').replace(/\/$/, '');
-        const expiresIn = String(config.jwt.passwordResetExpires).replace(/^(\d+)([smhd])$/, (_, n, u) => `${n} ${({ s: 'second', m: 'minute', h: 'hour', d: 'day' } as Record<string, string>)[u]}${n === '1' ? '' : 's'}`);
+        const siteUrl = (env.APP_PUBLIC_URL || config.jwt.issuer || '').replace(/\/$/, '');
+        const expiresIn = String(config.jwt.passwordResetExpires).replace(
+          /^(\d+)([smhd])$/,
+          (_, n, u) => `${n} ${({ s: 'second', m: 'minute', h: 'hour', d: 'day' } as Record<string, string>)[u]}${n === '1' ? '' : 's'}`
+        );
 
         dispatchEmailAsync({
           userId: updatedUser.userId,
           to: updatedUser.email,
-          subject: `Reset your password · ${process.env.NEXT_PUBLIC_APP_NAME}`,
+          subject: `Reset your password · ${env.APP_NAME}`,
           templateName: 'reset-password',
           templateData: {
-            appName: process.env.NEXT_PUBLIC_APP_NAME || 'CMS',
+            appName: env.APP_NAME,
             name: esc(updatedUser.name || 'there'),
             resetUrl: `${siteUrl}/reset-password?token=${token}`,
             siteUrl: siteUrl,
-            logoUrl: `${siteUrl}/logo-full-light.png`,
             expiresIn,
             year: String(new Date().getFullYear()),
           },
@@ -838,5 +855,4 @@ export class AccountController {
     };
     return res.status(200).json(response);
   };
-
 }

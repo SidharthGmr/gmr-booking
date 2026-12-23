@@ -57,6 +57,12 @@ const schema = z.object({
 
   // Public base URL of the web UI, used to build links inside emails.
   APP_PUBLIC_URL: z.string().url().optional(),
+  // Where images inside emails are loaded from. Separate from APP_PUBLIC_URL because a link
+  // and an image have different requirements: a link only has to work for the person who
+  // clicks it, but an image is fetched by their mail client from wherever it sits, so a LAN
+  // address (APP_PUBLIC_URL is one in development) renders every email with a broken logo.
+  // Defaults to the live site so a developer's mail still looks right with no extra config.
+  EMAIL_ASSET_BASE_URL: z.string().url().default('https://gmr-booking-web.vercel.app'),
   APP_NAME: z.string().default('CMS'),
   // Fallback inbox for contact-form notifications when no admin email is on file.
   ADMIN_NOTIFY_EMAIL: z.preprocess((raw) => (raw === '' ? undefined : raw), z.string().email().optional()),

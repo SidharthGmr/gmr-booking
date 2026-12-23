@@ -7,6 +7,7 @@ import NotFoundError from "../exceptions/not-found-error";
 
 import type IUnitOfWork from "../repository/interfaces/iunitofwork.repository";
 import logger from "../utils/logger";
+import { notifyAdminOfRegistration } from "../utils/email/registration-notification";
 import realtime from "../realtime/realtime.gateway";
 import {
   FleetReturningEmptyNotice,
@@ -76,6 +77,19 @@ export class NotificationService implements INotificationService {
     return [...new Set(ids)];
   }
 
+  /**
+   * One admin address, for email notifications when ADMIN_NOTIFY_EMAIL is unset. Separate from
+   * adminIds() because that returns ids for in-app rows and this needs a mailbox.
+   */
+  private async adminEmail(): Promise<string | undefined> {
+    const [admins, superAdmins] = await Promise.all([
+      this.unitOfWork.User.findAll({ role: Role.ADMIN, showAllRecords: true }),
+      this.unitOfWork.User.findAll({ role: Role.SUPER_ADMIN, showAllRecords: true }),
+    ]);
+
+    return [...(superAdmins.data ?? []), ...(admins.data ?? [])].map((admin) => admin.email).find((email): email is string => !!email);
+  }
+
   private async write(notifications: CreateNotificationModel[], context: Record<string, unknown>): Promise<void> {
     try {
       const written = await this.unitOfWork.Notification.createMany(notifications);
@@ -118,6 +132,10 @@ export class NotificationService implements INotificationService {
         })),
         { event: 'user-registered', userId: notice.userId }
       );
+
+      // The bell only reaches an admin who is already signed in; the email reaches one who is
+      // not looking. Fired after the rows commit, never awaited - the signup already stands.
+      void this.adminEmail().then((fallback) => notifyAdminOfRegistration(notice, fallback));
     } catch (error) {
       logger.error('user registered notification failed', { userId: notice.userId, error: (error as Error)?.message });
     }

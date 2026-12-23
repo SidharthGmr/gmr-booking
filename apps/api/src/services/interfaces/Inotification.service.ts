@@ -5,6 +5,7 @@ export interface UserRegisteredNotice {
   name: string;
   email: string;
   role: string;
+  phone?: string;
 }
 
 export interface ContactMessageNotice {

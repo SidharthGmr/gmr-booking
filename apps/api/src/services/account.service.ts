@@ -77,6 +77,7 @@ export class AccountService implements IAccountService {
       name: created.name ?? '',
       email: created.email ?? '',
       role: String(created.role ?? role),
+      phone: created.phone ?? '',
     });
 
     return created;
@@ -197,6 +198,7 @@ export class AccountService implements IAccountService {
       name: created.name ?? '',
       email: created.email ?? '',
       role: String(created.role ?? role),
+      phone: created.phone ?? '',
     });
 
     return created;
@@ -240,6 +242,7 @@ export class AccountService implements IAccountService {
       name: created.name ?? '',
       email: created.email ?? '',
       role: String(created.role ?? data.role ?? Roles.USER),
+      phone: created.phone ?? '',
     });
 
     return created;
