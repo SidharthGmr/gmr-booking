@@ -970,6 +970,10 @@ model FleetBooking {
   /// Round trips only: when the customer leaves the destination to come back.
   returnAt    DateTime?
 
+  /// Retired: nothing reads or writes this any more. It is kept until the production
+  /// table is confirmed empty of it, because a dropped column cannot be brought back.
+  notes String?
+
   price         Decimal  @db.Decimal(10, 2)
   /// What the customer has already paid. Never more than `price`; the balance is the
   /// difference, and is not stored because a stored total and a stored balance can disagree.
