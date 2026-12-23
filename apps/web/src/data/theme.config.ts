@@ -1,8 +1,10 @@
 import {
   BadgeCheck,
   Banknote,
+  CalendarClock,
   Clock3,
   FileText,
+  Fuel,
   Headphones,
   Mail,
   MapPin,
@@ -12,10 +14,13 @@ import {
   PenLine,
   Phone,
   ReceiptText,
+  Repeat,
+  Route,
   Search,
   ShieldCheck,
   Sparkles,
   Star,
+  Users,
   Wallet,
   type LucideIcon,
 } from 'lucide-react';
@@ -33,8 +38,8 @@ import {
 
 export const BRAND = {
   name: 'Gaddiwala',
-  tagline: 'A cab, a fixed fare, and a driver who is actually on the road.',
-  utilityMessage: 'Cabs booked in under a minute',
+  tagline: 'Dispatch, drivers and empty returns, in one place.',
+  utilityMessage: 'Built for fleet owners and drivers',
 
   phone: '+91 70707 02021',
   whatsapp: '+91 70707 02021',
@@ -50,14 +55,18 @@ export const BRAND = {
 /**
  * The fallback bar, used until an admin creates a menu.
  *
+ * `key` is a catalogue key under `home.nav`, not a label: the built-in bar has to read in
+ * Hindi too. A menu an admin creates carries its own labels and is shown as written - the
+ * admin typed those, and second-guessing them would be worse than leaving them be.
+ *
  * Every entry points at something that exists: the two hashes are real section ids on the
  * home page. A nav item that scrolls nowhere is worse than one that isn't there.
  */
 export const NAV_LINKS = [
-  { label: 'Home', href: '/' },
-  { label: 'How it works', href: '/#how-it-works' },
-  { label: 'Drive with us', href: '/#drive' },
-  { label: 'Contact', href: '/contact-us' },
+  { key: 'home', href: '/' },
+  { key: 'howItWorks', href: '/#how-it-works' },
+  { key: 'driveWithUs', href: '/#drive' },
+  { key: 'contact', href: '/contact-us' },
 ] as const;
 
 export const HERO = {
@@ -84,76 +93,88 @@ export const RIDE_FORM = {
 } as const;
 
 /**
- * Four claims, and the system makes every one of them true:
- * fares are server-priced from a stored rate card, drivers cannot go online until an
- * administrator approves their licence, payment is recorded only on a completed ride, and
- * every rating comes from a rider who actually took that trip.
- */
-/**
- * The public landing page, section by section.
+ * The homepage's shape - which cards appear, in what order, and with which icon.
  *
- * Every claim here is one the system actually honours: fares are priced on the server from a
- * stored rate card, a driver cannot go online until an administrator has approved their
- * licence, the status list is the real lifecycle, and ratings can only be left by the rider
- * who took that trip. Nothing on this page is a number the database does not hold.
+ * Not a word of it is here. Every string the homepage renders lives in the message
+ * catalogues under `home.*` (`src/i18n/messages/en.json` and `hi.json`), because the page
+ * is read in English and in Hindi and copy that exists in two languages cannot have one of
+ * them hard-coded in a config file. What stays here is what is the same in both: the icon,
+ * the order, the link, and the numbers.
+ *
+ * `key` is the catalogue key, so adding a feature means adding an entry here and the same
+ * key to both catalogues. The old discipline still holds: every claim is one the system
+ * honours - fares are priced on the server from a stored rate card, and a driver cannot go
+ * online until an administrator has approved their licence.
  */
 export const LANDING = {
   hero: {
-    eyebrow: 'Now booking across the city',
-    title: 'Your ride, right on time.',
-    subtitle:
-      'Book a verified driver in seconds, see your fare before you go, and follow every step of the trip - from pickup to drop-off.',
-    primaryCta: 'Book a ride',
-    secondaryCta: `Drive with Gaddiwala`,
-    trust: ['Upfront fares', 'Verified drivers', 'Pay in cash'],
+    /** Keys under `home.hero.trust`. */
+    trust: ['advance', 'status', 'returns'] as const,
+    primaryHref: '/sign-up',
+    secondaryHref: '#empty-returns',
   },
 
+  /** Keys under `home.features.*`, each with `title` and `body`. */
   features: [
-    {
-      icon: ReceiptText,
-      title: 'Know the fare first',
-      body: 'Pick your route and see the estimated fare instantly - a simple base fare plus a per-km rate. No surprises at drop-off.',
-    },
-    {
-      icon: ShieldCheck,
-      title: 'Verified drivers only',
-      body: "Every driver's licence and vehicle is checked by our team before they can accept a single ride.",
-    },
-    {
-      icon: Clock3,
-      title: 'Follow every step',
-      body: 'Requested, accepted, arrived, on trip, completed - your ride status updates live while you wait.',
-    },
-    {
-      icon: Star,
-      title: 'Rate every ride',
-      body: 'Your star rating and feedback keep quality high and help great drivers stand out.',
-    },
-  ] as ReadonlyArray<{ icon: LucideIcon; title: string; body: string }>,
+    { key: 'booking', icon: CalendarClock },
+    { key: 'status', icon: Users },
+    { key: 'returns', icon: Repeat },
+    { key: 'ledger', icon: Wallet },
+  ] as ReadonlyArray<{ key: string; icon: LucideIcon }>,
 
-  steps: [
-    { title: 'Set your route', body: 'Search an address or tap the map to drop your pickup and destination pins.' },
-    { title: 'Confirm the fare', body: 'Review distance, time and the fare breakdown, then request your ride.' },
-    { title: 'Ride and rate', body: 'The first nearby driver to accept is on the way. Pay in cash and rate your trip.' },
-  ],
+  /** Keys under `home.steps.*`. Rendered in this order, numbered from one. */
+  steps: ['fleet', 'booking', 'fill'] as const,
 
   drivers: {
-    eyebrow: 'For drivers',
-    title: 'Drive on your schedule',
-    body: 'Go online when it suits you, accept the rides you want, and track your earnings and ratings in one place.',
+    /** Keys under `home.drivers.points`. */
     points: [
-      { icon: BadgeCheck, label: 'Choose your own hours' },
-      { icon: MapPinned, label: 'See pickup and destination before accepting' },
-      { icon: Wallet, label: 'Daily earnings at a glance' },
-    ] as ReadonlyArray<{ icon: LucideIcon; label: string }>,
-    cta: 'Apply to drive',
+      { key: 'schedule', icon: CalendarClock },
+      { key: 'route', icon: MapPinned },
+      { key: 'earnings', icon: Wallet },
+    ] as ReadonlyArray<{ key: string; icon: LucideIcon }>,
+    href: '/sign-up?role=driver',
   },
 
-  finalCta: {
-    title: 'Ready when you are.',
-    body: 'Create a free account and book your first ride in under a minute.',
-    cta: 'Create free account',
-  },
+  finalCta: { href: '/sign-up' },
+} as const;
+
+/**
+ * The empty-return board: the one thing here that is not in every dispatch tool.
+ *
+ * A one-way drop earns on the way out and nothing on the way back, and the fuel home comes
+ * out of the same fare. This section is the pitch for fixing that - a cab already committed
+ * to a route home is offered to every other operator, and whoever has a passenger going that
+ * way books it.
+ *
+ * `samples` are illustrations, not listings, and are labelled as such wherever they render.
+ * Only their numbers live here; the places, times, vehicles and operators are words, so they
+ * are in the catalogues under `home.emptyReturns.samples.<key>` like everything else - a
+ * Hindi reader should see गया, not Gaya.
+ */
+export const EMPTY_RETURNS = {
+  id: 'empty-returns',
+
+  /** Keys under `home.emptyReturns.steps.*`. */
+  steps: ['oneWay', 'posts', 'books'] as const,
+
+  /** Keys under `home.emptyReturns.points`. */
+  points: [
+    { key: 'fuel', icon: Fuel },
+    { key: 'route', icon: Route },
+    { key: 'instant', icon: Clock3 },
+    { key: 'network', icon: Users },
+  ] as ReadonlyArray<{ key: string; icon: LucideIcon }>,
+
+  /** Illustrative only - see the note above. */
+  samples: [
+    { key: 'gaya', seats: 4, km: 104 },
+    { key: 'muzaffarpur', seats: 6, km: 76 },
+    { key: 'ranchi', seats: 6, km: 331 },
+  ] as ReadonlyArray<{ key: string; seats: number; km: number }>,
+
+  ctaHref: '/sign-up',
+  /** Booking a leg needs an operator account, so a sample row points at sign-in. */
+  bookHref: '/login',
 } as const;
 
 export const TRUST_ITEMS: ReadonlyArray<{ icon: LucideIcon; label: string }> = [
@@ -257,10 +278,26 @@ export const ABOUT = {
     ],
   },
   pillars: [
-    { icon: FileText, title: 'Pages, built visually', body: 'Landing pages and evergreen content are composed in the page editor and served straight to the public site.' },
-    { icon: Newspaper, title: 'Posts and categories', body: 'Articles are written in the admin, filed under categories and tagged, so the blog organises itself.' },
-    { icon: Search, title: 'SEO on every record', body: 'Meta titles, descriptions, canonical URLs and Open Graph tags live on the page or post itself.' },
-    { icon: ShieldCheck, title: 'Drafts stay private', body: 'Nothing is public until its status says Published - an unpublished post is a 404 to everyone else.' },
+    {
+      icon: FileText,
+      title: 'Pages, built visually',
+      body: 'Landing pages and evergreen content are composed in the page editor and served straight to the public site.',
+    },
+    {
+      icon: Newspaper,
+      title: 'Posts and categories',
+      body: 'Articles are written in the admin, filed under categories and tagged, so the blog organises itself.',
+    },
+    {
+      icon: Search,
+      title: 'SEO on every record',
+      body: 'Meta titles, descriptions, canonical URLs and Open Graph tags live on the page or post itself.',
+    },
+    {
+      icon: ShieldCheck,
+      title: 'Drafts stay private',
+      body: 'Nothing is public until its status says Published - an unpublished post is a 404 to everyone else.',
+    },
   ],
   steps: [
     { icon: PenLine, title: 'Write it', body: 'Draft the post or build the page in the admin, with media pulled from the shared library.' },

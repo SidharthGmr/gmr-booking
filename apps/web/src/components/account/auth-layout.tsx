@@ -7,13 +7,13 @@ import { ReactNode } from 'react';
 import Logo from '../common/Logo';
 
 interface AuthLayoutProps {
-  children: ReactNode; 
+  children: ReactNode;
   title?: string;
   subtitle?: ReactNode;
   aside?: { title: string; points: string[] };
   contentClassName?: string;
 }
- 
+
 export default function AuthLayout({ title, subtitle, children, aside, contentClassName }: AuthLayoutProps) {
   return (
     <main className={cn('relative isolate flex min-h-svh flex-col overflow-hidden bg-background')}>
@@ -23,9 +23,13 @@ export default function AuthLayout({ title, subtitle, children, aside, contentCl
             <div className="absolute -right-24 -top-24 h-96 w-96 rounded-full bg-brand-400/20 blur-3xl" />
             <div className="absolute -bottom-32 left-10 h-96 w-96 rounded-full bg-brand-400/10 blur-3xl" />
             <div className="relative flex h-full flex-col justify-center px-16 text-white">
-              {/* The orange cut: the navy lockup vanishes against bg-ink-900. */}
-              <Link href="/" aria-label="Go to homepage" className="mb-10 w-fit focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400/60 focus-visible:ring-offset-2 focus-visible:ring-offset-ink-900">
-                <Logo tone="orange" className="h-auto w-64" />
+              {/* The lime cut: the teal lockup vanishes against bg-ink-900. */}
+              <Link
+                href="/"
+                aria-label="Go to homepage"
+                className="mb-10 w-fit focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400/60 focus-visible:ring-offset-2 focus-visible:ring-offset-ink-900"
+              >
+                <Logo tone="brand" className="h-auto w-64" />
               </Link>
               <h2 className="max-w-md text-4xl font-bold leading-tight tracking-tight">{aside.title}</h2>
               <ul className="mt-8 space-y-4">
@@ -38,7 +42,7 @@ export default function AuthLayout({ title, subtitle, children, aside, contentCl
             </div>
           </div>
         ) : null}
-         <div className="flex flex-col px-4 py-8 sm:px-10"> 
+        <div className="flex flex-col px-4 py-8 sm:px-10">
           <div className={cn('mx-auto flex w-full max-w-md flex-1 flex-col justify-center py-5', contentClassName)}>
             {title ? <h1 className="text-3xl font-bold tracking-tight text-ink-900">{title}</h1> : null}
             {subtitle ? <p className="mt-2 text-sm text-ink-500">{subtitle}</p> : null}

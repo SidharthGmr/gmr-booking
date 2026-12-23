@@ -32,7 +32,7 @@ export default function ContactUsPage() {
   return (
     <main>
       {/* The brand band: black, a yellow overline, glow blobs and a watermark headset. */}
-      <section className="relative isolate overflow-hidden bg-gradient-to-br from-ink-900 via-ink-800 to-ink-950 pb-24 pt-14 text-white sm:pt-20">
+      <section className="relative isolate overflow-hidden bg-gradient-to-br from-ink-900 via-ink-800 to-ink-950 pb-24 pt-28 text-white sm:pt-36">
         <span aria-hidden className="pointer-events-none absolute -left-24 -top-24 h-72 w-72 rounded-full bg-brand-400/15 blur-3xl" />
         <span aria-hidden className="pointer-events-none absolute -right-16 bottom-0 h-56 w-56 rounded-full bg-brand-400/10 blur-3xl" />
         <span aria-hidden className="pointer-events-none absolute -bottom-10 right-8 text-white/[0.05]">
@@ -119,9 +119,7 @@ export default function ContactUsPage() {
             <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-ink-900 via-ink-800 to-ink-950 p-6 text-white sm:p-7">
               <span aria-hidden className="pointer-events-none absolute -right-8 -top-10 h-32 w-32 rounded-full bg-brand-400/20 blur-2xl" />
               <h3 className="text-sm font-bold">Just need a cab?</h3>
-              <p className="mt-1.5 text-sm leading-relaxed text-white/70">
-                Skip the inbox - get the fare on the spot and book it in under a minute.
-              </p>
+              <p className="mt-1.5 text-sm leading-relaxed text-white/70">Skip the inbox - get the fare on the spot and book it in under a minute.</p>
               <Link
                 href="/#book"
                 className="mt-4 inline-flex items-center gap-2 rounded-full bg-site-accent px-5 py-2.5 text-sm font-bold text-site-accent-foreground transition hover:brightness-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-300"

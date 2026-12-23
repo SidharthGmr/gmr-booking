@@ -1,157 +1,86 @@
 'use client';
 
-import { Button } from '@/components/ui/button';
-import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
-import { Skeleton } from '@/components/ui/skeleton';
-import { useDeleteNotification, useGetAllNotifications, useGetUnreadNotificationCount, useMarkNotificationsRead } from '@/hooks/service-hooks/useNotificationService';
+import { NotificationPanel } from '@/components/features/notifications/notification-panel';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import { useGetUnreadNotificationCount } from '@/hooks/service-hooks/useNotificationService';
 import useGetCurrentUser from '@/hooks/useGetCurrentUser';
 import { useLocale } from '@/i18n/locale-provider';
 import { cn } from '@/lib/utils';
-import { notificationIcon, notificationTone, useRelativeTime } from '@/components/features/notifications/notification-meta';
-import { NotificationDto } from '@cms/types';
-import { ArrowRight, Bell, CheckCheck, X } from 'lucide-react';
-import Link from 'next/link';
-import { useRouter } from 'next/navigation';
+import { Bell } from 'lucide-react';
 import { useState } from 'react';
 
 /**
- * Top-bar notification bell for both the admin and the customer dashboard. The badge polls for
- * the unread count; the list itself is only fetched once the panel is opened, so a signed-in
- * user sitting on a page costs one small request a minute.
+ * The notification bell in the dashboard top bar: the badge, and the surface it opens.
  *
- * The list scrolls in a plain overflow container rather than ScrollArea: that component's
- * viewport is `h-full`, which resolves to auto under a max-height parent, so the rows clip at
- * the panel edge without ever scrolling.
+ * The badge polls for the unread count; the list itself is only fetched once the panel opens
+ * (`NotificationPanel` mounts with it), so a signed-in user sitting on a page costs one small
+ * request a minute and nothing else.
+ *
+ * It is a Popover, not a DropdownMenu. The panel holds a tab control and per-row buttons, and
+ * a menu would impose menu semantics over all of it - arrow keys hijacked for roving focus,
+ * typeahead swallowing letters, and every click closing the surface, which would make
+ * "dismiss this row" shut the panel the reader was working in.
  */
-
-const PANEL_SIZE = 10;
-
 export function NotificationBell() {
   const { currentUser } = useGetCurrentUser();
-  const { t } = useLocale();
-  const relativeTime = useRelativeTime();
+  const { t, formatNumber } = useLocale();
   const signedIn = !!currentUser;
-  const router = useRouter();
 
   const [open, setOpen] = useState(false);
 
   const { data: countResponse } = useGetUnreadNotificationCount(signedIn);
-  const { data: listResponse, isLoading } = useGetAllNotifications({ recordPerPage: PANEL_SIZE }, signedIn && open);
-  const markRead = useMarkNotificationsRead();
-  const removeNotification = useDeleteNotification();
-
   const unreadCount = countResponse?.data?.data?.unreadCount ?? 0;
-  const notifications = (listResponse?.data?.data?.data ?? []) as NotificationDto[];
 
   if (!signedIn) return null;
 
-  // Every signed-in area of this app is /admin, which middleware.ts role-gates.
-  const allHref = '/admin/notifications';
-
-  const openNotification = (notification: NotificationDto) => {
-    if (!notification.isRead) markRead.mutate({ ids: [notification.id] });
-    setOpen(false);
-    if (notification.link) router.push(notification.link);
-  };
+  const badge = unreadCount > 99 ? '99+' : formatNumber(unreadCount);
 
   return (
-    <DropdownMenu open={open} onOpenChange={setOpen}>
-      <DropdownMenuTrigger asChild>
-        <Button
-          variant="ghost"
-          size="icon"
-          className="relative h-9 w-9 rounded-full bg-primary/10 text-primary hover:bg-primary/20 hover:text-primary"
-          title={unreadCount === 0 ? t('notifications.badgeTitleNone') : unreadCount === 1 ? t('notifications.badgeTitleOne') : t('notifications.badgeTitle', { count: unreadCount })}
+    <Popover open={open} onOpenChange={setOpen}>
+      <PopoverTrigger asChild>
+        <button
+          type="button"
+          title={
+            unreadCount === 0
+              ? t('notifications.badgeTitleNone')
+              : unreadCount === 1
+                ? t('notifications.badgeTitleOne')
+                : t('notifications.badgeTitle', { count: unreadCount })
+          }
           aria-label={unreadCount > 0 ? t('notifications.ariaLabelUnread', { count: unreadCount }) : t('notifications.ariaLabel')}
+          className={cn(
+            'relative flex h-9 w-9 items-center justify-center rounded-full transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+            open ? 'bg-primary/20 text-primary' : 'bg-primary/10 text-primary hover:bg-primary/20'
+          )}
         >
-          {/* Swings only while something is unread, and only for visitors who accept motion. */}
-          <Bell className={cn('h-[18px] w-[18px]', unreadCount > 0 && 'origin-top motion-safe:animate-bell-ring')} />
+          {/* Swings only while something is unread, only when the panel is shut, and only for
+              readers who accept motion - a bell ringing at the panel they already opened is
+              just noise. */}
+          <Bell className={cn('h-[18px] w-[18px]', unreadCount > 0 && !open && 'origin-top motion-safe:animate-bell-ring')} />
+
           {unreadCount > 0 && (
-            <span className="absolute -right-1 -top-1 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-destructive px-1 text-[10px] font-bold leading-none text-destructive-foreground">
-              {unreadCount > 99 ? '99+' : unreadCount}
+            <span
+              className={cn(
+                // The ring is the header pill's own colour, so the badge sits on the bell
+                // rather than smudging into the button behind it.
+                'absolute -right-0.5 -top-0.5 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-destructive px-1',
+                'text-[10px] font-bold leading-none text-destructive-foreground ring-2 ring-background'
+              )}
+            >
+              {badge}
             </span>
           )}
-        </Button>
-      </DropdownMenuTrigger>
+        </button>
+      </PopoverTrigger>
 
-      <DropdownMenuContent align="end" sideOffset={8} collisionPadding={8} className="w-[calc(100vw-1.5rem)] max-w-[22rem] rounded-lg p-0 sm:w-[22rem]">
-        <div className="flex items-center justify-between border-b px-3 py-2.5">
-          <p className="text-sm font-semibold">
-            {t('notifications.title')}
-            {unreadCount > 0 && <span className="ml-1.5 text-xs font-normal text-muted-foreground">{t('notifications.unread', { count: unreadCount })}</span>}
-          </p>
-          {unreadCount > 0 && (
-            <Button variant="ghost" size="sm" className="h-7 gap-1.5 text-xs" onClick={() => markRead.mutate({})} disabled={markRead.isPending}>
-              <CheckCheck className="h-3.5 w-3.5" />
-              {t('notifications.markAllRead')}
-            </Button>
-          )}
-        </div>
-
-        {isLoading ? (
-          <div className="space-y-3 p-3" aria-busy="true">
-            {[0, 1, 2].map((row) => (
-              <div key={row} className="flex gap-3">
-                <Skeleton className="h-8 w-8 shrink-0 rounded-full" />
-                <div className="flex-1 space-y-1.5">
-                  <Skeleton className="h-3.5 w-2/3" />
-                  <Skeleton className="h-3 w-full" />
-                </div>
-              </div>
-            ))}
-          </div>
-        ) : notifications.length === 0 ? (
-          <div className="px-4 py-10 text-center">
-            <Bell className="mx-auto h-7 w-7 text-muted-foreground/40" />
-            <p className="mt-2 text-sm font-medium">{t('notifications.emptyTitle')}</p>
-            <p className="mt-0.5 text-xs text-muted-foreground">{t('notifications.emptyHint')}</p>
-          </div>
-        ) : (
-          <div className="max-h-[60vh] overflow-y-auto overscroll-contain sm:max-h-[22rem]">
-            <ul className="divide-y">
-              {notifications.map((notification) => {
-                const Icon = notificationIcon(notification.type);
-                return (
-                  <li key={notification.id} className={cn('group relative', !notification.isRead && 'bg-primary/[0.04]')}>
-                    <button type="button" onClick={() => openNotification(notification)} className="flex w-full gap-3 px-3 py-3 text-left transition-colors hover:bg-muted/60">
-                      <span className={cn('mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full', notificationTone(notification.type))}>
-                        <Icon className="h-4 w-4" />
-                      </span>
-                      <span className="min-w-0 flex-1">
-                        <span className="flex items-center gap-1.5">
-                          {!notification.isRead && <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-primary" />}
-                          <span className="truncate text-[13px] font-semibold leading-tight">{notification.title}</span>
-                        </span>
-                        <span className="mt-0.5 block text-xs leading-snug text-muted-foreground">{notification.message}</span>
-                        <span className="mt-1 block text-[11px] text-muted-foreground/70">{relativeTime(notification.createdAt)}</span>
-                      </span>
-                    </button>
-
-                    <button
-                      type="button"
-                      onClick={() => removeNotification.mutate(notification.id)}
-                      aria-label={t('common.dismiss')}
-                      title={t('common.dismiss')}
-                      className="absolute right-2 top-2 rounded-md p-1 text-muted-foreground opacity-0 transition-opacity hover:bg-muted hover:text-foreground focus:opacity-100 group-hover:opacity-100"
-                    >
-                      <X className="h-3.5 w-3.5" />
-                    </button>
-                  </li>
-                );
-              })}
-            </ul>
-          </div>
-        )}
-
-        <div className="border-t p-1">
-          <Button asChild variant="ghost" size="sm" className="w-full justify-center gap-1.5 text-xs font-medium">
-            <Link href={allHref} onClick={() => setOpen(false)}>
-              {t('notifications.viewAll')}
-              <ArrowRight className="h-3.5 w-3.5" />
-            </Link>
-          </Button>
-        </div>
-      </DropdownMenuContent>
-    </DropdownMenu>
+      <PopoverContent
+        align="end"
+        sideOffset={10}
+        collisionPadding={12}
+        className="flex max-h-[min(36rem,var(--radix-popover-content-available-height,36rem))] w-[calc(100vw-1.5rem)] max-w-[25rem] flex-col overflow-hidden rounded-2xl border-border/70 p-0 shadow-2xl shadow-foreground/[0.08] sm:w-[25rem]"
+      >
+        <NotificationPanel unreadCount={unreadCount} onNavigate={() => setOpen(false)} />
+      </PopoverContent>
+    </Popover>
   );
 }

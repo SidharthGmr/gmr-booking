@@ -111,12 +111,12 @@ export default function Footer({ columns }: FooterProps) {
               <ContactRow icon={<MapPinned className="h-4 w-4" />}>{BRAND.serviceArea}</ContactRow>
               <ContactRow icon={<Clock3 className="h-4 w-4" />}>{BRAND.operatingHours}</ContactRow>
               <ContactRow icon={<Phone className="h-4 w-4" />}>
-                <a href={telHref(BRAND.phone)} className="transition-colors hover:text-site-surface-heading">
+                <a href={telHref(BRAND.phone)} className="text-inherit transition-colors hover:text-site-surface-heading">
                   {BRAND.phone}
                 </a>
               </ContactRow>
               <ContactRow icon={<Mail className="h-4 w-4" />}>
-                <a href={`mailto:${BRAND.email}`} className="break-all transition-colors hover:text-site-surface-heading">
+                <a href={`mailto:${BRAND.email}`} className="break-all text-inherit transition-colors hover:text-site-surface-heading">
                   {BRAND.email}
                 </a>
               </ContactRow>

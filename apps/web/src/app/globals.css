@@ -4,8 +4,6 @@
 
 @layer base {
   :root {
-
-
     /* ---------------------------------------------------------------------
      * Taxi identity. One source of truth for the whole product.
      *
@@ -112,8 +110,6 @@
     --sidebar-border: 187 55% 19%;
     --sidebar-ring: var(--brand-400);
 
-
-  
     /* Public-site skin. Kept separate from the shadcn tokens above so the public pages can be
        rebranded per store without shifting the admin UI, and so every palette below keeps a
        matching set - a hard-coded orange hero would ignore .dark/.red/.green entirely. */
@@ -184,9 +180,6 @@
     --sidebar-border: 0 0% 20%;
     --sidebar-ring: var(--brand-400);
 
-
-
-  
     /* Public-site skin. Kept separate from the shadcn tokens above so the public pages can be
        rebranded per store without shifting the admin UI, and so every palette below keeps a
        matching set - a hard-coded orange hero would ignore .dark/.red/.green entirely. */
@@ -256,7 +249,7 @@
     --sidebar-accent-foreground: 0 0% 100%;
     --sidebar-border: 0 0% 20%;
     --sidebar-ring: var(--brand-400);
-  
+
     /* Public-site skin. Kept separate from the shadcn tokens above so the public pages can be
        rebranded per store without shifting the admin UI, and so every palette below keeps a
        matching set - a hard-coded orange hero would ignore .dark/.red/.green entirely. */
@@ -324,7 +317,7 @@
     --sidebar-accent-foreground: 0 0% 100%;
     --sidebar-border: 0 0% 20%;
     --sidebar-ring: var(--brand-400);
-  
+
     /* Public-site skin. Kept separate from the shadcn tokens above so the public pages can be
        rebranded per store without shifting the admin UI, and so every palette below keeps a
        matching set - a hard-coded orange hero would ignore .dark/.red/.green entirely. */
@@ -474,7 +467,6 @@
     --site-surface-border: 0 0% 18%;
   }
 
-
   /* The landing hero's floating ride card. Gated behind motion-safe where it is used. */
   @keyframes hero-float {
     0%,
@@ -543,7 +535,6 @@
 
   /* Custom gradient animation */
   @keyframes gradient {
-
     0%,
     100% {
       background-position: 0% 50%;
@@ -641,25 +632,15 @@
     @apply leading-5 text-xs;
   }
 
-
-
   .gradient-bg {
     background: linear-gradient(90deg, hsl(var(--blue)), hsl(var(--cyan)), hsl(var(--blue)), hsl(var(--cyan)));
     background-size: 400% 400%;
   }
-
-
-
-
 }
-
-
 
 @layer base {
   * {
     @apply border-border;
-
-
   }
 
   /* Drives the step timer on the site showcase. */
@@ -674,9 +655,33 @@
 
   body {
     @apply bg-background text-foreground;
-
-
   }
+}
 
+/* ---------------------------------------------------------------- Devanagari
+ *
+ * Devanagari is not Latin, and two habits that serve the English page actively damage it.
+ * Both are scoped to the `lang` the LocaleProvider writes onto <html>, so English is left
+ * exactly as designed.
+ *
+ *  - Display leading. A Devanagari line hangs matras above the headline bar and below the
+ *    baseline, so leading tuned for Latin caps (1.05-1.1 on the hero) clips them and runs
+ *    one line into the next. 1.35 is the least that clears both.
+ *  - Letter-spacing on the small uppercase eyebrows. Devanagari has no case, so `uppercase`
+ *    buys nothing, while the tracking that makes Latin small-caps readable pulls conjuncts
+ *    apart into fragments - "जॉब" reads as three loose pieces rather than a word.
+ *
+ * These override Tailwind's utilities on purpose: an element-plus-attribute selector outranks
+ * a single class, which is what lets one rule here correct every heading at once.
+ */
+html[lang='hi'] h1,
+html[lang='hi'] h2,
+html[lang='hi'] h3 {
+  line-height: 1.35;
+  letter-spacing: normal;
+}
 
+html[lang='hi'] .uppercase {
+  text-transform: none;
+  letter-spacing: normal;
 }

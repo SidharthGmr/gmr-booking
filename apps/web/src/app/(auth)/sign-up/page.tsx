@@ -26,8 +26,8 @@ export default function SignUpPage() {
         points: ['Track your ride in real time', 'See every past trip and receipt', 'Rate drivers after each ride'],
       }}
     >
-     
-      
+
+
       <Suspense fallback={null}>
         <SignUpModule />
       </Suspense>

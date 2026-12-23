@@ -21,8 +21,8 @@ export default function LoginPage() {
         </>
       }
       aside={{
-        title: 'Pick up where you left off.',
-        points: ['Track your ride in real time', 'See every past trip and receipt', 'Rate drivers after each ride'],
+        title: 'Your fleet is waiting.',
+        points: ["Today's bookings, all in one place", 'Know which cab is free right now', 'Fill the empty return before it runs'],
       }}
     >
       <LoginModule />

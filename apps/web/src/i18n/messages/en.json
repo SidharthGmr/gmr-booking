@@ -10,7 +10,7 @@
     "unread": "({count} unread)",
     "markAllRead": "Mark all read",
     "emptyTitle": "You are all caught up",
-    "emptyHint": "New orders, signups and stock warnings land here.",
+    "emptyHint": "Bookings, driver updates and empty returns land here.",
     "badgeTitle": "{count} unread notifications",
     "badgeTitleOne": "1 unread notification",
     "badgeTitleNone": "No new notifications",
@@ -53,6 +53,16 @@
     "toast": {
       "allRead": "All notifications marked as read",
       "deleted": "Notification deleted"
+    },
+    "unreadCount": "{count} unread",
+    "markRead": "Mark as read",
+    "retry": "Try again",
+    "emptyUnreadTitle": "Nothing unread",
+    "emptyUnreadHint": "Everything here has been seen. Switch to All to look back.",
+    "group": {
+      "today": "Today",
+      "yesterday": "Yesterday",
+      "earlier": "Earlier"
     }
   },
   "time": {
@@ -95,6 +105,191 @@
       "My Profile": "My Profile",
       "Settings": "Settings",
       "Profile": "Profile"
+    }
+  },
+  "home": {
+    "nav": {
+      "bookCab": "Book a cab",
+      "logIn": "Log in",
+      "dashboard": "Dashboard",
+      "menu": "Menu",
+      "openMenu": "Open menu",
+      "callToBook": "Call {brand} to book",
+      "language": "Language",
+      "home": "Home",
+      "howItWorks": "How it works",
+      "driveWithUs": "Drive with us",
+      "contact": "Contact"
+    },
+    "hero": {
+      "eyebrow": "Fleet software for Indian operators",
+      "titleHead": "Your whole fleet,",
+      "titleRest": " on one screen.",
+      "subtitle": "Built for drivers and agency owners, not for passengers. Take bookings and advance bookings, see at a glance which cab is free and which is running back empty, and sell that empty return before it leaves the kerb.",
+      "primaryCta": "Open a fleet account",
+      "secondaryCta": "See empty returns",
+      "trust": {
+        "advance": "Advance bookings",
+        "status": "Live driver status",
+        "returns": "Empty returns sold, not driven"
+      },
+      "card": {
+        "fareLabel": "One-way fare",
+        "fare": "₹ 2,480",
+        "distance": "104 km",
+        "duration": "~2 hr 20 min",
+        "assigned": "Assigned to Rohit",
+        "vehicle": "White Dzire · BR01AB1234",
+        "returnPosted": "Return leg posted — Gaya to Patna, 4 seats",
+        "caption": "Sample job - fares are priced from your own rate card.",
+        "chipAdvanceLabel": "Advance booking",
+        "chipAdvanceValue": "Held for Tue, 7 am",
+        "chipStatusLabel": "Driver status",
+        "chipStatusValue": "Free in 40 min"
+      }
+    },
+    "features": {
+      "heading": "Everything the office does, without the office.",
+      "booking": {
+        "title": "Book now, or book for Tuesday",
+        "body": "Put a call straight onto a driver, or hold it for a date and time. Advance bookings sit on the board until the morning they run, and nothing depends on remembering them."
+      },
+      "status": {
+        "title": "See who is free",
+        "body": "Every driver reads as one of three things: free, on a ride, or running empty back to station. No ringing round the fleet to find out who can take the next job."
+      },
+      "returns": {
+        "title": "Sell the empty return",
+        "body": "A one-way drop leaves a cab to drive home with nobody in it. Post that leg and another operator with a passenger going your way can book it."
+      },
+      "ledger": {
+        "title": "One book for the agency",
+        "body": "Trips, drivers, and what each one brought in, kept in one place - so the day closes without a notebook and a calculator."
+      }
+    },
+    "steps": {
+      "eyebrow": "How it works",
+      "heading": "From a ringing phone to a filled cab",
+      "fleet": {
+        "title": "Put the fleet in once",
+        "body": "Vehicles, drivers, licences, and who drives what. After that a booking is a name and a number, not a phone call to find out who is where."
+      },
+      "booking": {
+        "title": "Take the booking",
+        "body": "For right now or for next week. Assign it to a driver yourself, or leave it on the board for the first one who comes free."
+      },
+      "fill": {
+        "title": "Fill the way back",
+        "body": "The moment a one-way is booked, the return leg is offered to other operators. Somebody else’s passenger pays for your fuel home."
+      }
+    },
+    "quote": {
+      "eyebrow": "Quote a job",
+      "heading": "Price a one-way before you quote it",
+      "body": "Measure the road between any two places - distance, driving time and the route - so the number you give the customer on the phone is the number the cab actually drives. No sign-in needed.",
+      "fromLabel": "From",
+      "fromPlaceholder": "Search a pickup point",
+      "toLabel": "To",
+      "toPlaceholder": "Search a destination",
+      "swap": "Swap the two places",
+      "useMyLocation": "Use my location",
+      "locating": "Finding you…",
+      "locateIdle": "We will show where you are on the map.",
+      "locateReady": "Showing where you are on the map.",
+      "byRoad": "By road",
+      "km": "{km} km",
+      "minutes": "about {minutes} min",
+      "speed": "~{speed} km/h",
+      "assignCta": "Put this job on a driver",
+      "measuring": "Measuring the road…",
+      "unavailable": "The map service is catching its breath. Please try again in a moment.",
+      "emptyTitle": "Pick the two ends",
+      "emptyBody": "Set the pickup and the drop, and the road distance and driving time appear here.",
+      "myLocation": "My current location"
+    },
+    "locate": {
+      "locating": "Finding where you are…",
+      "denied": "Location is blocked for this site. Allow it in your browser’s address bar, or type the address instead.",
+      "unavailable": "We could not get a fix on your location. Type the address instead.",
+      "unsupported": "This browser cannot share your location."
+    },
+    "emptyReturns": {
+      "eyebrow": "Empty returns",
+      "title": "The cab is driving home anyway. Sell the seat.",
+      "body": "Every one-way drop ends the same way - a cab at the far end of the state with nobody in it and a tank to pay for. The moment the one-way is booked, {brand} posts the return leg to every other operator on the network. If their passenger is going the way your cab is already headed, they book it, and the trip home stops being a cost.",
+      "steps": {
+        "oneWay": {
+          "title": "A one-way goes out",
+          "body": "Patna to Gaya, dropped and paid. The cab is now 100 km from its station with an empty back seat."
+        },
+        "posts": {
+          "title": "The return posts itself",
+          "body": "The leg back to station is listed the moment the one-way is confirmed - route, cab, seats, and when it is free to leave."
+        },
+        "books": {
+          "title": "Another operator books it",
+          "body": "Anyone with a passenger going that way takes it. Your driver comes home with a fare instead of a fuel bill."
+        }
+      },
+      "points": {
+        "fuel": "The fuel home is paid for by somebody else’s trip",
+        "route": "No detour - it is the route your cab is already driving",
+        "instant": "Posted the second the one-way is confirmed, not hours later",
+        "network": "Open to every operator on the network, not just your own agency"
+      },
+      "board": {
+        "title": "Returns on the board",
+        "sample": "Sample",
+        "note": "Sample legs, to show what the board looks like. Real ones carry the operator’s own cab, route and timing.",
+        "cta": "Book this cab",
+        "km": "{km} km",
+        "seats": "{seats}",
+        "leavesLabel": "Leaves",
+        "vehicleLabel": "Vehicle",
+        "seatsLabel": "Seats",
+        "operatorLabel": "Operator"
+      },
+      "samples": {
+        "gaya": {
+          "from": "Gaya",
+          "to": "Patna",
+          "leaves": "Today, 6:40 pm",
+          "vehicle": "Swift Dzire",
+          "agency": "Shanti Travels"
+        },
+        "muzaffarpur": {
+          "from": "Muzaffarpur",
+          "to": "Patna",
+          "leaves": "Today, 8:15 pm",
+          "vehicle": "Ertiga",
+          "agency": "Rizwan Cabs"
+        },
+        "ranchi": {
+          "from": "Patna",
+          "to": "Ranchi",
+          "leaves": "Tomorrow, 7:00 am",
+          "vehicle": "Innova Crysta",
+          "agency": "Mahato Fleet"
+        }
+      },
+      "cta": "Post a return leg"
+    },
+    "drivers": {
+      "eyebrow": "For drivers and owner-drivers",
+      "title": "Know the day before it starts",
+      "body": "Today’s trips and the ones booked ahead, in order, with pickup and drop shown before you accept. Dropped a one-way and heading back with an empty cab? Pick up a return on the way and do not drive home for nothing.",
+      "points": {
+        "schedule": "Today and the week ahead, in order",
+        "route": "Pickup and drop before you accept",
+        "earnings": "What the day earned, trip by trip"
+      },
+      "cta": "Join as a driver"
+    },
+    "finalCta": {
+      "title": "Stop driving home empty.",
+      "body": "Put your fleet on {brand} and let the way back pay for itself.",
+      "cta": "Open a fleet account",
+      "tagline": "Dispatch, drivers and empty returns, in one place."
     }
   }
 }

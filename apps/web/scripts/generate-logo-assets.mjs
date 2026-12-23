@@ -9,9 +9,14 @@
  * artwork it had just been built from. Keep the source and the outputs apart.
  *
  * The source is a stacked lockup on a white field - the mark above, the "Gaddiwala"
- * wordmark below. From it this produces the icon alone, a horizontal lockup (mark left,
- * wordmark right), the stacked lockup, a pale cut (navy -> white) and an orange cut
- * (navy -> brand orange, orange -> white) of each for dark backgrounds, and the
+ * wordmark below. It is still drawn in the original navy and orange; those two colours are
+ * this script's *input palette*, not the brand's. Every asset written out is recoloured onto
+ * the theme (teal + lime, see `src/app/globals.css`), so the artwork has one home and the
+ * palette has another, and rebranding the colours never means redrawing the logo.
+ *
+ * From it this produces the icon alone, a horizontal lockup (mark left, wordmark right) and
+ * the stacked lockup, each in three cuts - the theme cut for light surfaces, a pale cut for
+ * the dark teal chrome, and a lime cut for a dark field that wants the accent - plus the
  * favicon / PWA icon set.
  *
  * Two details that matter and are easy to get wrong:
@@ -20,8 +25,12 @@
  *    the white IS the page: the counters inside the letters and the window and headlight
  *    lines on the car are all meant to show whatever sits behind the mark. Keeping them
  *    opaque white puts a white box inside every "a" the moment the logo leaves a white page.
- *  - The pale cut therefore only has to recolour one thing: navy becomes white. Orange
- *    reads on both light and dark and is left exactly as drawn.
+ *  - A recolour cannot be a flat swap. The artwork was drawn against white, so every curve
+ *    ends in a ramp of navy-toward-white (or orange-toward-white) pixels, and replacing them
+ *    all with one flat colour leaves the edges stepped. Each pixel's position along that ramp
+ *    is measured and reproduced against the new colour, which is what keeps the mark smooth -
+ *    and it matters more now than it did, because lime is far lighter than the orange it
+ *    replaces.
  */
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -71,8 +80,10 @@ function crop(img, x0, y0, w, h) {
     for (let x = 0; x < w; x += 1) {
       const s = at(img, x0 + x, y0 + y);
       const d = at(out, x, y);
-      out.data[d] = img.data[s]; out.data[d + 1] = img.data[s + 1];
-      out.data[d + 2] = img.data[s + 2]; out.data[d + 3] = img.data[s + 3];
+      out.data[d] = img.data[s];
+      out.data[d + 1] = img.data[s + 1];
+      out.data[d + 2] = img.data[s + 2];
+      out.data[d + 3] = img.data[s + 3];
     }
   }
   return out;
@@ -80,12 +91,17 @@ function crop(img, x0, y0, w, h) {
 
 /** Shrink the frame to whatever is actually drawn. */
 function trim(img) {
-  let x0 = img.width, x1 = -1, y0 = img.height, y1 = -1;
+  let x0 = img.width,
+    x1 = -1,
+    y0 = img.height,
+    y1 = -1;
   for (let y = 0; y < img.height; y += 1) {
     for (let x = 0; x < img.width; x += 1) {
       if (img.data[at(img, x, y) + 3] > 8) {
-        if (x < x0) x0 = x; if (x > x1) x1 = x;
-        if (y < y0) y0 = y; if (y > y1) y1 = y;
+        if (x < x0) x0 = x;
+        if (x > x1) x1 = x;
+        if (y < y0) y0 = y;
+        if (y > y1) y1 = y;
       }
     }
   }
@@ -100,17 +116,26 @@ function resize(img, width, height) {
   const sy = img.height / height;
 
   for (let y = 0; y < height; y += 1) {
-    const y0 = Math.floor(y * sy), y1 = Math.max(y0 + 1, Math.floor((y + 1) * sy));
+    const y0 = Math.floor(y * sy),
+      y1 = Math.max(y0 + 1, Math.floor((y + 1) * sy));
     for (let x = 0; x < width; x += 1) {
-      const x0 = Math.floor(x * sx), x1 = Math.max(x0 + 1, Math.floor((x + 1) * sx));
-      let r = 0, g = 0, b = 0, a = 0, n = 0;
+      const x0 = Math.floor(x * sx),
+        x1 = Math.max(x0 + 1, Math.floor((x + 1) * sx));
+      let r = 0,
+        g = 0,
+        b = 0,
+        a = 0,
+        n = 0;
       for (let yy = y0; yy < y1 && yy < img.height; yy += 1) {
         for (let xx = x0; xx < x1 && xx < img.width; xx += 1) {
           const i = at(img, xx, yy);
           const alpha = img.data[i + 3] / 255;
           // Weight colour by alpha, or transparent pixels drag the edges toward black.
-          r += img.data[i] * alpha; g += img.data[i + 1] * alpha; b += img.data[i + 2] * alpha;
-          a += img.data[i + 3]; n += 1;
+          r += img.data[i] * alpha;
+          g += img.data[i + 1] * alpha;
+          b += img.data[i + 2] * alpha;
+          a += img.data[i + 3];
+          n += 1;
         }
       }
       const d = at(out, x, y);
@@ -129,7 +154,8 @@ function resize(img, width, height) {
 function paste(dst, src, x, y) {
   for (let sy = 0; sy < src.height; sy += 1) {
     for (let sx = 0; sx < src.width; sx += 1) {
-      const dx = x + sx, dy = y + sy;
+      const dx = x + sx,
+        dy = y + sy;
       if (dx < 0 || dy < 0 || dx >= dst.width || dy >= dst.height) continue;
       const s = at(src, sx, sy);
       const d = at(dst, dx, dy);
@@ -156,44 +182,86 @@ function squarePad(img, size, pad = 0.08) {
   return canvas;
 }
 
-/** The pale cut, for dark backgrounds: navy becomes white, orange stays orange. */
-function paleCut(img) {
-  const out = { width: img.width, height: img.height, data: new Uint8ClampedArray(img.data) };
-  for (let i = 0; i < out.data.length; i += 4) {
-    if (out.data[i + 3] < 8) continue;
-    if (!isNavy(out.data[i], out.data[i + 1], out.data[i + 2])) continue;
-    out.data[i] = 255; out.data[i + 1] = 255; out.data[i + 2] = 255;
-  }
-  return out;
-}
+/* ------------------------------------------------------------------ the theme palette */
 
 /**
- * The brand orange exactly as drawn, sampled from the artwork so a recolour cannot
- * drift from it: the alpha-weighted mean of the strongly orange pixels.
+ * The brand, exactly as `src/app/globals.css` defines it. Written as RGB because that is
+ * what the pixels are; keep these in step with the `--brand-*` / `--ink-*` variables.
  */
-function sampleOrange(img) {
-  let r = 0, g = 0, b = 0, w = 0;
+const TEAL = [1, 53, 60]; // #01353C  ink-900, the brand's dark surface
+const LIME = [147, 232, 95]; // #93E85F  brand-400, the accent - built to sit on that teal
+const LIME_DEEP = [102, 198, 47]; // #66C62F  brand-500, the accent that still reads on white
+const WHITE = [255, 255, 255];
+
+/**
+ * The three cuts every asset is written in, each a mapping from the artwork's two input
+ * colours onto the theme. The suffix is the filename's.
+ *
+ *   ''       the theme cut: a teal mark on a light page. The accent drops to brand-500,
+ *            because brand-400 on white is too pale to read as a line.
+ *   '-light' the pale cut: a white mark for the dark teal header, footer and sidebar, with
+ *            the accent at full brand-400 - which is the one place it was designed for.
+ *   '-brand' the accent cut: the mark itself in lime with white detail, for a dark field
+ *            that wants the brand colour to carry the shape (the auth aside).
+ */
+const CUTS = [
+  ['', { ink: TEAL, accent: LIME_DEEP }],
+  ['-light', { ink: WHITE, accent: LIME }],
+  ['-brand', { ink: LIME, accent: WHITE }],
+];
+
+/**
+ * The alpha-weighted mean of the pixels `test` accepts: the artwork's own navy and orange,
+ * sampled rather than hard-coded so the ramp below is measured against what was actually
+ * drawn and cannot drift from it.
+ */
+function sampleColour(img, test, label) {
+  let r = 0,
+    g = 0,
+    b = 0,
+    w = 0;
   for (let i = 0; i < img.data.length; i += 4) {
     const a = img.data[i + 3];
     if (a < 200) continue;
-    if (!isOrange(img.data[i], img.data[i + 1], img.data[i + 2])) continue;
-    r += img.data[i] * a; g += img.data[i + 1] * a; b += img.data[i + 2] * a; w += a;
+    if (!test(img.data[i], img.data[i + 1], img.data[i + 2])) continue;
+    r += img.data[i] * a;
+    g += img.data[i + 1] * a;
+    b += img.data[i + 2] * a;
+    w += a;
   }
-  if (w === 0) throw new Error('no orange pixels found to sample the brand orange from');
+  if (w === 0) throw new Error(`no ${label} pixels found in the source artwork`);
   return [Math.round(r / w), Math.round(g / w), Math.round(b / w)];
 }
 
-/** The orange cut, two colours swapped: navy becomes the brand orange, orange becomes white. */
-function orangeCut(img, orange) {
+const luma = (r, g, b) => 0.299 * r + 0.587 * g + 0.114 * b;
+
+/**
+ * Recolour one pixel, keeping its place on the ramp.
+ *
+ * `source` is the pure colour this pixel was drawn in; anything lighter than that is the
+ * anti-aliased edge where the artwork fades into the white page. How far along that fade the
+ * pixel sits is a ratio of luminance, and the same ratio is applied to the new colour, so a
+ * half-faded navy edge becomes a half-faded teal one instead of a hard step.
+ */
+function rampTo(pixel, source, target) {
+  const head = 255 - luma(source[0], source[1], source[2]);
+  const t = head <= 0 ? 0 : Math.min(1, Math.max(0, (luma(pixel[0], pixel[1], pixel[2]) - luma(source[0], source[1], source[2])) / head));
+  return [0, 1, 2].map((c) => Math.round(target[c] * (1 - t) + 255 * t));
+}
+
+/** Apply one cut to a whole image: navy becomes `ink`, orange becomes `accent`. */
+function recolour(img, cut, drawn) {
   const out = { width: img.width, height: img.height, data: new Uint8ClampedArray(img.data) };
   for (let i = 0; i < out.data.length; i += 4) {
     if (out.data[i + 3] < 8) continue;
-    const [r, g, b] = [out.data[i], out.data[i + 1], out.data[i + 2]];
-    if (isNavy(r, g, b)) {
-      out.data[i] = orange[0]; out.data[i + 1] = orange[1]; out.data[i + 2] = orange[2];
-    } else if (isOrange(r, g, b)) {
-      out.data[i] = 255; out.data[i + 1] = 255; out.data[i + 2] = 255;
-    }
+    const pixel = [out.data[i], out.data[i + 1], out.data[i + 2]];
+    let next = null;
+    if (isNavy(pixel[0], pixel[1], pixel[2])) next = rampTo(pixel, drawn.navy, cut.ink);
+    else if (isOrange(pixel[0], pixel[1], pixel[2])) next = rampTo(pixel, drawn.orange, cut.accent);
+    if (!next) continue;
+    out.data[i] = next[0];
+    out.data[i + 1] = next[1];
+    out.data[i + 2] = next[2];
   }
   return out;
 }
@@ -215,11 +283,11 @@ function buildIco(entries) {
 
   entries.forEach((entry, index) => {
     const at16 = index * 16;
-    directory[at16] = entry.size >= 256 ? 0 : entry.size;      // 0 means 256
+    directory[at16] = entry.size >= 256 ? 0 : entry.size; // 0 means 256
     directory[at16 + 1] = entry.size >= 256 ? 0 : entry.size;
     directory[at16 + 2] = 0; // palette
     directory[at16 + 3] = 0; // reserved
-    directory.writeUInt16LE(1, at16 + 4);  // colour planes
+    directory.writeUInt16LE(1, at16 + 4); // colour planes
     directory.writeUInt16LE(32, at16 + 6); // bits per pixel
     directory.writeUInt32LE(entry.png.length, at16 + 8);
     directory.writeUInt32LE(offset, at16 + 12);
@@ -258,10 +326,19 @@ while (firstInk < cut.height && rowEmpty(firstInk)) firstInk += 1;
 let lastInk = cut.height - 1;
 while (lastInk > 0 && rowEmpty(lastInk)) lastInk -= 1;
 
-let gapStart = -1, gapLength = 0, run = -1;
+let gapStart = -1,
+  gapLength = 0,
+  run = -1;
 for (let y = firstInk; y <= lastInk; y += 1) {
-  if (rowEmpty(y)) { if (run < 0) run = y; }
-  else { if (run >= 0 && y - run > gapLength) { gapStart = run; gapLength = y - run; } run = -1; }
+  if (rowEmpty(y)) {
+    if (run < 0) run = y;
+  } else {
+    if (run >= 0 && y - run > gapLength) {
+      gapStart = run;
+      gapLength = y - run;
+    }
+    run = -1;
+  }
 }
 if (gapStart < 0) throw new Error('could not find the split between the mark and the wordmark');
 console.log(`split: mark ends at row ${gapStart}, wordmark starts at row ${gapStart + gapLength}`);
@@ -295,38 +372,45 @@ const variants = [
   ['logo-stacked', stacked, null],
 ];
 
-const brandOrange = sampleOrange(cut);
-console.log(`brand orange sampled from the artwork: rgb(${brandOrange.join(', ')})`);
+// The two colours the artwork is drawn in, measured off the artwork itself. Everything
+// written below is one of these mapped onto the theme.
+const drawn = {
+  navy: sampleColour(cut, isNavy, 'navy'),
+  orange: sampleColour(cut, isOrange, 'orange'),
+};
+console.log(`sampled from the artwork: navy rgb(${drawn.navy.join(', ')}), orange rgb(${drawn.orange.join(', ')})`);
+console.log(`recoloured onto the theme: ink rgb(${TEAL.join(', ')}), accent rgb(${LIME.join(', ')})`);
 
 for (const [name, image, square] of variants) {
-  const normal = square ? squarePad(image, square, 0.04) : resize(image, image.width, image.height);
-  const light = paleCut(normal);
-  const orange = orangeCut(normal, brandOrange);
-  for (const dir of [publicDir, imagesDir]) {
-    write(join(dir, `${name}.png`), normal);
-    write(join(dir, `${name}-light.png`), light);
-    write(join(dir, `${name}-orange.png`), orange);
+  const sized = square ? squarePad(image, square, 0.04) : resize(image, image.width, image.height);
+  for (const [suffix, cutPalette] of CUTS) {
+    const themed = recolour(sized, cutPalette, drawn);
+    for (const dir of [publicDir, imagesDir]) write(join(dir, `${name}${suffix}.png`), themed);
   }
 }
 
+// The artwork in its everyday cut - a teal mark - is what the favicon and the platform
+// icons are cut from, so every square the OS shows is the same logo the page is.
+const themedMark = recolour(mark, CUTS[0][1], drawn);
+
 // Favicon and platform icons, all from the mark.
 const icoSizes = [16, 32, 48];
-const ico = buildIco(icoSizes.map((size) => ({ size, png: encodePng(squarePad(mark, size, 0.02)) })));
+const ico = buildIco(icoSizes.map((size) => ({ size, png: encodePng(squarePad(themedMark, size, 0.02)) })));
 mkdirSync(appDir, { recursive: true });
 // src/app only. A copy at public/favicon.ico collides with the metadata route Next builds
 // from this file, and Next answers the collision with a 500 rather than picking one.
 writeFileSync(join(appDir, 'favicon.ico'), ico);
 console.log(`  ./src/app/favicon.ico  ${icoSizes.join(', ')}px`);
 
-write(join(appDir, 'apple-icon.png'), squarePad(mark, 180, 0.06));
+write(join(appDir, 'apple-icon.png'), squarePad(themedMark, 180, 0.06));
 
 // These four paths are the ones src/app/manifest.ts lists; keep the two in step.
 const iconsDir = join(publicDir, 'icons');
-write(join(iconsDir, 'icon-192.png'), squarePad(mark, 192, 0.06));
-write(join(iconsDir, 'icon-512.png'), squarePad(mark, 512, 0.06));
+write(join(iconsDir, 'icon-192.png'), squarePad(themedMark, 192, 0.06));
+write(join(iconsDir, 'icon-512.png'), squarePad(themedMark, 512, 0.06));
 // Android crops a maskable icon to whatever shape the launcher uses, so these get a much
 // wider margin - the mark has to survive being cut to a circle.
-write(join(iconsDir, 'icon-maskable-192.png'), squarePad(mark, 192, 0.2));
-write(join(iconsDir, 'icon-maskable-512.png'), squarePad(mark, 512, 0.2));
+write(join(iconsDir, 'icon-maskable-192.png'), squarePad(themedMark, 192, 0.2));
+write(join(iconsDir, 'icon-maskable-512.png'), squarePad(themedMark, 512, 0.2));
 
 console.log('\ndone.');

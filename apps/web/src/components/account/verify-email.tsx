@@ -6,7 +6,7 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { AlertTriangle, CheckCircle2, Loader2 } from 'lucide-react';
 import { FaArrowUpRightFromSquare } from 'react-icons/fa6';
 import { Button } from '@/components/ui/button';
-import { CardDescription } from '@/components/ui/card';
+import { CardDescription, CardTitle } from '@/components/ui/card';
 import { useVerifyToken } from '@/hooks/service-hooks/useAccountService';
 import { toast } from '../ui/use-toast';
 
@@ -50,8 +50,7 @@ export default function VerifyEmailModule() {
       return;
     }
     try {
-      // The API expects a JSON body: { token }. Sending it through the service
-      // (HttpService) also attaches the required clientId header.
+     
       const response = await verifyTokenMutation.mutateAsync({ token });
 
       if (response && (response.status === 200 || response.status === 201) && response.data?.success) {
@@ -62,6 +61,8 @@ export default function VerifyEmailModule() {
           description: 'Your email has been verified successfully!',
           variant: 'success',
         });
+   router.replace('/login');
+
       } else {
         setStatus('error');
         setMessage(response?.data?.message || 'We could not verify your email. The link may have expired.');
@@ -98,7 +99,7 @@ export default function VerifyEmailModule() {
       </div>
 
       <div className="space-y-2">
-        <h2 className="text-lg font-semibold">{meta.title}</h2>
+        <CardTitle className="">{meta.title}</CardTitle>
         <p className="text-sm text-muted-foreground leading-relaxed">{message}</p>
       </div>
 
