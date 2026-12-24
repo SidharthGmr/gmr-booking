@@ -286,6 +286,36 @@ export class UserController {
   };
 
 
+  /**
+   * A super admin sets a user's password outright - the escape hatch when the email
+   * reset is not an option. Another super admin's password stays theirs alone: without
+   * that line, any super admin could quietly take over any other.
+   */
+  setPassword = async (req: Request, res: Response): Promise<Response<CustomResponse<UserDto>>> => {
+    const paramUserId = req.params.userId;
+    const userId = Array.isArray(paramUserId) ? paramUserId[0] : paramUserId;
+    const { password } = req.body as { password: string };
+
+    if (!userId) {
+      return res.status(400).json({ success: false, message: 'userId is required' });
+    }
+
+    const target = await this.unitOfService.User.getUserById(userId);
+    if (!target) throw new CustomError('User not found', 404);
+    if (target.role === Role.SUPER_ADMIN && req.user?.userId !== userId) {
+      throw new CustomError("Another super admin's password is theirs to change", 403);
+    }
+
+    const updated = await this.unitOfService.User.setPassword(userId, password);
+    if (!updated) throw new CustomError('Password update failed', 500);
+
+    return res.status(200).json({
+      success: true,
+      message: 'Password updated. Their existing sessions are signed out.',
+      data: updated,
+    });
+  };
+
   updateRole = async (req: Request, res: Response): Promise<Response<CustomResponse<UserDto>>> => {
     const paramUserId = req.params.userId;
     const userId = Array.isArray(paramUserId) ? paramUserId[0] : paramUserId;

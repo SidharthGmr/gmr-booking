@@ -10,6 +10,7 @@ export interface IUserService {
   updateActiveStatus(userId: string, isActive: boolean): Promise<UserDto | null>;
   delete(userId: string): Promise<UserDto | null>;
   updateRole(userId: string, role: Role): Promise<UserDto | null>;
+  setPassword(userId: string, password: string): Promise<UserDto | null>;
   updateUserByIdentifier(identifier: { email?: string; userId?: string; phone?: string }, data: { role?: Role; status?: Status }): Promise<UserDto | null>;
 
   getUserOtp(userId: string): Promise<UserDto | null>;

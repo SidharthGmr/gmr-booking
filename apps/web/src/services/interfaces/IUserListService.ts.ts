@@ -3,7 +3,7 @@
 
 
 
-import { CustomResponse as Response, ListResponseDto, UserListParams, LoginDto, PlainDto, UserDto, ResetPasswordModel, CreateUserModel } from '@cms/types';
+import { CustomResponse as Response, ListResponseDto, Role, UserListParams, LoginDto, PlainDto, UserDto, ResetPasswordModel, CreateUserModel } from '@cms/types';
 import { AxiosResponse } from 'axios';
 
 export default interface IUserListService {
@@ -11,6 +11,8 @@ export default interface IUserListService {
   getById(id: string): Promise<AxiosResponse<Response<UserDto>>>;
   update(id: string, model: any): Promise<AxiosResponse<Response<UserDto>>>;
   updateActiveStatus(userId: string, isActive: boolean): Promise<AxiosResponse<Response<UserDto>>>;
+  updateRole(userId: string, role: Role): Promise<AxiosResponse<Response<UserDto>>>;
+  setPassword(userId: string, password: string): Promise<AxiosResponse<Response<UserDto>>>;
 
   // updateCommentStatus(commentId: number, model: ForumQuestionsOrCommentStatusModel): Promise<AxiosResponse<Response<ForumQuestionsDto>>>;
 

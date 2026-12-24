@@ -3,7 +3,7 @@ import { TYPES } from '@/config/types';
 
 
 import IUnitOfService from '@/services/interfaces/IUnitOfService';
-import { UserListParams, ResetPasswordModel, CreateUserModel } from '@cms/types';
+import { Role, UserListParams, ResetPasswordModel, CreateUserModel } from '@cms/types';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 
@@ -101,6 +101,35 @@ const useDeleteUserById = () => {
   });
 };
 
+/** Super admin / admin: move an account to another role. The list refetches so the badge changes under their eyes. */
+const useUpdateUserRole = () => {
+  const unitOfService = container.get<IUnitOfService>(TYPES.IUnitOfService);
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async (args: { userId: string; role: Role }) => {
+      return unitOfService.UserListService.updateRole(args.userId, args.role);
+    },
+    onSettled: (response) => {
+      if (response && response.status === 200) {
+        queryClient.invalidateQueries({ queryKey: ['UserListService.getAll'] });
+        queryClient.invalidateQueries({ queryKey: ['UserListService.getById'] });
+      }
+    },
+  });
+};
+
+/** Super admin only: set a user's password. Nothing cached shows a password, so nothing is invalidated. */
+const useSetUserPassword = () => {
+  const unitOfService = container.get<IUnitOfService>(TYPES.IUnitOfService);
+
+  return useMutation({
+    mutationFn: async (args: { userId: string; password: string }) => {
+      return unitOfService.UserListService.setPassword(args.userId, args.password);
+    },
+  });
+};
+
 const useVerifyOtp = () => {
   const unitOfService = container.get<IUnitOfService>(TYPES.IUnitOfService);
   const queryClient = useQueryClient();
@@ -186,5 +215,5 @@ const useCreateUserByAdmin = () => {
 //   });
 // };
 
-export { useCreateUserByAdmin, useDeleteUserById, useGetAllUserList, useGetUserById, useResetPassword, useSendOtp, useUpdateUser, useUpdateUserActiveStatus, useVerifyOtp };
+export { useCreateUserByAdmin, useDeleteUserById, useGetAllUserList, useGetUserById, useResetPassword, useSendOtp, useSetUserPassword, useUpdateUser, useUpdateUserActiveStatus, useUpdateUserRole, useVerifyOtp };
 

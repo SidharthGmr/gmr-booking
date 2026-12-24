@@ -6,7 +6,7 @@ import { UserController } from '../controllers/user.controller';
 import asyncHandler from '../middleware/asyncHandler.middleware';
 import authorization from '../middleware/authorization.middleware';
 import { validate } from '../middleware/validate';
-import { updateRoleSchema, updateProfileSchema, superAdminUpdateRoleSchema, updateActiveStatusSchema } from '../schemas/userSchema';
+import { adminSetPasswordSchema, updateRoleSchema, updateProfileSchema, superAdminUpdateRoleSchema, updateActiveStatusSchema } from '../schemas/userSchema';
 import { Role } from '@prisma/client';
 
 const userRouter = Router();
@@ -209,6 +209,9 @@ userRouter.get('/email/:email', authenticateToken, asyncHandler(usersController.
  *         description: User not found
  */
 userRouter.put('/role/:userId', authenticateToken, authorization([Role.SUPER_ADMIN, Role.ADMIN]), validate(updateRoleSchema), asyncHandler(usersController.updateRole));
+
+// Super admin only, and deliberately not ADMIN: setting a password takes the account over.
+userRouter.put('/password/:userId', authenticateToken, authorization([Role.SUPER_ADMIN]), validate(adminSetPasswordSchema), asyncHandler(usersController.setPassword));
 
 /**
  * @swagger

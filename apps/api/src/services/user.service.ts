@@ -1,3 +1,4 @@
+import bcrypt from "bcryptjs";
 import { Role as PrismaRole, Status as PrismaStatus, users } from "@prisma/client";
 import { inject, injectable } from "inversify";
 import { TYPES } from "../config/ioc.types";
@@ -73,6 +74,20 @@ export class UserService implements IUserService {
       return null;
     }
     return user;
+  }
+
+  /**
+   * A super admin sets a user's password outright. Only the hash is stored, and every
+   * live session the account holds is revoked in the same transaction: whoever held
+   * the old password must not stay signed in past the moment it stopped being theirs.
+   */
+  async setPassword(userId: string, password: string): Promise<UserDto | null> {
+    const hashed = await bcrypt.hash(password, 10);
+    await this.unitOfWork.transaction(async (transactionClient) => {
+      await transactionClient.users.update({ where: { userId }, data: { password: hashed } });
+      await transactionClient.userSession.updateMany({ where: { userId, revokedAt: null }, data: { revokedAt: new Date() } });
+    });
+    return this.getUserById(userId);
   }
 
   async updateUserByIdentifier(

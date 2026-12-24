@@ -8,7 +8,7 @@ import { AxiosResponse } from 'axios';
 import { injectable } from 'inversify';
 import IHttpService from './interfaces/IHttpService';
 import IUserListService from './interfaces/IUserListService.ts';
-import { CustomResponse as Response, ListResponseDto, UserDto, UserListParams, LoginDto, PlainDto, ResetPasswordModel, CreateUserModel } from '@cms/types';
+import { CustomResponse as Response, ListResponseDto, Role, UserDto, UserListParams, LoginDto, PlainDto, ResetPasswordModel, CreateUserModel } from '@cms/types';
 @injectable()
 export default class UserListService implements IUserListService {
   private readonly httpService: IHttpService;
@@ -29,6 +29,16 @@ export default class UserListService implements IUserListService {
 
   updateActiveStatus(userId: string, isActive: boolean): Promise<AxiosResponse<Response<UserDto>>> {
     return this.httpService.call().put<UserDto, AxiosResponse<Response<UserDto>>>(`/users/active-status/${userId}`, { isActive });
+  }
+
+  /** Move the account to another back-office role (super admin or admin). */
+  updateRole(userId: string, role: Role): Promise<AxiosResponse<Response<UserDto>>> {
+    return this.httpService.call().put<UserDto, AxiosResponse<Response<UserDto>>>(`/users/role/${userId}`, { role });
+  }
+
+  /** Super admin only: set a new password outright; the API signs their sessions out. */
+  setPassword(userId: string, password: string): Promise<AxiosResponse<Response<UserDto>>> {
+    return this.httpService.call().put<UserDto, AxiosResponse<Response<UserDto>>>(`/users/password/${userId}`, { password });
   }
   delete(id: string): Promise<AxiosResponse<Response<UserDto>>> {
     return this.httpService.call().delete<UserDto, AxiosResponse<Response<UserDto>>>(`/users/${id}`);

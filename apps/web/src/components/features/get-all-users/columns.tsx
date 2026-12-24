@@ -14,7 +14,7 @@ import IUnitOfService from '@/services/interfaces/IUnitOfService';
 import { getAvatarSoftColor, getInitialName } from '@/utils/avatar-color';
 import { ColumnDef } from '@tanstack/react-table';
 import { formatDistanceToNow } from 'date-fns';
-import { BadgeCheck, Mail, Pencil, Phone, Trash2 } from 'lucide-react';
+import { BadgeCheck, KeyRound, Mail, Pencil, Phone, Trash2, UserCog } from 'lucide-react';
 import Link from 'next/link';
 import { useMemo } from 'react';
 import { UserDto, Roles } from '@cms/types';
@@ -54,7 +54,13 @@ function ContactLine({ icon: Icon, value, href, emptyLabel, verified }: { icon: 
   );
 }
 
-export const useUserColumns = (editRecord?: (id: string) => void, deleteRecord?: (id: string) => void) =>
+export const useUserColumns = (
+  editRecord?: (id: string) => void,
+  deleteRecord?: (id: string) => void,
+  // Super-admin-only hands: the listing passes these when the signed-in role may use them.
+  changeRole?: (user: UserDto) => void,
+  setPassword?: (user: UserDto) => void
+) =>
   useMemo<ColumnDef<UserDto>[]>(
     () => [
       {
@@ -156,6 +162,32 @@ export const useUserColumns = (editRecord?: (id: string) => void, deleteRecord?:
         header: () => <span className="sr-only">Actions</span>,
         cell: ({ row }) => (
           <div className="flex items-center justify-end gap-0.5">
+            {changeRole && (
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon"
+                className="h-8 w-8 text-muted-foreground hover:text-primary"
+                onClick={() => changeRole(row.original)}
+                aria-label={`Change role for ${row.original.name}`}
+                title="Change role"
+              >
+                <UserCog className="h-4 w-4" />
+              </Button>
+            )}
+            {setPassword && (
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon"
+                className="h-8 w-8 text-muted-foreground hover:text-primary"
+                onClick={() => setPassword(row.original)}
+                aria-label={`Set a new password for ${row.original.name}`}
+                title="Set password"
+              >
+                <KeyRound className="h-4 w-4" />
+              </Button>
+            )}
             {editRecord && (
               <Button
                 type="button"
@@ -187,5 +219,5 @@ export const useUserColumns = (editRecord?: (id: string) => void, deleteRecord?:
         meta: { thClassName: 'w-24 pr-4', tdClassName: 'pr-4' },
       },
     ],
-    [editRecord, deleteRecord]
+    [editRecord, deleteRecord, changeRole, setPassword]
   );
