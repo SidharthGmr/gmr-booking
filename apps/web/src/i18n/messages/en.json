@@ -291,6 +291,10 @@
       "body": "Put your fleet on {brand} and let the way back pay for itself.",
       "cta": "Open a fleet account",
       "tagline": "Dispatch, drivers and empty returns, in one place."
+    },
+    "ticker": {
+      "offer": "Launch offer: 1 month free subscription",
+      "aria": "Launch offer: 1 month free subscription - create your account"
     }
   },
   "notFound": {

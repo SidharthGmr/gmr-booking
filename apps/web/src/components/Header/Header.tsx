@@ -1,6 +1,7 @@
 'use client';
 
-import { LanguageToggle } from '@/components/Header/language-toggle';
+import { LanguageToggle } from '@/components/Header/language-toggle';
+import { TickerBar } from '@/components/Header/ticker-bar';
 import { Sheet, SheetContent, SheetTitle, SheetTrigger } from '@/components/ui/sheet';
 import { BRAND, NAV_LINKS } from '@/data/theme.config';
 import { useGetPublicMenus } from '@/hooks/service-hooks/useMenuService';
@@ -116,12 +117,18 @@ export default function Header() {
         hidden ? '-translate-y-[130%]' : 'translate-y-0'
       )}
     >
+      {/* The offer strip runs the full width of the viewport, flush with its top edge,
+          and rides with the bar: it hides and returns on the same scroll. The slimmer
+          card margin below keeps the pair inside the headroom every public page already
+          leaves for the fixed header. */}
+      <TickerBar />
+
       <div className="mx-auto w-full max-w-[1320px] px-3 sm:px-4">
         {/* The card. `group/bar` lets an open dropdown keep the bar's bottom corners square
             so panel and bar read as one piece. */}
         <div
           className={cn(
-            'group/bar pointer-events-auto relative mt-2 flex h-16 items-center gap-3 rounded-2xl px-3 ring-1 backdrop-blur-xl lg:h-20 lg:px-4',
+            'group/bar pointer-events-auto relative mt-1.5 flex h-16 items-center gap-3 rounded-2xl px-3 ring-1 backdrop-blur-xl lg:h-20 lg:px-4',
             'transition-[background-color,box-shadow,border-color] duration-300',
             scrolled ? 'bg-ink-950/95 shadow-xl shadow-ink-950/30 ring-white/10' : 'bg-ink-900/90 shadow-md shadow-ink-950/20 ring-white/[0.08]'
           )}

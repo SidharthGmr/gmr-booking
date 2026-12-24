@@ -1,6 +1,7 @@
 'use client';
 
 
+import { useFleetBase } from './fleet-base';
 import { useRouter } from 'next/navigation';
 import { messageOf } from '@/components/taxi/format';
 import { Avatar, Badge, Button, Card, CardBody, CardHeader, EmptyState, ErrorState, LoadingState, Stat } from '@/components/taxi/ui';
@@ -272,6 +273,7 @@ function ReturningEmptyCard({ onBookReturn }: { onBookReturn: (item: ReturningEm
 
 export default function FleetBookingsScreen() {
   const router = useRouter();
+  const base = useFleetBase();
   const [day, setDay] = useState<string | undefined>(fleetToday());
   const [status, setStatus] = useState<FleetBookingStatus | undefined>(undefined);
   const [page, setPage] = useState(1);
@@ -309,7 +311,7 @@ export default function FleetBookingsScreen() {
     if (carId) query.set('carId', String(carId));
     if (day) query.set('date', day);
     const qs = query.toString();
-    return `/admin/fleet/bookings/new${qs ? `?${qs}` : ''}`;
+    return `${base}/bookings/new${qs ? `?${qs}` : ''}`;
   };
 
   const openForm = (href: string) => router.push(href);
@@ -317,7 +319,7 @@ export default function FleetBookingsScreen() {
   /** The return leg: the page asks the API for the reversed draft behind this id. */
   const openReturnForm = (item: ReturningEmptyDto) => {
     setProblem(null);
-    router.push(`/admin/fleet/bookings/new?returnFor=${item.bookingId}`);
+    router.push(`${base}/bookings/new?returnFor=${item.bookingId}`);
   };
 
   const copyLink = async (b: FleetBookingDto) => {
@@ -364,7 +366,7 @@ export default function FleetBookingsScreen() {
           </Button> */}
 
              <Button asChild className="shrink-0" >
-            <Link href="/admin/fleet/bookings/new">
+            <Link href={`${base}/bookings/new`}>
               <Plus className="h-4 w-4" />
                 New booking
             </Link>
@@ -422,7 +424,7 @@ export default function FleetBookingsScreen() {
           </div>
 
           <Button asChild variant="secondary" size="sm">
-            <Link href="/admin/fleet/bookings/all">
+            <Link href={`${base}/bookings/all`}>
               <ListChecks className="h-4 w-4" />
               All bookings
             </Link>
@@ -451,7 +453,7 @@ export default function FleetBookingsScreen() {
           <DaySchedule
             date={day}
             onBook={(carId) => openForm(newBookingHref(carId))}
-            onOpen={(b) => isEditable(b) && openForm(`/admin/fleet/bookings/${b.id}/edit`)}
+            onOpen={(b) => isEditable(b) && openForm(`${base}/bookings/${b.id}/edit`)}
           />
         </Card>
       )}
@@ -588,7 +590,7 @@ export default function FleetBookingsScreen() {
                       {isEditable(b) && (
                         <Tooltip>
                           <TooltipTrigger asChild>
-                            <Button size="sm" variant="ghost" aria-label="Edit booking" onClick={() => openForm(`/admin/fleet/bookings/${b.id}/edit`)}>
+                            <Button size="sm" variant="ghost" aria-label="Edit booking" onClick={() => openForm(`${base}/bookings/${b.id}/edit`)}>
                               <Pencil className="h-3.5 w-3.5" />
                             </Button>
                           </TooltipTrigger>
@@ -647,7 +649,7 @@ export default function FleetBookingsScreen() {
           description={`The ${RECENT_COUNT} most recently booked rentals, whatever day they run.`}
           action={
             <Button asChild variant="ghost" size="sm">
-              <Link href="/admin/fleet/bookings/all">
+              <Link href={`${base}/bookings/all`}>
                 View all
                 <ArrowRight className="h-3.5 w-3.5" />
               </Link>
@@ -665,7 +667,7 @@ export default function FleetBookingsScreen() {
             {recentRows.map((b) => (
               <li key={b.id}>
                 <Link
-                  href={`/admin/fleet/bookings/${b.id}/edit`}
+                  href={`${base}/bookings/${b.id}/edit`}
                   className="relative flex flex-wrap items-center gap-x-4 gap-y-1.5 px-5 py-3 no-underline transition-colors hover:bg-ink-50/60"
                 >
                   <span aria-hidden className={cn('absolute inset-y-2.5 left-0 w-1 rounded-r-full', STATUS_DOTS[b.status])} />

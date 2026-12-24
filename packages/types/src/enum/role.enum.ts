@@ -52,9 +52,12 @@ export const isFleetOwnerRole = (role: string | null | undefined): boolean => FL
 export const homeUrlForRole = (role: string | null | undefined): string => {
   if (isDriverRole(role)) return '/driver';
   if (isCustomerRole(role)) return '/customer';
-  // The fleet desk, not the admin home: /admin opens with business-wide reports this
-  // role is not allowed to read, and a landing page that starts with a 403 is a wall.
-  if (isFleetOwnerRole(role)) return '/admin/fleet';
+  // The fleet owner's own portal, not the admin shell: /admin opens with business-wide
+  // reports this role is not allowed to read, and a landing page that starts with a
+  // 403 is a wall.
+  if (isFleetOwnerRole(role)) return '/fleet';
+  // The super admin's control room; the full admin area stays one sidebar click away.
+  if (role === 'SUPER_ADMIN') return '/super-admin';
   return '/admin';
 };
 

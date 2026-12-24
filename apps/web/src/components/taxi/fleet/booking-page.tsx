@@ -1,5 +1,6 @@
 'use client';
 
+import { useFleetBase } from './fleet-base';
 import { FleetBookingForm, isEditable } from '@/components/taxi/fleet/booking-form';
 import { useCreateFleetBooking, useFleetBooking, useReturnLegDraft, useUpdateFleetBooking } from '@/hooks/service-hooks/useFleetService';
 import { CreateFleetBookingModel, FleetBookingDto } from '@cms/types';
@@ -7,7 +8,7 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 
  
-const LIST = '/admin/fleet/bookings/';
+
 
 function messageOf(error: unknown, fallback: string): string {
   const response = (error as { response?: { data?: { message?: string } } })?.response;
@@ -16,6 +17,7 @@ function messageOf(error: unknown, fallback: string): string {
 
 export default function FleetBookingPage({ bookingId }: { bookingId?: number }) {
   const router = useRouter();
+  const LIST = `${useFleetBase()}/bookings/`;
   const params = useSearchParams();
   const [serverError, setServerError] = useState<string | null>(null);
 

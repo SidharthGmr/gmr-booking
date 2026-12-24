@@ -1,6 +1,7 @@
 'use client';
 
 import Logo from '@/components/common/Logo';
+import { dashboardPathFor } from '@/hooks/use-role-base-redirection';
 import {
   Sidebar,
   SidebarContent,
@@ -81,7 +82,7 @@ export function AppSidebar() {
         <SidebarMenu>
           <SidebarMenuItem>
             <SidebarMenuButton asChild size="lg" tooltip="Home">
-              <Link href="/admin">
+              <Link href={dashboardPathFor(roles)}>
                 <Logo logoType="icon" tone="light" width={28} className="h-7 w-7 shrink-0" />
                 <span className="truncate font-semibold group-data-[collapsible=icon]:hidden">Gaddi<span className="text-brand-500">wala</span></span>
            

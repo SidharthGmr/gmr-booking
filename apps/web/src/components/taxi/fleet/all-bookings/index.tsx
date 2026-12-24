@@ -1,4 +1,5 @@
 'use client';
+import { useFleetBase } from '../fleet-base';
 import { DateRangePicker } from '@/components/common/date-range-picker';
 import ListPageHeader from '@/components/common/list-page-header';
 import ListPagination from '@/components/common/list-pagination';
@@ -42,6 +43,7 @@ const ALL_CARS = 'all';
  */
 export default function FleetAllBookings() {
   const router = useRouter();
+  const base = useFleetBase();
 
   const [search, setSearch] = useState('');
   const [status, setStatus] = useState<FleetBookingStatus | null>(null);
@@ -97,7 +99,7 @@ export default function FleetAllBookings() {
   };
 
   const columns = useFleetBookingColumns({
-    edit: (b) => router.push(`/admin/fleet/bookings/${b.id}/edit`),
+    edit: (b) => router.push(`${base}/bookings/${b.id}/edit`),
     copyLink: (b) => void copyLink(b),
     whatsApp: (b) => window.open(whatsAppTripUrl(b), '_blank', 'noopener'),
     cancel: (b) => {
@@ -136,13 +138,13 @@ export default function FleetAllBookings() {
         actions={
           <>
             <Button asChild variant="secondary" size="sm">
-              <Link href="/admin/fleet/bookings">
+              <Link href={`${base}/bookings`}>
                 <CalendarRange className="h-4 w-4" />
                 Day schedule
               </Link>
             </Button>
             <Button asChild size="sm">
-              <Link href="/admin/fleet/bookings/new">
+              <Link href={`${base}/bookings/new`}>
                 <Plus className="h-4 w-4" />
                 New booking
               </Link>

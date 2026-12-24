@@ -12,6 +12,7 @@ import {
   Gauge,
   History,
   Images,
+  Inbox,
   LayoutDashboard,
   ListChecks,
   ListTree,
@@ -176,7 +177,7 @@ export const SideBarMenu: SideBarMenuDto[] = [
     url: '/admin/fleet/bookings/',
     group: 'Own Fleet',
     isActive: false,
-    role: [Roles.SUPER_ADMIN, Roles.ADMIN, Roles.FLEET_OWNER],
+    role: [Roles.SUPER_ADMIN, Roles.ADMIN],
   },
   {
     id: 'fleet-all-bookings',
@@ -185,7 +186,7 @@ export const SideBarMenu: SideBarMenuDto[] = [
     url: '/admin/fleet/bookings/all/',
     group: 'Own Fleet',
     isActive: false,
-    role: [Roles.SUPER_ADMIN, Roles.ADMIN, Roles.FLEET_OWNER],
+    role: [Roles.SUPER_ADMIN, Roles.ADMIN],
   },
   {
     id: 'fleet-cars',
@@ -194,7 +195,7 @@ export const SideBarMenu: SideBarMenuDto[] = [
     url: '/admin/fleet/cars/',
     group: 'Own Fleet',
     isActive: false,
-    role: [Roles.SUPER_ADMIN, Roles.ADMIN, Roles.FLEET_OWNER],
+    role: [Roles.SUPER_ADMIN, Roles.ADMIN],
   },
   {
     id: 'fleet-drivers',
@@ -203,7 +204,48 @@ export const SideBarMenu: SideBarMenuDto[] = [
     url: '/admin/fleet/drivers/',
     group: 'Own Fleet',
     isActive: false,
-    role: [Roles.SUPER_ADMIN, Roles.ADMIN, Roles.FLEET_OWNER],
+    role: [Roles.SUPER_ADMIN, Roles.ADMIN],
+  },
+  /*
+   * The same four screens again at the fleet owner's own address: the office reaches
+   * them under /admin/fleet above, a fleet owner's whole world lives under /fleet,
+   * and the group reads the same from either seat.
+   */
+  {
+    id: 'my-fleet-bookings',
+    title: 'Fleet Bookings',
+    icon: CalendarRange,
+    url: '/fleet/bookings/',
+    group: 'Own Fleet',
+    isActive: false,
+    role: [Roles.FLEET_OWNER],
+  },
+  {
+    id: 'my-fleet-all-bookings',
+    title: 'All Bookings',
+    icon: ListChecks,
+    url: '/fleet/bookings/all/',
+    group: 'Own Fleet',
+    isActive: false,
+    role: [Roles.FLEET_OWNER],
+  },
+  {
+    id: 'my-fleet-cars',
+    title: 'Fleet Cars',
+    icon: CarTaxiFront,
+    url: '/fleet/cars/',
+    group: 'Own Fleet',
+    isActive: false,
+    role: [Roles.FLEET_OWNER],
+  },
+  {
+    id: 'my-fleet-drivers',
+    title: 'Fleet Drivers',
+    icon: SquareUser,
+    url: '/fleet/drivers/',
+    group: 'Own Fleet',
+    isActive: false,
+    role: [Roles.FLEET_OWNER],
   },
   {
     id: 'pages',
@@ -250,15 +292,15 @@ export const SideBarMenu: SideBarMenuDto[] = [
     isActive: false,
     role: [Roles.SUPER_ADMIN],
   },
-  // {
-  //   id: 'contact-messages',
-  //   title: 'Contact Messages',
-  //   icon: Inbox,
-  //   url: '/admin/contact-messages/',
-  //   group: 'Audience',
-  //   isActive: false,
-  //   role: [Roles.SUPER_ADMIN, Roles.ADMIN],
-  // },
+  {
+    id: 'contact-messages',
+    title: 'Contact Messages',
+    icon: Inbox,
+    url: '/admin/contact-messages/',
+    group: 'Audience',
+    isActive: false,
+    role: [Roles.SUPER_ADMIN, Roles.ADMIN],
+  },
   // {
   //   id: 'subscribers',
   //   title: 'Subscribers',
@@ -287,14 +329,25 @@ export const SideBarMenu: SideBarMenuDto[] = [
     role: [Roles.SUPER_ADMIN, Roles.ADMIN],
   },
   {
-    id: 'all-users',
-    title: 'All Users',
+    // The super admin's own room: every account, with role, password and activation
+    // in reach. Also where a super admin lands after signing in.
+    id: 'super-admin',
+    title: 'User Control',
     icon: UserCog,
-    url: '/admin/users/',
+    url: '/super-admin/',
     group: 'Administration',
     isActive: false,
     role: [Roles.SUPER_ADMIN],
   },
+  // {
+  //   id: 'all-users',
+  //   title: 'All Users',
+  //   icon: UserCog,
+  //   url: '/admin/users/',
+  //   group: 'Administration',
+  //   isActive: false,
+  //   role: [Roles.SUPER_ADMIN],
+  // },
   // {
   //   id: 'profile',
   //   title: 'My Profile',

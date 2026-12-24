@@ -38,6 +38,12 @@ export default withAuth(function middleware(req) {
     // call; this only decides which pages render.
     '/customer': [Roles.CUSTOMER, Roles.USER],
     '/driver': [Roles.DRIVER],
+    // The fleet owner's own portal: the same screens as /admin/fleet, at an address
+    // of their own, the way drivers get /driver. The /admin/fleet alias above stays
+    // open to them so older links (notifications included) keep working.
+    '/fleet': [Roles.FLEET_OWNER],
+    // The super admin's control room - every account, with role and password in reach.
+    '/super-admin': [Roles.SUPER_ADMIN],
   };
 
   for (const [prefix, requiredRoles] of Object.entries(accessControlMap)) {
@@ -74,6 +80,10 @@ export const config = {
     '/customer/:path*',
     '/driver',
     '/driver/:path*',
+    '/fleet',
+    '/fleet/:path*',
+    '/super-admin',
+    '/super-admin/:path*',
     '/account/myprofile',
     '/access-denied',
     '/access-denied/',
