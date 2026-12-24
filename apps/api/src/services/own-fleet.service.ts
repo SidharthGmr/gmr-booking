@@ -83,24 +83,26 @@ export class OwnFleetService implements IOwnFleetService {
     return this.unitOfWork.FleetCar.findAll(filters);
   }
 
-  async getCarById(id: number): Promise<FleetCarDto> {
+  async getCarById(id: number, ownerId?: string): Promise<FleetCarDto> {
     const car = await this.unitOfWork.FleetCar.findById(id);
-    if (!car) throw new NotFoundError('Fleet car not found');
+    // A fleet owner asking after someone else's car learns nothing - not even that it exists.
+    if (!car || (ownerId && car.ownerId !== ownerId)) throw new NotFoundError('Fleet car not found');
     return car;
   }
 
-  async createCar(model: CreateFleetCarModel, actorUserId: string | null): Promise<FleetCarDto> {
+  async createCar(model: CreateFleetCarModel, actorUserId: string | null, ownerId?: string): Promise<FleetCarDto> {
     const registrationNumber = normaliseRegistration(model.registrationNumber);
     if (await this.unitOfWork.FleetCar.registrationExists(registrationNumber)) {
       throw new ConflictError(`A fleet car with registration ${registrationNumber} already exists`);
     }
-    if (model.defaultDriverId != null) await this.requireDriver(model.defaultDriverId);
+    // A fleet owner can only wire their car to their own driver.
+    if (model.defaultDriverId != null) await this.requireDriver(model.defaultDriverId, ownerId);
 
-    return this.unitOfWork.FleetCar.create({ ...model, registrationNumber }, actorUserId);
+    return this.unitOfWork.FleetCar.create({ ...model, registrationNumber }, actorUserId, ownerId ?? null);
   }
 
-  async updateCar(id: number, model: UpdateFleetCarModel, actorUserId: string | null): Promise<FleetCarDto> {
-    const existing = await this.getCarById(id);
+  async updateCar(id: number, model: UpdateFleetCarModel, actorUserId: string | null, ownerId?: string): Promise<FleetCarDto> {
+    const existing = await this.getCarById(id, ownerId);
 
     const registrationNumber = model.registrationNumber !== undefined ? normaliseRegistration(model.registrationNumber) : undefined;
     if (registrationNumber && registrationNumber !== existing.registrationNumber) {
@@ -108,7 +110,7 @@ export class OwnFleetService implements IOwnFleetService {
         throw new ConflictError(`A fleet car with registration ${registrationNumber} already exists`);
       }
     }
-    if (model.defaultDriverId != null) await this.requireDriver(model.defaultDriverId);
+    if (model.defaultDriverId != null) await this.requireDriver(model.defaultDriverId, ownerId);
 
     // Taking a car out of service while customers are expecting it is the one change that
     // has to be refused: the rentals have to be moved or cancelled first.
@@ -122,8 +124,8 @@ export class OwnFleetService implements IOwnFleetService {
     return this.unitOfWork.FleetCar.update(id, { ...model, ...(registrationNumber !== undefined && { registrationNumber }) }, actorUserId);
   }
 
-  async deleteCar(id: number, actorUserId: string | null): Promise<FleetCarDto> {
-    await this.getCarById(id);
+  async deleteCar(id: number, actorUserId: string | null, ownerId?: string): Promise<FleetCarDto> {
+    await this.getCarById(id, ownerId);
     // Deleting a car that has carried customers would orphan their history, so the answer
     // is to deactivate it - and saying so is more useful than a bare refusal.
     const history = await this.unitOfWork.FleetCar.countBookings(id);
@@ -139,22 +141,22 @@ export class OwnFleetService implements IOwnFleetService {
     return this.unitOfWork.FleetDriver.findAll(filters);
   }
 
-  async getDriverById(id: number): Promise<FleetDriverDto> {
-    return this.requireDriver(id);
+  async getDriverById(id: number, ownerId?: string): Promise<FleetDriverDto> {
+    return this.requireDriver(id, ownerId);
   }
 
-  async createDriver(model: CreateFleetDriverModel, actorUserId: string | null): Promise<FleetDriverDto> {
+  async createDriver(model: CreateFleetDriverModel, actorUserId: string | null, ownerId?: string): Promise<FleetDriverDto> {
     if (await this.unitOfWork.FleetDriver.phoneExists(model.phone)) {
       throw new ConflictError('A fleet driver with that phone number already exists');
     }
     if (await this.unitOfWork.FleetDriver.licenceExists(model.licenseNumber)) {
       throw new ConflictError('A fleet driver with that licence number already exists');
     }
-    return this.unitOfWork.FleetDriver.create(model, actorUserId);
+    return this.unitOfWork.FleetDriver.create(model, actorUserId, ownerId ?? null);
   }
 
-  async updateDriver(id: number, model: UpdateFleetDriverModel, actorUserId: string | null): Promise<FleetDriverDto> {
-    const existing = await this.requireDriver(id);
+  async updateDriver(id: number, model: UpdateFleetDriverModel, actorUserId: string | null, ownerId?: string): Promise<FleetDriverDto> {
+    const existing = await this.requireDriver(id, ownerId);
 
     if (model.phone && model.phone !== existing.phone && (await this.unitOfWork.FleetDriver.phoneExists(model.phone, id))) {
       throw new ConflictError('A fleet driver with that phone number already exists');
@@ -173,8 +175,8 @@ export class OwnFleetService implements IOwnFleetService {
     return this.unitOfWork.FleetDriver.update(id, model, actorUserId);
   }
 
-  async deleteDriver(id: number, actorUserId: string | null): Promise<FleetDriverDto> {
-    await this.requireDriver(id);
+  async deleteDriver(id: number, actorUserId: string | null, ownerId?: string): Promise<FleetDriverDto> {
+    await this.requireDriver(id, ownerId);
     const history = await this.unitOfWork.FleetDriver.countBookings(id);
     if (history > 0) {
       throw new ConflictError('This driver has booking history and cannot be deleted. Mark them inactive instead.');
@@ -182,9 +184,10 @@ export class OwnFleetService implements IOwnFleetService {
     return this.unitOfWork.FleetDriver.delete(id, actorUserId);
   }
 
-  private async requireDriver(id: number): Promise<FleetDriverDto> {
+  private async requireDriver(id: number, ownerId?: string): Promise<FleetDriverDto> {
     const driver = await this.unitOfWork.FleetDriver.findById(id);
-    if (!driver) throw new NotFoundError('Fleet driver not found');
+    // Someone else's driver is as good as no driver: the refusal names no one.
+    if (!driver || (ownerId && driver.ownerId !== ownerId)) throw new NotFoundError('Fleet driver not found');
     return driver;
   }
 
@@ -194,9 +197,10 @@ export class OwnFleetService implements IOwnFleetService {
     return this.unitOfWork.FleetBooking.findAll(filters);
   }
 
-  async getBookingById(id: number): Promise<FleetBookingDto> {
+  async getBookingById(id: number, ownerId?: string): Promise<FleetBookingDto> {
     const booking = await this.unitOfWork.FleetBooking.findById(id);
-    if (!booking) throw new NotFoundError('Fleet booking not found');
+    // A rental follows its car's owner; another fleet's booking is not even a name.
+    if (!booking || (ownerId && booking.ownerId !== ownerId)) throw new NotFoundError('Fleet booking not found');
     return booking;
   }
 
@@ -240,14 +244,14 @@ export class OwnFleetService implements IOwnFleetService {
    * must still be free at the instant of writing - which is checked under a row lock, not
    * before it.
    */
-  async createBooking(model: CreateFleetBookingModel, actorUserId: string | null): Promise<FleetBookingDto> {
-    const car = await this.getCarById(model.carId);
+  async createBooking(model: CreateFleetBookingModel, actorUserId: string | null, ownerId?: string): Promise<FleetBookingDto> {
+    const car = await this.getCarById(model.carId, ownerId);
     if (!car.isActive) throw new ClientError('That car is out of service');
 
     const driverId = model.driverId ?? car.defaultDriverId;
     if (driverId == null) throw new ClientError('Choose a driver: this car has no default driver');
 
-    const driver = await this.requireDriver(driverId);
+    const driver = await this.requireDriver(driverId, ownerId);
     if (!driver.isActive) throw new ClientError('That driver is not active');
     if (driver.isLicenceExpired) throw new ClientError(`${driver.name}'s licence has expired`);
 
@@ -302,20 +306,20 @@ export class OwnFleetService implements IOwnFleetService {
    * the clash check; changing only the customer's name or the price does not, which is
    * why the cheap edits stay cheap.
    */
-  async updateBooking(id: number, model: UpdateFleetBookingModel, actorUserId: string | null): Promise<FleetBookingDto> {
-    const existing = await this.getBookingById(id);
+  async updateBooking(id: number, model: UpdateFleetBookingModel, actorUserId: string | null, ownerId?: string): Promise<FleetBookingDto> {
+    const existing = await this.getBookingById(id, ownerId);
     if (!FLEET_EDITABLE_STATUSES.includes(existing.status)) {
       throw new ConflictError('Only a confirmed booking can be changed');
     }
 
     const carId = model.carId ?? existing.car.carId;
-    const car = carId === existing.car.carId ? null : await this.getCarById(carId);
+    const car = carId === existing.car.carId ? null : await this.getCarById(carId, ownerId);
     if (car && !car.isActive) throw new ClientError('That car is out of service');
 
     const driverId = model.driverId ?? (car ? car.defaultDriverId : existing.car.driverId);
     if (driverId == null) throw new ClientError('Choose a driver: this car has no default driver');
     if (driverId !== existing.car.driverId) {
-      const driver = await this.requireDriver(driverId);
+      const driver = await this.requireDriver(driverId, ownerId);
       if (!driver.isActive) throw new ClientError('That driver is not active');
       if (driver.isLicenceExpired) throw new ClientError(`${driver.name}'s licence has expired`);
     }
@@ -403,8 +407,8 @@ export class OwnFleetService implements IOwnFleetService {
    * at once cannot both succeed - the second is told the booking has already moved
    * rather than quietly overwriting the first.
    */
-  async setBookingStatus(id: number, status: FleetBookingStatus, reason: string | null, actorUserId: string | null): Promise<FleetBookingDto> {
-    const existing = await this.getBookingById(id);
+  async setBookingStatus(id: number, status: FleetBookingStatus, reason: string | null, actorUserId: string | null, ownerId?: string): Promise<FleetBookingDto> {
+    const existing = await this.getBookingById(id, ownerId);
 
     const allowed = FLEET_BOOKING_TRANSITIONS[existing.status] ?? [];
     if (!allowed.includes(status)) {
@@ -471,10 +475,10 @@ export class OwnFleetService implements IOwnFleetService {
   /* ---------------------------------------------------------- the schedule */
 
   /** One row per car for a day, with its blocks - what the counter books from. */
-  async getSchedule(date: string): Promise<FleetScheduleRowDto[]> {
+  async getSchedule(date: string, ownerId?: string): Promise<FleetScheduleRowDto[]> {
     const [cars, bookings] = await Promise.all([
-      this.unitOfWork.FleetCar.findAll({ isActive: true, showAllRecords: true }),
-      this.unitOfWork.FleetBooking.findForDay(dayKey(date)),
+      this.unitOfWork.FleetCar.findAll({ isActive: true, showAllRecords: true, ...(ownerId ? { ownerId } : {}) }),
+      this.unitOfWork.FleetBooking.findForDay(dayKey(date), ownerId),
     ]);
 
     return (cars.data ?? []).map((car) => {
@@ -484,9 +488,9 @@ export class OwnFleetService implements IOwnFleetService {
   }
 
   /** Whether each car is free for a proposed window, for the booking form. */
-  async getAvailability(date: string, isFullDay: boolean, startTime?: string | null, endTime?: string | null): Promise<FleetAvailabilityDto[]> {
+  async getAvailability(date: string, isFullDay: boolean, startTime?: string | null, endTime?: string | null, ownerId?: string): Promise<FleetAvailabilityDto[]> {
     const { slotStart, slotEnd } = this.resolveWindow(date, isFullDay, startTime, endTime);
-    const cars = await this.unitOfWork.FleetCar.findAll({ isActive: true, showAllRecords: true });
+    const cars = await this.unitOfWork.FleetCar.findAll({ isActive: true, showAllRecords: true, ...(ownerId ? { ownerId } : {}) });
 
     return Promise.all(
       (cars.data ?? []).map(async (car) => {
@@ -513,8 +517,8 @@ export class OwnFleetService implements IOwnFleetService {
   }
 
   /** The office marking the empty car home when the driver has not. */
-  async markBackAtBase(bookingId: number, actorUserId: string | null): Promise<FleetBookingDto> {
-    const booking = await this.getBookingById(bookingId);
+  async markBackAtBase(bookingId: number, actorUserId: string | null, ownerId?: string): Promise<FleetBookingDto> {
+    const booking = await this.getBookingById(bookingId, ownerId);
     if (booking.returningEmptyAt == null) throw new ClientError('That car is not returning empty');
     if (booking.backAtBaseAt != null) throw new ConflictError('That car is already back at base');
 
@@ -652,8 +656,8 @@ export class OwnFleetService implements IOwnFleetService {
    * The token is the whole credential, so "the driver forwarded the link to someone" has
    * exactly one remedy: replace it.
    */
-  async rotateTripToken(bookingId: number, actorUserId: string | null): Promise<FleetBookingDto> {
-    await this.getBookingById(bookingId);
+  async rotateTripToken(bookingId: number, actorUserId: string | null, ownerId?: string): Promise<FleetBookingDto> {
+    await this.getBookingById(bookingId, ownerId);
     return this.unitOfWork.FleetBooking.update(bookingId, { tripToken: newTripToken(), updatedById: actorUserId });
   }
 
@@ -665,8 +669,8 @@ export class OwnFleetService implements IOwnFleetService {
    * opens with, and the booking it becomes goes through `createBooking` like any other,
    * clash check and all.
    */
-  async getReturnLegDraft(bookingId: number): Promise<CreateFleetBookingModel> {
-    const booking = await this.getBookingById(bookingId);
+  async getReturnLegDraft(bookingId: number, ownerId?: string): Promise<CreateFleetBookingModel> {
+    const booking = await this.getBookingById(bookingId, ownerId);
     if (booking.returningEmptyAt == null) throw new ClientError('That car is not returning empty');
     if (booking.returnBookingId != null) throw new ConflictError('A return customer has already been booked for that trip');
 

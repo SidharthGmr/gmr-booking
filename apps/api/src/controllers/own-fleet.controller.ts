@@ -21,6 +21,7 @@ import {
   UpdateFleetDriverModel,
   fleetToday,
 } from '@cms/types';
+import { Role } from '@prisma/client';
 import { Request, Response } from 'express';
 import { container } from '../config/ioc.config';
 import { TYPES } from '../config/ioc.types';
@@ -42,6 +43,15 @@ export class OwnFleetController {
     return req.user?.userId ?? null;
   }
 
+  /**
+   * A fleet owner sees and touches only their own garage; the office sees it all.
+   * Undefined means unscoped, which is what every admin query gets. Derived from the
+   * token, never from the request, so no client can widen its own view.
+   */
+  private ownerScope(req: Request): string | undefined {
+    return req.user?.role === Role.FLEET_OWNER ? (req.user.userId ?? undefined) : undefined;
+  }
+
   /* ----------------------------------------------------------------- cars */
 
   getCars = async (req: Request, res: Response): Promise<Response<CustomResponse<ListResponseDto<FleetCarDto>>>> => {
@@ -53,6 +63,7 @@ export class OwnFleetController {
         page: parseIntQuery(req.query['page']),
         recordPerPage: parseIntQuery(req.query['recordPerPage']),
         showAllRecords: parseBoolQuery(req.query['showAllRecords']),
+        ownerId: this.ownerScope(req),
       }).filter(([, value]) => value !== undefined)
     );
 
@@ -64,12 +75,12 @@ export class OwnFleetController {
     const id = parseInt(req.params['id'] as string, 10);
     if (isNaN(id)) return res.status(400).json(INVALID_ID);
 
-    const data = await this.unitOfService.OwnFleet.getCarById(id);
+    const data = await this.unitOfService.OwnFleet.getCarById(id, this.ownerScope(req));
     return res.status(200).json({ success: true, message: 'Fleet car fetched successfully', data });
   };
 
   createCar = async (req: Request, res: Response): Promise<Response<CustomResponse<FleetCarDto>>> => {
-    const data = await this.unitOfService.OwnFleet.createCar(req.body as CreateFleetCarModel, this.actor(req));
+    const data = await this.unitOfService.OwnFleet.createCar(req.body as CreateFleetCarModel, this.actor(req), this.ownerScope(req));
     return res.status(201).json({ success: true, message: 'Fleet car added successfully', data });
   };
 
@@ -77,7 +88,7 @@ export class OwnFleetController {
     const id = parseInt(req.params['id'] as string, 10);
     if (isNaN(id)) return res.status(400).json(INVALID_ID);
 
-    const data = await this.unitOfService.OwnFleet.updateCar(id, req.body as UpdateFleetCarModel, this.actor(req));
+    const data = await this.unitOfService.OwnFleet.updateCar(id, req.body as UpdateFleetCarModel, this.actor(req), this.ownerScope(req));
     return res.status(200).json({ success: true, message: 'Fleet car updated successfully', data });
   };
 
@@ -85,7 +96,7 @@ export class OwnFleetController {
     const id = parseInt(req.params['id'] as string, 10);
     if (isNaN(id)) return res.status(400).json(INVALID_ID);
 
-    const data = await this.unitOfService.OwnFleet.deleteCar(id, this.actor(req));
+    const data = await this.unitOfService.OwnFleet.deleteCar(id, this.actor(req), this.ownerScope(req));
     return res.status(200).json({ success: true, message: 'Fleet car deleted successfully', data });
   };
 
@@ -99,6 +110,7 @@ export class OwnFleetController {
         page: parseIntQuery(req.query['page']),
         recordPerPage: parseIntQuery(req.query['recordPerPage']),
         showAllRecords: parseBoolQuery(req.query['showAllRecords']),
+        ownerId: this.ownerScope(req),
       }).filter(([, value]) => value !== undefined)
     );
 
@@ -110,12 +122,12 @@ export class OwnFleetController {
     const id = parseInt(req.params['id'] as string, 10);
     if (isNaN(id)) return res.status(400).json(INVALID_ID);
 
-    const data = await this.unitOfService.OwnFleet.getDriverById(id);
+    const data = await this.unitOfService.OwnFleet.getDriverById(id, this.ownerScope(req));
     return res.status(200).json({ success: true, message: 'Fleet driver fetched successfully', data });
   };
 
   createDriver = async (req: Request, res: Response): Promise<Response<CustomResponse<FleetDriverDto>>> => {
-    const data = await this.unitOfService.OwnFleet.createDriver(req.body as CreateFleetDriverModel, this.actor(req));
+    const data = await this.unitOfService.OwnFleet.createDriver(req.body as CreateFleetDriverModel, this.actor(req), this.ownerScope(req));
     return res.status(201).json({ success: true, message: 'Fleet driver added successfully', data });
   };
 
@@ -123,7 +135,7 @@ export class OwnFleetController {
     const id = parseInt(req.params['id'] as string, 10);
     if (isNaN(id)) return res.status(400).json(INVALID_ID);
 
-    const data = await this.unitOfService.OwnFleet.updateDriver(id, req.body as UpdateFleetDriverModel, this.actor(req));
+    const data = await this.unitOfService.OwnFleet.updateDriver(id, req.body as UpdateFleetDriverModel, this.actor(req), this.ownerScope(req));
     return res.status(200).json({ success: true, message: 'Fleet driver updated successfully', data });
   };
 
@@ -131,7 +143,7 @@ export class OwnFleetController {
     const id = parseInt(req.params['id'] as string, 10);
     if (isNaN(id)) return res.status(400).json(INVALID_ID);
 
-    const data = await this.unitOfService.OwnFleet.deleteDriver(id, this.actor(req));
+    const data = await this.unitOfService.OwnFleet.deleteDriver(id, this.actor(req), this.ownerScope(req));
     return res.status(200).json({ success: true, message: 'Fleet driver deleted successfully', data });
   };
 
@@ -150,6 +162,7 @@ export class OwnFleetController {
         page: parseIntQuery(req.query['page']),
         recordPerPage: parseIntQuery(req.query['recordPerPage']),
         showAllRecords: parseBoolQuery(req.query['showAllRecords']),
+        ownerId: this.ownerScope(req),
       }).filter(([, value]) => value !== undefined)
     );
 
@@ -161,12 +174,12 @@ export class OwnFleetController {
     const id = parseInt(req.params['id'] as string, 10);
     if (isNaN(id)) return res.status(400).json(INVALID_ID);
 
-    const data = await this.unitOfService.OwnFleet.getBookingById(id);
+    const data = await this.unitOfService.OwnFleet.getBookingById(id, this.ownerScope(req));
     return res.status(200).json({ success: true, message: 'Fleet booking fetched successfully', data });
   };
 
   createBooking = async (req: Request, res: Response): Promise<Response<CustomResponse<FleetBookingDto>>> => {
-    const data = await this.unitOfService.OwnFleet.createBooking(req.body as CreateFleetBookingModel, this.actor(req));
+    const data = await this.unitOfService.OwnFleet.createBooking(req.body as CreateFleetBookingModel, this.actor(req), this.ownerScope(req));
     return res.status(201).json({ success: true, message: `Booking ${data.reference} confirmed`, data });
   };
 
@@ -174,7 +187,7 @@ export class OwnFleetController {
     const id = parseInt(req.params['id'] as string, 10);
     if (isNaN(id)) return res.status(400).json(INVALID_ID);
 
-    const data = await this.unitOfService.OwnFleet.updateBooking(id, req.body as UpdateFleetBookingModel, this.actor(req));
+    const data = await this.unitOfService.OwnFleet.updateBooking(id, req.body as UpdateFleetBookingModel, this.actor(req), this.ownerScope(req));
     return res.status(200).json({ success: true, message: 'Booking updated successfully', data });
   };
 
@@ -183,7 +196,7 @@ export class OwnFleetController {
     if (isNaN(id)) return res.status(400).json(INVALID_ID);
 
     const model = req.body as UpdateFleetBookingStatusModel;
-    const data = await this.unitOfService.OwnFleet.setBookingStatus(id, model.status, model.cancellationReason ?? null, this.actor(req));
+    const data = await this.unitOfService.OwnFleet.setBookingStatus(id, model.status, model.cancellationReason ?? null, this.actor(req), this.ownerScope(req));
     return res.status(200).json({ success: true, message: 'Booking updated successfully', data });
   };
 
@@ -191,7 +204,7 @@ export class OwnFleetController {
     const id = parseInt(req.params['id'] as string, 10);
     if (isNaN(id)) return res.status(400).json(INVALID_ID);
 
-    const data = await this.unitOfService.OwnFleet.rotateTripToken(id, this.actor(req));
+    const data = await this.unitOfService.OwnFleet.rotateTripToken(id, this.actor(req), this.ownerScope(req));
     return res.status(200).json({ success: true, message: 'A new trip link has been issued; the old one no longer works', data });
   };
 
@@ -200,7 +213,7 @@ export class OwnFleetController {
   getSchedule = async (req: Request, res: Response): Promise<Response<CustomResponse<FleetScheduleRowDto[]>>> => {
     // Defaults to today in the fleet's zone, so an empty query is never an empty board.
     const date = (req.query['date'] as string | undefined) || fleetToday();
-    const data = await this.unitOfService.OwnFleet.getSchedule(date);
+    const data = await this.unitOfService.OwnFleet.getSchedule(date, this.ownerScope(req));
     return res.status(200).json({ success: true, message: 'Schedule fetched successfully', data });
   };
 
@@ -210,7 +223,7 @@ export class OwnFleetController {
     const startTime = req.query['startTime'] as string | undefined;
     const endTime = req.query['endTime'] as string | undefined;
 
-    const data = await this.unitOfService.OwnFleet.getAvailability(date, isFullDay, startTime, endTime);
+    const data = await this.unitOfService.OwnFleet.getAvailability(date, isFullDay, startTime, endTime, this.ownerScope(req));
     return res.status(200).json({ success: true, message: 'Availability fetched successfully', data });
   };
 
@@ -225,7 +238,7 @@ export class OwnFleetController {
     const id = parseInt(req.params['id'] as string, 10);
     if (isNaN(id)) return res.status(400).json(INVALID_ID);
 
-    const data = await this.unitOfService.OwnFleet.markBackAtBase(id, this.actor(req));
+    const data = await this.unitOfService.OwnFleet.markBackAtBase(id, this.actor(req), this.ownerScope(req));
     return res.status(200).json({ success: true, message: 'Car marked back at base', data });
   };
 
@@ -233,7 +246,7 @@ export class OwnFleetController {
     const id = parseInt(req.params['id'] as string, 10);
     if (isNaN(id)) return res.status(400).json(INVALID_ID);
 
-    const data = await this.unitOfService.OwnFleet.getReturnLegDraft(id);
+    const data = await this.unitOfService.OwnFleet.getReturnLegDraft(id, this.ownerScope(req));
     return res.status(200).json({ success: true, message: 'Return-leg draft ready', data });
   };
 

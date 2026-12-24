@@ -37,6 +37,7 @@ export const fleetCarSelect = {
   defaultDriverId: true,
   isActive: true,
   notes: true,
+  ownerId: true,
   createdAt: true,
   updatedAt: true,
   vehicleType: { select: { name: true } },
@@ -58,6 +59,7 @@ export const fleetDriverSelect = {
   licenseExpiry: true,
   isActive: true,
   notes: true,
+  ownerId: true,
   createdAt: true,
   updatedAt: true,
   _count: { select: { defaultForCars: true } },
@@ -109,7 +111,7 @@ export const fleetBookingSelect = {
   tripToken: true,
   createdAt: true,
   updatedAt: true,
-  car: { select: { registrationNumber: true, make: true, model: true } },
+  car: { select: { registrationNumber: true, make: true, model: true, ownerId: true } },
   driver: { select: { name: true, phone: true } },
   returnBooking: { select: { reference: true } },
 } satisfies Prisma.FleetBookingSelect;
@@ -127,6 +129,8 @@ export const toFleetBookingDto = (row: FleetBookingRow): FleetBookingDto => {
   const advanceAmount = rest.advanceAmount == null ? null : toNumber(rest.advanceAmount);
   return {
     ...rest,
+    // A rental belongs to whoever owns the car it holds.
+    ownerId: car.ownerId,
     price,
     advanceAmount,
     // Derived, never stored: a stored total and a stored balance can drift apart.
@@ -157,6 +161,7 @@ export class FleetCarRepository implements IFleetCarRepository {
     const where: Prisma.FleetCarWhereInput = { deletedAt: null };
     if (filters?.vehicleTypeId != null) where.vehicleTypeId = filters.vehicleTypeId;
     if (filters?.isActive != null) where.isActive = filters.isActive;
+    if (filters?.ownerId) where.ownerId = filters.ownerId;
     if (filters?.search) {
       where.OR = [
         { registrationNumber: { contains: filters.search, mode: 'insensitive' } },
@@ -195,9 +200,10 @@ export class FleetCarRepository implements IFleetCarRepository {
     return row != null;
   }
 
-  async create(model: CreateFleetCarModel, actorUserId: string | null): Promise<FleetCarDto> {
+  async create(model: CreateFleetCarModel, actorUserId: string | null, ownerId: string | null = null): Promise<FleetCarDto> {
     const row = await prisma.fleetCar.create({
       data: {
+        ownerId,
         registrationNumber: model.registrationNumber,
         make: model.make ?? null,
         model: model.model ?? null,
@@ -264,6 +270,7 @@ export class FleetDriverRepository implements IFleetDriverRepository {
   async findAll(filters?: FleetDriverFilterParams): Promise<ListResponseDto<FleetDriverDto>> {
     const where: Prisma.FleetDriverWhereInput = { deletedAt: null };
     if (filters?.isActive != null) where.isActive = filters.isActive;
+    if (filters?.ownerId) where.ownerId = filters.ownerId;
     if (filters?.search) {
       where.OR = [
         { name: { contains: filters.search, mode: 'insensitive' } },
@@ -310,9 +317,10 @@ export class FleetDriverRepository implements IFleetDriverRepository {
     return row != null;
   }
 
-  async create(model: CreateFleetDriverModel, actorUserId: string | null): Promise<FleetDriverDto> {
+  async create(model: CreateFleetDriverModel, actorUserId: string | null, ownerId: string | null = null): Promise<FleetDriverDto> {
     const row = await prisma.fleetDriver.create({
       data: {
+        ownerId,
         name: model.name,
         phone: model.phone,
         licenseNumber: model.licenseNumber,
@@ -398,6 +406,7 @@ export class FleetBookingRepository implements IFleetBookingRepository {
     if (filters?.status) where.status = filters.status as FleetBookingStatus;
     if (filters?.carId != null) where.carId = filters.carId;
     if (filters?.driverId != null) where.driverId = filters.driverId;
+    if (filters?.ownerId) where.car = { ownerId: filters.ownerId };
     if (filters?.bookingDate) {
       where.bookingDate = dayKey(filters.bookingDate);
     } else if (filters?.startDate || filters?.endDate) {
@@ -448,9 +457,9 @@ export class FleetBookingRepository implements IFleetBookingRepository {
   }
 
   /** Every rental holding a car on one day, for the schedule. */
-  async findForDay(day: Date): Promise<FleetBookingDto[]> {
+  async findForDay(day: Date, ownerId?: string): Promise<FleetBookingDto[]> {
     const rows = await prisma.fleetBooking.findMany({
-      where: { deletedAt: null, bookingDate: day, status: { in: FLEET_BLOCKING_STATUSES as FleetBookingStatus[] } },
+      where: { deletedAt: null, bookingDate: day, status: { in: FLEET_BLOCKING_STATUSES as FleetBookingStatus[] }, ...(ownerId ? { car: { ownerId } } : {}) },
       orderBy: [{ slotStart: 'asc' }],
       select: fleetBookingSelect,
     });

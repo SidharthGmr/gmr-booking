@@ -895,6 +895,8 @@ model FleetCar {
   defaultDriverId    Int?
   isActive           Boolean @default(true)
   notes              String?
+  /// The fleet owner (users.userId) whose car this is; null means the company's own garage.
+  ownerId            String?
 
   createdById String?
   updatedById String?
@@ -909,6 +911,7 @@ model FleetCar {
   @@index([isActive])
   @@index([vehicleTypeId])
   @@index([defaultDriverId])
+  @@index([ownerId])
 }
 
 /// An employed driver.
@@ -923,6 +926,8 @@ model FleetDriver {
   licenseExpiry DateTime?
   isActive      Boolean   @default(true)
   notes         String?
+  /// The fleet owner (users.userId) who employs this driver; null means the company's own staff.
+  ownerId       String?
 
   createdById String?
   updatedById String?
@@ -934,6 +939,7 @@ model FleetDriver {
   bookings       FleetBooking[]
 
   @@index([isActive])
+  @@index([ownerId])
 }
 
 /// A counter rental of an own car.

@@ -322,7 +322,10 @@ fleetRouter.get("/availability", authenticateToken, authorization(FLEET_ROLES), 
  *     responses:
  *       200: { description: Returning-empty cars fetched successfully }
  */
-fleetRouter.get("/returning-empty", authenticateToken, authorization(FLEET_ROLES), asyncHandler(fleetController.getReturningEmpty));
+// No role gate, only a session: the empty-cab board is the one fleet screen everyone may
+// read - every fleet owner, the office, editors, customers and drivers alike. What can be
+// done about an empty cab stays scoped: booking its return needs the car to be yours.
+fleetRouter.get("/returning-empty", authenticateToken, asyncHandler(fleetController.getReturningEmpty));
 
 /* ----------------------------------------------------------------- rentals */
 

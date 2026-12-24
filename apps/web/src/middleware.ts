@@ -82,6 +82,10 @@ export const config = {
     '/driver/:path*',
     '/fleet',
     '/fleet/:path*',
+    // In the matcher (a session is required) but in no role map: the empty-cab board
+    // is the one screen every signed-in role may read.
+    '/empty-cabs',
+    '/empty-cabs/:path*',
     '/super-admin',
     '/super-admin/:path*',
     '/account/myprofile',

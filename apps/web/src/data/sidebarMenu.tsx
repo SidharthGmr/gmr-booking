@@ -23,6 +23,7 @@ import {
   Star,
   Tags,
   TicketPercent,
+  Undo2,
   UserCog,
   Users,
 } from 'lucide-react';
@@ -211,6 +212,17 @@ export const SideBarMenu: SideBarMenuDto[] = [
    * them under /admin/fleet above, a fleet owner's whole world lives under /fleet,
    * and the group reads the same from either seat.
    */
+  {
+    // The shared empty-cab board: the one screen every role gets. A returning empty
+    // cab is public knowledge inside the company - whoever spots it can act on it.
+    id: 'empty-cabs',
+    title: 'Empty Cabs',
+    icon: Undo2,
+    url: '/empty-cabs/',
+    group: 'Overview',
+    isActive: false,
+    role: [Roles.SUPER_ADMIN, Roles.ADMIN, Roles.EDITOR, Roles.USER, Roles.CUSTOMER, Roles.DRIVER, Roles.FLEET_OWNER],
+  },
   {
     id: 'my-fleet-bookings',
     title: 'Fleet Bookings',

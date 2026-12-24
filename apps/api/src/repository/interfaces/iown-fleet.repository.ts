@@ -20,7 +20,7 @@ export interface IFleetCarRepository {
   findAll(filters?: FleetCarFilterParams): Promise<ListResponseDto<FleetCarDto>>;
   findById(id: number): Promise<FleetCarDto | null>;
   registrationExists(registrationNumber: string, exceptId?: number): Promise<boolean>;
-  create(model: CreateFleetCarModel, actorUserId: string | null): Promise<FleetCarDto>;
+  create(model: CreateFleetCarModel, actorUserId: string | null, ownerId?: string | null): Promise<FleetCarDto>;
   update(id: number, model: UpdateFleetCarModel, actorUserId: string | null): Promise<FleetCarDto>;
   /** Soft delete; the service refuses it outright once the car has carried anyone. */
   delete(id: number, actorUserId: string | null): Promise<FleetCarDto>;
@@ -34,7 +34,7 @@ export interface IFleetDriverRepository {
   findById(id: number): Promise<FleetDriverDto | null>;
   phoneExists(phone: string, exceptId?: number): Promise<boolean>;
   licenceExists(licenseNumber: string, exceptId?: number): Promise<boolean>;
-  create(model: CreateFleetDriverModel, actorUserId: string | null): Promise<FleetDriverDto>;
+  create(model: CreateFleetDriverModel, actorUserId: string | null, ownerId?: string | null): Promise<FleetDriverDto>;
   update(id: number, model: UpdateFleetDriverModel, actorUserId: string | null): Promise<FleetDriverDto>;
   delete(id: number, actorUserId: string | null): Promise<FleetDriverDto>;
   countBookings(driverId: number): Promise<number>;
@@ -46,7 +46,7 @@ export interface IFleetBookingRepository {
   findById(id: number): Promise<FleetBookingDto | null>;
   /** The lookup a trip link does. The token is the only credential it has. */
   findByToken(tripToken: string): Promise<FleetBookingDto | null>;
-  findForDay(day: Date): Promise<FleetBookingDto[]>;
+  findForDay(day: Date, ownerId?: string): Promise<FleetBookingDto[]>;
   /** Whether the car or the driver is already taken for a window. */
   findClash(carId: number, driverId: number, slotStart: Date, slotEnd: Date, exceptId?: number): Promise<FleetClash | null>;
   /** Re-checks the clash under a row lock and writes, so two tills cannot both win. */

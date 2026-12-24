@@ -3,6 +3,8 @@ import { FleetBookingStatus, FleetTripAction, FleetTripType } from "../enum/own-
 /** A car the company owns, as the fleet screens show it. */
 export interface FleetCarDto {
   id: number;
+  /** The fleet owner whose car this is; null means the company's own garage. */
+  ownerId: string | null;
   registrationNumber: string;
   make: string | null;
   model: string | null;
@@ -23,6 +25,8 @@ export interface FleetCarDto {
 /** An employed driver. No login: they work from the trip link they are sent. */
 export interface FleetDriverDto {
   id: number;
+  /** The fleet owner who employs this driver; null means the company's own staff. */
+  ownerId: string | null;
   name: string;
   phone: string;
   licenseNumber: string;
@@ -49,6 +53,8 @@ export interface FleetBookingSummaryDto {
 
 export interface FleetBookingDto {
   id: number;
+  /** Follows the car: the fleet owner whose rental this is, null for the company's. */
+  ownerId: string | null;
   /** FL-YYMMDD-XXXXX. Shown to the customer and quoted back on the phone. */
   reference: string;
   status: FleetBookingStatus;
