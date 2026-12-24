@@ -12,6 +12,7 @@ import {
   useRotateTripToken,
   useSetFleetBookingStatus,
 } from '@/hooks/service-hooks/useFleetService';
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { cn } from '@/lib/utils';
 import {
   FLEET_BOOKING_STATUS_LABELS,
@@ -26,6 +27,7 @@ import {
   ArrowRight,
   CalendarCheck,
   CarFront,
+  Check,
   CheckCheck,
   Home,
   Link2,
@@ -531,34 +533,44 @@ export default function FleetBookingsScreen() {
                     <div className="flex flex-wrap items-center gap-1.5 lg:justify-end">
                       {live && (
                         <>
-                          <Button
-                            size="sm"
-                            variant="ghost"
-                            title={copiedId === b.id ? 'Copied!' : 'Copy the driver trip link'}
-                            onClick={() => void copyLink(b)}
-                          >
-                            <Link2 className="h-3.5 w-3.5" />
-                            {copiedId === b.id ? 'Copied' : 'Link'}
-                          </Button>
-                          <a
-                            href={whatsAppTripUrl(b)}
-                            target="_blank"
-                            rel="noreferrer"
-                            title="Send the trip link to the driver on WhatsApp"
-                            className="inline-flex h-8 items-center gap-1 rounded-lg px-2 text-xs font-semibold text-success transition hover:bg-success/10"
-                          >
-                            <MessageCircle className="h-3.5 w-3.5" />
-                            WhatsApp
-                          </a>
-                          <Button
-                            size="sm"
-                            variant="ghost"
-                            title="Issue a new link; the old one stops working"
-                            loading={rotate.isPending && rotate.variables === b.id}
-                            onClick={() => rotate.mutate(b.id, { onError: (error) => setProblem(messageOf(error, 'We could not issue a new link.')) })}
-                          >
-                            <RefreshCw className="h-3.5 w-3.5" />
-                          </Button>
+                          {/* Icon-only actions: the tooltip carries the words, and aria-label keeps
+                              each control named for screen readers, which a tooltip alone does not. */}
+                          <Tooltip>
+                            <TooltipTrigger asChild>
+                              <Button size="sm" variant="ghost" aria-label="Copy the driver trip link" onClick={() => void copyLink(b)}>
+                                {copiedId === b.id ? <Check className="h-3.5 w-3.5 text-success" /> : <Link2 className="h-3.5 w-3.5" />}
+                              </Button>
+                            </TooltipTrigger>
+                            <TooltipContent>{copiedId === b.id ? 'Copied!' : 'Copy the driver trip link'}</TooltipContent>
+                          </Tooltip>
+                          <Tooltip>
+                            <TooltipTrigger asChild>
+                              <a
+                                href={whatsAppTripUrl(b)}
+                                target="_blank"
+                                rel="noreferrer"
+                                aria-label="Send the trip link to the driver on WhatsApp"
+                                className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-success transition hover:bg-success/10"
+                              >
+                                <MessageCircle className="h-3.5 w-3.5" />
+                              </a>
+                            </TooltipTrigger>
+                            <TooltipContent>Send the trip link to the driver on WhatsApp</TooltipContent>
+                          </Tooltip>
+                          <Tooltip>
+                            <TooltipTrigger asChild>
+                              <Button
+                                size="sm"
+                                variant="ghost"
+                                aria-label="Issue a new link"
+                                loading={rotate.isPending && rotate.variables === b.id}
+                                onClick={() => rotate.mutate(b.id, { onError: (error) => setProblem(messageOf(error, 'We could not issue a new link.')) })}
+                              >
+                                <RefreshCw className="h-3.5 w-3.5" />
+                              </Button>
+                            </TooltipTrigger>
+                            <TooltipContent>Issue a new link; the old one stops working</TooltipContent>
+                          </Tooltip>
                         </>
                       )}
                       {b.status === FleetBookingStatusEnum.Confirmed && fleetDateOf(b.bookingDate) <= today && (
@@ -574,23 +586,33 @@ export default function FleetBookingsScreen() {
                         </Button>
                       )}
                       {isEditable(b) && (
-                        <Button size="sm" variant="ghost" title="Edit" onClick={() => openForm(`/admin/fleet/bookings/${b.id}/edit`)}>
-                          <Pencil className="h-3.5 w-3.5" />
-                        </Button>
+                        <Tooltip>
+                          <TooltipTrigger asChild>
+                            <Button size="sm" variant="ghost" aria-label="Edit booking" onClick={() => openForm(`/admin/fleet/bookings/${b.id}/edit`)}>
+                              <Pencil className="h-3.5 w-3.5" />
+                            </Button>
+                          </TooltipTrigger>
+                          <TooltipContent>Edit booking</TooltipContent>
+                        </Tooltip>
                       )}
                       {live && (
-                        <Button
-                          size="sm"
-                          variant="ghost"
-                          title="Cancel booking"
-                          className="text-destructive hover:bg-destructive/10"
-                          onClick={() => {
-                            setCancelReason('');
-                            setCancelling(b);
-                          }}
-                        >
-                          <XCircle className="h-3.5 w-3.5" />
-                        </Button>
+                        <Tooltip>
+                          <TooltipTrigger asChild>
+                            <Button
+                              size="sm"
+                              variant="ghost"
+                              aria-label="Cancel booking"
+                              className="text-destructive hover:bg-destructive/10"
+                              onClick={() => {
+                                setCancelReason('');
+                                setCancelling(b);
+                              }}
+                            >
+                              <XCircle className="h-3.5 w-3.5" />
+                            </Button>
+                          </TooltipTrigger>
+                          <TooltipContent>Cancel booking</TooltipContent>
+                        </Tooltip>
                       )}
                     </div>
                   </div>

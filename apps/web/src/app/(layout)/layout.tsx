@@ -13,7 +13,7 @@ export default function DriverLayout({ children }: { children: React.ReactNode }
   return (
     <SidebarProvider>
       <AppSidebar />
-      <SidebarInset className='space-y-20'> 
+      <SidebarInset className='space-y-6'> 
            <HeaderDashboard />
             <div className="mx-auto w-full max-w-7xl">
            {children}

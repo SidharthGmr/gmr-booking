@@ -13,7 +13,8 @@ import { Check, Languages } from 'lucide-react';
  * Each language is named in itself: someone looking for Hindi scans for हिन्दी, not for the
  * word "Hindi" in a language they are trying to leave. The trigger shows the *current*
  * language rather than the one it would switch to, because a toggle that labels its own
- * destination is a coin-flip to read.
+ * destination is a coin-flip to read. In the bar the control is icon-only - the title and
+ * aria-label still name it, and the open menu names each language in itself.
  */
 export function LanguageToggle({ className, variant = 'bar' }: { className?: string; variant?: 'bar' | 'sheet' }) {
   const { locale, setLocale, t } = useLocale();
@@ -28,13 +29,13 @@ export function LanguageToggle({ className, variant = 'bar' }: { className?: str
           className={cn(
             'inline-flex items-center gap-2 font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-300',
             variant === 'bar'
-              ? 'h-10 rounded-full px-3 text-sm text-white/75 hover:bg-white/[0.08] hover:text-white'
+              ? 'h-10 w-10 justify-center rounded-full text-white/75 hover:bg-white/[0.08] hover:text-white'
               : 'w-full rounded-xl px-3 py-2.5 text-sm text-white/85 hover:bg-white/[0.08] hover:text-white',
             className
           )}
         >
           <Languages aria-hidden className="h-4 w-4" />
-          {LOCALE_LABELS[locale]}
+          {variant === 'sheet' && LOCALE_LABELS[locale]}
         </button>
       </DropdownMenuTrigger>
 

@@ -16,11 +16,12 @@ import {
   SidebarMenuSubButton,
   SidebarMenuSubItem,
   SidebarRail,
+  useSidebar,
 } from '@/components/ui/sidebar';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
 import useGetCurrentUser from '@/hooks/useGetCurrentUser';
 import { SideBarMenu, SideBarMenuDto } from '@/data/sidebarMenu';
-import { ChevronRight } from 'lucide-react';
+import { ChevronRight, PanelLeftClose } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { NavUser } from './nav-user';
@@ -60,9 +61,23 @@ export function AppSidebar() {
     return acc;
   }, []);
 
+  const { toggleSidebar } = useSidebar();
+
   return (
     <Sidebar variant="floating" collapsible="icon">
-      <SidebarHeader>
+      <SidebarHeader className="relative">
+        {/* A visible way out, inside the panel itself: the header trigger and the rail
+            also toggle, but neither is discoverable from in here. Hidden when collapsed
+            to rail width - there is nothing to close then. */}
+        <button
+          type="button"
+          onClick={toggleSidebar}
+          aria-label="Close sidebar"
+          title="Close sidebar"
+          className="absolute right-2 top-1/2 z-10 flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-md text-sidebar-foreground/60 transition-colors hover:bg-sidebar-accent hover:text-sidebar-accent-foreground group-data-[collapsible=icon]:hidden"
+        >
+          <PanelLeftClose className="h-4 w-4" />
+        </button>
         <SidebarMenu>
           <SidebarMenuItem>
             <SidebarMenuButton asChild size="lg" tooltip="Home">
