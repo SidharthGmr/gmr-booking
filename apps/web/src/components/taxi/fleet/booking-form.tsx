@@ -18,6 +18,7 @@ import {
   FleetBookingDto,
   FleetBookingFields,
   FleetCarDto,
+  FleetTripType,
   FleetTripTypeEnum,
   fleetIsBookableDate,
   fleetLastBookableDate,
@@ -127,6 +128,8 @@ export interface BookingFormProps {
   loadErrorBody?: string;
   initialCarId?: number;
   initialDate?: string;
+  /** The desk pre-shapes the trip: one way out, or out and back. */
+  initialTripType?: FleetTripType;
   pending: boolean;
   /** The API's own message when the save failed - shown verbatim, it is written for the office. */
   serverError: string | null;
@@ -143,6 +146,7 @@ export function FleetBookingForm({
   loadErrorBody,
   initialCarId,
   initialDate,
+  initialTripType,
   pending,
   serverError,
   onSubmit,
@@ -165,10 +169,10 @@ export function FleetBookingForm({
       reset(fromDraft(returnDraft));
       setDriverTouched(true);
     } else {
-      reset({ ...blank(), bookingDate: initialDate ?? fleetToday(), carId: initialCarId ?? 0 });
+      reset({ ...blank(), bookingDate: initialDate ?? fleetToday(), carId: initialCarId ?? 0, tripType: initialTripType ?? FleetTripTypeEnum.OneWay });
       setDriverTouched(false);
     }
-  }, [booking, returnDraft, initialCarId, initialDate, reset]);
+  }, [booking, returnDraft, initialCarId, initialDate, initialTripType, reset]);
 
   const cars = useFleetCarOptions();
   const drivers = useFleetDriverOptions();

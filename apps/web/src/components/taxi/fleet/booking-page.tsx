@@ -3,7 +3,7 @@
 import { useFleetBase } from './fleet-base';
 import { FleetBookingForm, isEditable } from '@/components/taxi/fleet/booking-form';
 import { useCreateFleetBooking, useFleetBooking, useReturnLegDraft, useUpdateFleetBooking } from '@/hooks/service-hooks/useFleetService';
-import { CreateFleetBookingModel, FleetBookingDto } from '@cms/types';
+import { CreateFleetBookingModel, FleetBookingDto, FleetTripType, FleetTripTypeEnum } from '@cms/types';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 
@@ -30,6 +30,10 @@ export default function FleetBookingPage({ bookingId }: { bookingId?: number }) 
  
   const returnDraft = useReturnLegDraft();
   const returnFor = Number(params.get('returnFor')) || null;
+  // The desk's One way / Two way buttons arrive here; anything else in the query is ignored.
+  const rawTripType = params.get('tripType');
+  const tripTypeParam: FleetTripType | undefined =
+    rawTripType === FleetTripTypeEnum.OneWay || rawTripType === FleetTripTypeEnum.RoundTrip ? rawTripType : undefined;
   const [draft, setDraft] = useState<CreateFleetBookingModel | null>(null);
   const [draftError, setDraftError] = useState<string | null>(null);
   const askedForDraft = useRef(false);
@@ -63,6 +67,7 @@ export default function FleetBookingPage({ bookingId }: { bookingId?: number }) 
       returnDraft={draft}
       initialCarId={Number(params.get('carId')) || undefined}
       initialDate={params.get('date') ?? undefined}
+      initialTripType={tripTypeParam}
       isLoading={editing ? booking.isLoading : Boolean(returnFor) && draft == null && draftError == null}
       loadError={editing ? booking.isError || uneditable : Boolean(draftError)}
       loadErrorTitle={uneditable ? 'This booking can no longer be edited' : undefined}

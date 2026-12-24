@@ -22,9 +22,12 @@ import {
   FleetBookingStatusEnum,
   FleetScheduleRowDto,
   ReturningEmptyDto,
+  FleetTripType,
+  FleetTripTypeEnum,
   fleetToday,
 } from '@cms/types';
 import {
+  ArrowLeftRight,
   ArrowRight,
   CalendarCheck,
   CarFront,
@@ -98,7 +101,7 @@ function DayStats({ rows }: { rows: FleetScheduleRowDto[] }) {
 }
 
 /** One row per car, its day drawn on a 24-hour bar. The office's wall chart. */
-function DaySchedule({ date, onBook, onOpen }: { date: string; onBook: (carId: number) => void; onOpen: (b: FleetBookingDto) => void }) {
+function DaySchedule({ date, onBook, onOpen }: { date: string; onBook: (carId: number, tripType: FleetTripType) => void; onOpen: (b: FleetBookingDto) => void }) {
   const schedule = useFleetSchedule(date);
 
   if (schedule.isLoading) return <LoadingState label="Loading the schedule" />;
@@ -200,10 +203,25 @@ function DaySchedule({ date, onBook, onOpen }: { date: string; onBook: (carId: n
             ))}
           </div>
 
-          <div className="w-20 shrink-0 md:text-right">
-            <Button size="sm" variant="secondary" disabled={row.isFullyBooked || !row.car.isActive} onClick={() => onBook(row.car.id)}>
-              {row.isFullyBooked ? 'Booked' : 'Book'}
-            </Button>
+          {/* Booking starts here with the trip already shaped: one way out, or out
+              and back. The form opens on that choice and it can still be changed. */}
+          <div className="flex shrink-0 gap-1.5 md:w-48 md:justify-end">
+            {row.isFullyBooked || !row.car.isActive ? (
+              <Button size="sm" variant="secondary" disabled>
+                {row.isFullyBooked ? 'Booked' : 'Off the road'}
+              </Button>
+            ) : (
+              <>
+                <Button size="sm" variant="secondary" title="Book a one-way trip" onClick={() => onBook(row.car.id, FleetTripTypeEnum.OneWay)}>
+                  <ArrowRight className="h-3.5 w-3.5" />
+                  One way
+                </Button>
+                <Button size="sm" variant="secondary" title="Book a round trip - out and back" onClick={() => onBook(row.car.id, FleetTripTypeEnum.RoundTrip)}>
+                  <ArrowLeftRight className="h-3.5 w-3.5" />
+                  Two way
+                </Button>
+              </>
+            )}
           </div>
         </div>
       ))}
@@ -306,10 +324,11 @@ export default function FleetBookingsScreen() {
    * an address. A URL is kept in history and written to server logs, and none of that
    * belongs there; the page asks the API for whatever else it needs.
    */
-  const newBookingHref = (carId?: number) => {
+  const newBookingHref = (carId?: number, tripType?: FleetTripType) => {
     const query = new URLSearchParams();
     if (carId) query.set('carId', String(carId));
     if (day) query.set('date', day);
+    if (tripType) query.set('tripType', tripType);
     const qs = query.toString();
     return `${base}/bookings/new${qs ? `?${qs}` : ''}`;
   };
@@ -452,7 +471,7 @@ export default function FleetBookingsScreen() {
           />
           <DaySchedule
             date={day}
-            onBook={(carId) => openForm(newBookingHref(carId))}
+            onBook={(carId, tripType) => openForm(newBookingHref(carId, tripType))}
             onOpen={(b) => isEditable(b) && openForm(`${base}/bookings/${b.id}/edit`)}
           />
         </Card>
