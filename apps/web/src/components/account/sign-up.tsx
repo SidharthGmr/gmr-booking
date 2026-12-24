@@ -2,24 +2,25 @@
 import { Button } from '@/components/ui/button';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 import { toast } from '@/components/ui/use-toast';
-import { useRegisterCustomer, useRegisterDriver } from '@/hooks/service-hooks/useAccountService';
+import { useRegisterCustomer, useRegisterDriver, useRegisterFleetOwner } from '@/hooks/service-hooks/useAccountService';
 import { useRoleRedirect } from '@/hooks/use-role-base-redirection';
 import { cn } from '@/lib/utils';
 import { zodResolver } from '@/lib/zod-resolver';
 import { container } from '@/config/ioc';
 import { TYPES } from '@/config/types';
 import IUnitOfService from '@/services/interfaces/IUnitOfService';
-import { RegisterDriverModel, UserDto, registerCustomerFields, registerDriverFields } from '@cms/types';
+import { RegisterDriverModel, UserDto, registerCustomerFields, registerDriverFields, registerFleetOwnerFields } from '@cms/types';
 import { AUTH_CONTROL, AUTH_FIELD, AUTH_FIELD_INVALID, AUTH_FLOAT_LABEL, AuthCard, AuthDivider } from './auth-ui';
 import GoogleSignInButton from './google-signin-button';
-import { ArrowRight, CarTaxiFront, Check, Eye, EyeOff, Lock, Mail, Phone, UserRound } from 'lucide-react';
+import { ArrowRight, Bus, CarTaxiFront, Eye, EyeOff, Lock, Mail, Phone, UserRound } from 'lucide-react';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useSession } from 'next-auth/react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { useForm } from 'react-hook-form';
 
-type Kind = 'customer' | 'driver';
+type Kind = 'customer' | 'driver' | 'fleet';
 
 const DEFAULT_VALUES: RegisterDriverModel = {
   name: '',
@@ -42,10 +43,16 @@ const DEFAULT_VALUES: RegisterDriverModel = {
 export default function SignUpModule() {
   const unitOfService = container.get<IUnitOfService>(TYPES.IUnitOfService);
   const searchParams = useSearchParams();
-  const [kind, setKind] = useState<Kind>(searchParams.get('role') === 'driver' ? 'driver' : 'customer');
+  const roleParam = searchParams.get('role');
   // Sent back here by a Google sign-in that found no account (see the NextAuth
   // signIn callback). Nothing has been written: this page is the authorization.
   const fromGoogle = searchParams.get('google') === 'new';
+  // Fleet owner is this page's default audience; ?role= still deep-links the other two.
+  // A visitor Google sent back starts on customer instead: the fleet choice offers no
+  // Google button, and they arrived here mid-Google-flow.
+  const [kind, setKind] = useState<Kind>(
+    roleParam === 'driver' ? 'driver' : roleParam === 'customer' ? 'customer' : fromGoogle ? 'customer' : 'fleet',
+  );
   const [showPassword, setShowPassword] = useState(false);
   const [done, setDone] = useState(false);
 
@@ -88,10 +95,11 @@ export default function SignUpModule() {
 
   const registerCustomer = useRegisterCustomer();
   const registerDriver = useRegisterDriver();
-  const isSaving = registerCustomer.isPending || registerDriver.isPending;
+  const registerFleetOwner = useRegisterFleetOwner();
+  const isSaving = registerCustomer.isPending || registerDriver.isPending || registerFleetOwner.isPending;
 
   const form = useForm<RegisterDriverModel>({
-    resolver: zodResolver(kind === 'driver' ? registerDriverFields : registerCustomerFields),
+    resolver: zodResolver(kind === 'driver' ? registerDriverFields : kind === 'fleet' ? registerFleetOwnerFields : registerCustomerFields),
     defaultValues: DEFAULT_VALUES,
   });
 
@@ -102,7 +110,12 @@ export default function SignUpModule() {
   const submit = form.handleSubmit(async (model) => {
     // The resolver has already parsed the values: trimmed, lowercased email, '' -> null dates,
     // and - on the customer schema - stripped the licence fields. Send them as they are.
-    const response = kind === 'driver' ? await registerDriver.mutateAsync(model) : await registerCustomer.mutateAsync(model);
+    const response =
+      kind === 'driver'
+        ? await registerDriver.mutateAsync(model)
+        : kind === 'fleet'
+          ? await registerFleetOwner.mutateAsync(model)
+          : await registerCustomer.mutateAsync(model);
 
     if (response && (response.status === 200 || response.status === 201) && response.data?.success) {
       setDone(true);
@@ -122,7 +135,9 @@ export default function SignUpModule() {
         <p className="mt-2 text-sm text-muted-foreground">
           {kind === 'driver'
             ? 'Sign in, add your licence details from your dashboard and set up your cab. You can take rides once the office has verified your licence.'
-            : 'Sign in and book your first ride.'}
+            : kind === 'fleet'
+              ? 'Verify your email now. An administrator will approve your agency account, and once that is done you can sign in and run your fleet.'
+              : 'Sign in and book your first ride.'}
         </p>
         <Button asChild size="lg" className="mt-6 h-11 w-full gap-2 rounded-xl text-base shadow-lg shadow-primary/25">
           <Link href="/login">
@@ -142,66 +157,52 @@ export default function SignUpModule() {
         <div className="mt-6 rounded-xl border border-brand-500/40 bg-brand-400/10 px-4 py-3 text-sm" role="status">
           <p className="font-semibold">No account for that Google address yet.</p>
           <p className="mt-1 text-xs text-muted-foreground">
-            Nothing was created. Pick rider or driver, then press the Google button below to create your account.
+            Nothing was created. Choose your account type, then press the Google button below to create your account.
           </p>
         </div>
       )}
 
-      {/* The role picker: the chosen card goes full black with the yellow icon tile - the same
-          selected language the rest of the product uses - so the state reads at a glance.
-          One horizontal row per card keeps the picker compact: the form below it is long
-          enough already, and the icon + label read fine side by side. */}
-      <div className="mt-6 grid grid-cols-2 gap-3" role="radiogroup" aria-label="Account type">
-        {(
-          [
-            { value: 'customer', label: 'I need rides', hint: 'Book cabs around town', icon: UserRound },
-            { value: 'driver', label: 'I want to drive', hint: 'Earn with your car', icon: CarTaxiFront },
-          ] satisfies Array<{ value: Kind; label: string; hint: string; icon: typeof UserRound }>
-        ).map((option) => {
-          const selected = kind === option.value;
-          return (
-            <button
-              key={option.value}
-              type="button"
-              role="radio"
-              aria-checked={selected}
-              onClick={() => chooseKind(option.value)}
-              className={cn(
-                'relative flex items-center gap-3 overflow-hidden rounded-xl border p-3 pr-8 text-left transition-all duration-200',
-                'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2',
-                selected
-                  ? 'border-ink-900 bg-gradient-to-br from-ink-900 via-ink-800 to-ink-950 text-white shadow-lift'
-                  : 'border-border bg-card text-foreground hover:border-ink-300 hover:shadow-card motion-safe:hover:-translate-y-0.5'
-              )}
-            >
-              <span
-                aria-hidden
-                className={cn(
-                  'flex h-9 w-9 shrink-0 items-center justify-center rounded-lg transition-colors',
-                  selected ? 'bg-brand-400 text-ink-950' : 'bg-ink-900/5 text-ink-700 dark:bg-white/10 dark:text-ink-200'
-                )}
-              >
-                <option.icon className="h-[18px] w-[18px]" />
+      {/* The account type, as a dropdown. Three choices with a sentence each outgrew the
+          card row this control began as, and a select keeps the long form to one vertical
+          rhythm. The icons ride along so the open menu still scans at a glance. */}
+      <div className="mt-6">
+        <label htmlFor="account-type" className="text-sm font-semibold text-foreground">
+          Account type
+        </label>
+        <Select value={kind} onValueChange={(next) => chooseKind(next as Kind)}>
+          <SelectTrigger id="account-type" className="mt-2 h-11 rounded-xl">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent className="rounded-xl">
+            <SelectItem value="customer">
+              <span className="flex items-center gap-2.5">
+                <UserRound className="h-4 w-4 shrink-0 text-ink-700" aria-hidden />
+                <span>
+                  <span className="font-semibold">I need rides</span>
+                  <span className="text-muted-foreground"> - book cabs around town</span>
+                </span>
               </span>
-
-              <span className="min-w-0">
-                <span className="block truncate text-sm font-bold">{option.label}</span>
-                <span className={cn('block truncate text-xs', selected ? 'text-white/60' : 'text-muted-foreground')}>{option.hint}</span>
+            </SelectItem>
+            <SelectItem value="driver">
+              <span className="flex items-center gap-2.5">
+                <CarTaxiFront className="h-4 w-4 shrink-0 text-ink-700" aria-hidden />
+                <span>
+                  <span className="font-semibold">I want to drive</span>
+                  <span className="text-muted-foreground"> - earn with your car</span>
+                </span>
               </span>
-
-              {/* Selection badge: a yellow tick, not just a tint, so it survives a quick scan. */}
-              <span
-                aria-hidden
-                className={cn(
-                  'absolute right-2.5 top-1/2 flex h-5 w-5 -translate-y-1/2 items-center justify-center rounded-full transition-all duration-200',
-                  selected ? 'scale-100 bg-brand-400 text-ink-950 opacity-100' : 'scale-50 bg-muted text-transparent opacity-0'
-                )}
-              >
-                <Check className="h-3.5 w-3.5" strokeWidth={3} />
+            </SelectItem>
+            <SelectItem value="fleet">
+              <span className="flex items-center gap-2.5">
+                <Bus className="h-4 w-4 shrink-0 text-ink-700" aria-hidden />
+                <span>
+                  <span className="font-semibold">I run a fleet</span>
+                  <span className="text-muted-foreground"> - travel agency &amp; rentals</span>
+                </span>
               </span>
-            </button>
-          );
-        })}
+            </SelectItem>
+          </SelectContent>
+        </Select>
       </div>
 
       <Form {...form}>
@@ -317,12 +318,17 @@ export default function SignUpModule() {
        
           
           {kind === 'driver' && (
-            <small className="rounded-xl border border-border bg-muted/50 px-4 py-3 text-xs text-muted-foreground">
+            <small className="block rounded-xl border border-border bg-muted/50 px-4 py-3 text-xs text-muted-foreground">
               You will add your driving licence details from your driver dashboard after signing up. The office verifies them before you can take rides.
             </small>
           )}
+          {kind === 'fleet' && (
+            <small className="block rounded-xl border border-border bg-muted/50 px-4 py-3 text-xs text-muted-foreground">
+              Your agency account is created right away, but an administrator approves it before you can sign in - the fleet screens show every car and booking.
+            </small>
+          )}
    <Button type="submit" size="lg" className="h-11 w-full gap-2 rounded-xl text-base shadow-lg shadow-primary/25" loading={isSaving}>
-            {kind === 'driver' ? 'Apply to drive' : 'Create account'}
+            {kind === 'driver' ? 'Apply to drive' : kind === 'fleet' ? 'Register agency' : 'Create account'}
             {!isSaving && <ArrowRight className="h-4 w-4" />}
           </Button>
 
@@ -330,10 +336,10 @@ export default function SignUpModule() {
       </Form>
 
       <AuthDivider label="or" />
-      {/* The chosen tab decides which account a brand-new Google email becomes;
-          licence details are added afterwards from the driver portal. */}
+      {/* The chosen option decides which account a brand-new Google email becomes. A fleet
+          sign-up through Google is created inactive like the form one, so the round-trip
+          ends at "awaiting administrator approval" rather than a signed-in session. */}
       <GoogleSignInButton label="Sign up with Google" signupRole={kind} allowCreate />
-
       {/* <AuthDivider label="Already with us" />
 
       <AuthAltAction href="/login">Sign in instead</AuthAltAction>

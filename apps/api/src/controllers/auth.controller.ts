@@ -96,7 +96,11 @@ export class AccountController {
     if (!loggedInUser.isActive) {
       return res.status(403).json({
         success: false,
-        message: 'Your account has been deactivated. Please contact an administrator.',
+        // A fleet owner who just signed up is waiting, not banned - say which it is.
+        message:
+          loggedInUser.role === Roles.FLEET_OWNER
+            ? 'Your agency account is awaiting administrator approval.'
+            : 'Your account has been deactivated. Please contact an administrator.',
         data: null,
       });
     }
@@ -142,7 +146,7 @@ export class AccountController {
    * by an admin, exactly as with form sign-up.
    */
   googleLogin = async (req: Request, res: Response): Promise<Response<CustomResponse<LoginResponseDto>>> => {
-    const { idToken, role, allowCreate } = req.body as { idToken: string; role?: 'customer' | 'driver'; allowCreate?: boolean };
+    const { idToken, role, allowCreate } = req.body as { idToken: string; role?: 'customer' | 'driver' | 'fleet'; allowCreate?: boolean };
 
     if (!env.GOOGLE_CLIENT_ID) {
       throw new CustomError('Google sign-in is not configured on this server', 503);
@@ -183,8 +187,9 @@ export class AccountController {
     }
 
     // Unknown email: this is a "Sign up with Google" — provision a self-service
-    // account on the spot (driver when the sign-up page's driver tab asked for it,
-    // customer otherwise; the schema refuses any other role). The password is
+    // account on the spot (driver or fleet owner when the sign-up page asked for it,
+    // customer otherwise; the schema refuses any other role, and a fleet account is
+    // born inactive, so the forged-cookie ceiling stays where it was). The password is
     // random and never disclosed, so the only ways into the account are Google
     // itself or an explicit password reset. A Google driver starts with no phone
     // or licence: they add those from the portal, and stay PENDING until verified.
@@ -197,6 +202,10 @@ export class AccountController {
       };
       if (role === 'driver') {
         await this.unitOfService.Account.registerDriver(registration);
+      } else if (role === 'fleet') {
+        // Created waiting, exactly like the form sign-up: the round-trip ends at the
+        // "awaiting administrator approval" gate below, not in a signed-in session.
+        await this.unitOfService.Account.registerFleetOwner(registration);
       } else {
         await this.unitOfService.Account.registerCustomer(registration);
       }
@@ -221,7 +230,11 @@ export class AccountController {
     if (!loggedInUser.isActive) {
       return res.status(403).json({
         success: false,
-        message: 'Your account has been deactivated. Please contact an administrator.',
+        // A fleet owner who just signed up is waiting, not banned - say which it is.
+        message:
+          loggedInUser.role === Roles.FLEET_OWNER
+            ? 'Your agency account is awaiting administrator approval.'
+            : 'Your account has been deactivated. Please contact an administrator.',
         data: null,
       });
     }
@@ -371,6 +384,18 @@ export class AccountController {
 
     const newUser = await this.unitOfService.Account.registerDriver(data);
     return this.respondToRegistration(req, res, newUser, 'Account created. An administrator will review your licence before you can take rides.');
+  };
+
+  /** Fleet-owner (travel agency) sign-up: the account exists at once, signing in waits for an administrator. */
+  registerFleetOwner = async (req: Request, res: Response): Promise<Response<CustomResponse<LoginResponseDto | UserDto>>> => {
+    const data = req.body as RegisterCustomerModel;
+
+    if (await this.unitOfService.User.getByEmail(data.email)) {
+      throw new CustomError('An account with that email already exists', 409);
+    }
+
+    const newUser = await this.unitOfService.Account.registerFleetOwner(data);
+    return this.respondToRegistration(req, res, newUser, 'Account created. An administrator will approve your agency account before you can sign in.');
   };
 
   /**

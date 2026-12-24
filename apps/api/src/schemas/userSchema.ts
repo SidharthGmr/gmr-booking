@@ -29,7 +29,7 @@ export const googleLoginSchema = z.object({
     // Which self-service account to provision when the email is new. Only the two
     // public sign-up roles are accepted: an admin role in this enum would turn the
     // Google button into an administrator factory.
-    role: z.enum(["customer", "driver"]).optional(),
+    role: z.enum(["customer", "driver", "fleet"]).optional(),
     // Whether this sign-in may create an account for an email we have never seen.
     // Absent or false means "sign me in": an unknown email is refused instead of
     // quietly provisioned, so the browser can ask the person first. Only the
@@ -111,7 +111,7 @@ export const createUserByAdminSchema = z.object({
       .min(10, "Phone number must be at least 10 digits")
       .or(z.literal(""))
       .optional(),
-    role: z.enum(["SUPER_ADMIN", "ADMIN", "EDITOR", "USER"]).or(z.literal("")).optional(),
+    role: z.enum(["SUPER_ADMIN", "ADMIN", "EDITOR", "USER", "FLEET_OWNER"]).or(z.literal("")).optional(),
   }),
 });
 
@@ -138,9 +138,19 @@ export const updateActiveStatusSchema = z.object({
 // Rule for Role Update
 export const updateRoleSchema = z.object({
   body: z.object({
-    role: z.enum(["SUPER_ADMIN", "ADMIN", "EDITOR", "USER"], {
-      error: "Role must be one of: SUPER_ADMIN, ADMIN, EDITOR, USER",
+    role: z.enum(["SUPER_ADMIN", "ADMIN", "EDITOR", "USER", "FLEET_OWNER"], {
+      error: "Role must be one of: SUPER_ADMIN, ADMIN, EDITOR, USER, FLEET_OWNER",
     }),
+  }),
+});
+
+// A super admin setting a password types it twice on the screen; the API needs only the
+// final value, hashes it, and never stores or logs the clear text. CUSTOMER and DRIVER
+// are deliberately absent from updateRoleSchema: those roles carry rows of their own
+// (driver records, ride history) that a dropdown must not silently detach.
+export const adminSetPasswordSchema = z.object({
+  body: z.object({
+    password: z.string().min(8, "Password must be at least 8 characters").max(128, "Password must be 128 characters or fewer"),
   }),
 });
 

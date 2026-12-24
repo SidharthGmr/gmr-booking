@@ -27,6 +27,8 @@ export default interface IAccountService {
   registerCustomer(model: RegisterCustomerModel): Promise<AxiosResponse<Response<UserDto>>>;
   /** Public driver sign-up: the account is created, the right to take rides waits on an admin. */
   registerDriver(model: RegisterDriverModel): Promise<AxiosResponse<Response<UserDto>>>;
+
+  registerFleetOwner(model: RegisterCustomerModel): Promise<AxiosResponse<Response<UserDto>>>;
   /** A signed-in user changing their own password; the current one is required. */
   changePassword(model: UpdatePasswordModel): Promise<AxiosResponse<Response<PlainDto>>>;
 }

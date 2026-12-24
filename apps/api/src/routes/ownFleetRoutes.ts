@@ -24,7 +24,7 @@ const fleetController = container.get<OwnFleetController>(TYPES.OwnFleetControll
 
 // The own fleet is the company's own property and its own money. An editor has no part in
 // it, and a partner driver certainly does not: these are not their cars.
-const FLEET_ROLES = [Role.SUPER_ADMIN, Role.ADMIN];
+const FLEET_ROLES = [Role.SUPER_ADMIN, Role.ADMIN, Role.FLEET_OWNER];
 
 /**
  * @swagger

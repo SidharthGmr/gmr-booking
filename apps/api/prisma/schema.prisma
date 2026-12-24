@@ -832,6 +832,7 @@ enum Role {
   USER
   CUSTOMER
   DRIVER
+  FLEET_OWNER
 }
 
 enum Status {

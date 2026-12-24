@@ -44,7 +44,7 @@ type GoogleSignInButtonProps = {
    * NextAuth signIn callback reads. Ignored entirely for emails that already have
    * an account, and the API refuses anything but these two roles.
    */
-  signupRole?: 'customer' | 'driver';
+  signupRole?: 'customer' | 'driver' | 'fleet';
   /**
    * Whether this press may create an account for a Google address with no account.
    *

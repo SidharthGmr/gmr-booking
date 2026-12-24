@@ -86,6 +86,11 @@ export default class AccountService implements IAccountService {
     return this.httpService.call().post<UserDto, AxiosResponse<Response<UserDto>>>('/auth/register/driver', model);
   }
 
+  /** Fleet-owner sign-up: same body as a customer, and again the endpoint decides the role. */
+  registerFleetOwner(model: RegisterCustomerModel): Promise<AxiosResponse<Response<UserDto>>> {
+    return this.httpService.call().post<UserDto, AxiosResponse<Response<UserDto>>>('/auth/register/fleet-owner', model);
+  }
+
   /**
    * The caller is taken from the bearer token, so there is no user id to send - which is
    * also why the current password has to be: a token alone is not proof of ownership.

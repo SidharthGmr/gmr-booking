@@ -99,6 +99,26 @@ export class AccountService implements IAccountService {
   }
 
   /**
+   * Self-registration for a fleet owner - a travel agency's seat on the Own Fleet module.
+   *
+   * The account is created but never activates itself: not at sign-up, whatever the
+   * email-verification policy says, and not on verifying the email either (see
+   * updateEmailStatus). The role opens every car, driver and booking of the fleet, so
+   * the gap between "has an account" and "may sign in" is closed by an administrator
+   * on the users screen, the way a driver waits for the licence check.
+   */
+  async registerFleetOwner(data: RegisterCustomerModel): Promise<UserDto> {
+    const created = await this.registerSelfServiceUser(data, PrismaRole.FLEET_OWNER, async (transactionClient, userId) => {
+      // Whatever REQUIRE_EMAIL_VERIFICATION says, this account does not activate itself.
+      await transactionClient.users.update({ where: { userId }, data: { isActive: false } });
+    });
+    // The helper built its DTO from the row as first created, before the update above ran.
+    // Return the truth, or the caller reads isActive=true and issues tokens to an account
+    // that is supposed to be waiting at the door.
+    return { ...created, isActive: false };
+  }
+
+  /**
    * Self-registration for a driver.
    *
    * Creates the login and the `Driver` record together, in one transaction - a driver
@@ -304,11 +324,15 @@ export class AccountService implements IAccountService {
 
   async updateEmailStatus(email: string): Promise<UserDto> {
     return this.unitOfWork.transaction(async (transactionClient) => {
+      // A verified email is identity, not clearance. Every self-service role activates on
+      // it; the fleet owner does not, because that seat opens the whole fleet, and only an
+      // administrator grants it (the same reading as registerFleetOwner).
+      const existing = await transactionClient.users.findUnique({ where: { email }, select: { role: true, isActive: true } });
       const user = await transactionClient.users.update({
         where: { email },
         data: {
           isEmailVerified: true,
-          isActive: true,
+          isActive: existing?.role === PrismaRole.FLEET_OWNER ? existing.isActive : true,
           emailVerificationToken: null,
           emailVerificationExpires: null,
         },

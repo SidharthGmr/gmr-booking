@@ -123,13 +123,14 @@ export const authOptions: NextAuthOptions = {
       // Which self-service account to provision if the email is new. The OAuth
       // round-trip to Google loses all page context, so the sign-up page leaves
       // this short-lived cookie before redirecting (see GoogleSignInButton).
-      // The API accepts only customer/driver, so a forged cookie cannot escalate.
+      // The API accepts only the self-service roles, and a fleet account is born
+      // inactive, so a forged cookie cannot escalate.
       let signupRole: string | undefined;
       let allowCreate = false;
       try {
         const { cookies } = await import('next/headers');
         const roleCookie = cookies().get('g-signup-role')?.value;
-        if (roleCookie === 'driver' || roleCookie === 'customer') signupRole = roleCookie;
+        if (roleCookie === 'driver' || roleCookie === 'customer' || roleCookie === 'fleet') signupRole = roleCookie;
         // Set by GoogleSignInButton. Only the sign-up page sends true: everywhere
         // else an unknown email is refused (GOOGLE_ACCOUNT_NOT_FOUND below) and the
         // person is sent to the sign-up page to authorize the creation themselves.

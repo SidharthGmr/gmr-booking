@@ -13,6 +13,8 @@ export interface IAccountService {
   registerCustomer(data: RegisterCustomerModel): Promise<UserDto>;
   /** Public driver sign-up: account and `Driver` record together, pending verification. */
   registerDriver(data: RegisterDriverModel): Promise<UserDto>;
+
+  registerFleetOwner(data: RegisterCustomerModel): Promise<UserDto>;
   create(data: CreateUserModel): Promise<UserDto>;
   logout(userId: string): Promise<UserDto | null>;
   updateToken(userId: string, token: string): Promise<UserDto | null>;

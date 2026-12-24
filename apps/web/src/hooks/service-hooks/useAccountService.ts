@@ -41,6 +41,12 @@ const useRegisterDriver = () => {
   });
 };
 
+const useRegisterFleetOwner = () => {
+  return useMutation({
+    mutationFn: (model: RegisterCustomerModel) => unitOfService.AccountService.registerFleetOwner(model),
+  });
+};
+
 const useDbLogout = () => {
   const unitOfService = container.get<IUnitOfService>(TYPES.IUnitOfService);
 
@@ -178,6 +184,7 @@ export {
   useDbLogout,
   useRegisterCustomer,
   useRegisterDriver,
+  useRegisterFleetOwner,
   useForgotPassword,
   useLogin,
   useLogoutAllSession,

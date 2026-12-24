@@ -46,6 +46,12 @@ export const registerCustomerFields = matchingPasswords(registerShape);
 
 export const RegisterCustomerValidator = z.object({ body: matchingPasswords(registerShape) });
 
+// A fleet owner's sign-up asks for nothing a customer's does not; the difference is what
+// happens afterwards - the account waits for an administrator instead of activating itself.
+export const registerFleetOwnerFields = registerCustomerFields;
+
+export const RegisterFleetOwnerValidator = z.object({ body: matchingPasswords(registerShape) });
+
 // Licence details are no longer collected at sign-up: a driver adds them from the
 // portal afterwards (a Google sign-up has none of them to give). They stay accepted
 // here, optionally, so an older client or script that still sends them keeps working.

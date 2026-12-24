@@ -1,6 +1,7 @@
 import {
   BadgeIndianRupee,
   Banknote,
+  Bell,
   CalendarCheck,
   CalendarRange,
   Car,
@@ -21,6 +22,8 @@ import {
   Star,
   Tags,
   TicketPercent,
+  UserCog,
+  Users,
 } from 'lucide-react';
 import { Roles } from '@cms/types';
 import type { LucideIcon } from 'lucide-react';
@@ -173,7 +176,7 @@ export const SideBarMenu: SideBarMenuDto[] = [
     url: '/admin/fleet/bookings/',
     group: 'Own Fleet',
     isActive: false,
-    role: [Roles.SUPER_ADMIN, Roles.ADMIN],
+    role: [Roles.SUPER_ADMIN, Roles.ADMIN, Roles.FLEET_OWNER],
   },
   {
     id: 'fleet-all-bookings',
@@ -182,7 +185,7 @@ export const SideBarMenu: SideBarMenuDto[] = [
     url: '/admin/fleet/bookings/all/',
     group: 'Own Fleet',
     isActive: false,
-    role: [Roles.SUPER_ADMIN, Roles.ADMIN],
+    role: [Roles.SUPER_ADMIN, Roles.ADMIN, Roles.FLEET_OWNER],
   },
   {
     id: 'fleet-cars',
@@ -191,7 +194,7 @@ export const SideBarMenu: SideBarMenuDto[] = [
     url: '/admin/fleet/cars/',
     group: 'Own Fleet',
     isActive: false,
-    role: [Roles.SUPER_ADMIN, Roles.ADMIN],
+    role: [Roles.SUPER_ADMIN, Roles.ADMIN, Roles.FLEET_OWNER],
   },
   {
     id: 'fleet-drivers',
@@ -200,7 +203,7 @@ export const SideBarMenu: SideBarMenuDto[] = [
     url: '/admin/fleet/drivers/',
     group: 'Own Fleet',
     isActive: false,
-    role: [Roles.SUPER_ADMIN, Roles.ADMIN],
+    role: [Roles.SUPER_ADMIN, Roles.ADMIN, Roles.FLEET_OWNER],
   },
   {
     id: 'pages',
@@ -265,33 +268,33 @@ export const SideBarMenu: SideBarMenuDto[] = [
   //   isActive: false,
   //   role: [Roles.SUPER_ADMIN, Roles.ADMIN],
   // },
-  // {
-  //   id: 'notifications',
-  //   title: 'Notifications',
-  //   icon: Bell,
-  //   url: '/admin/notifications/',
-  //   group: 'Audience',
-  //   isActive: false,
-  //   role: [Roles.SUPER_ADMIN, Roles.ADMIN, Roles.EDITOR],
-  // },
-  // {
-  //   id: 'users',
-  //   title: 'Users',
-  //   icon: Users,
-  //   url: '/admin/users/',
-  //   group: 'Administration',
-  //   isActive: false,
-  //   role: [Roles.SUPER_ADMIN, Roles.ADMIN],
-  // },
-  // {
-  //   id: 'all-users',
-  //   title: 'All Users',
-  //   icon: UserCog,
-  //   url: '/admin/users/',
-  //   group: 'Administration',
-  //   isActive: false,
-  //   role: [Roles.SUPER_ADMIN],
-  // },
+  {
+    id: 'notifications',
+    title: 'Notifications',
+    icon: Bell,
+    url: '/admin/notifications/',
+    group: 'Audience',
+    isActive: false,
+    role: [Roles.SUPER_ADMIN, Roles.ADMIN, Roles.EDITOR],
+  },
+  {
+    id: 'users',
+    title: 'Users',
+    icon: Users,
+    url: '/admin/users/',
+    group: 'Administration',
+    isActive: false,
+    role: [Roles.SUPER_ADMIN, Roles.ADMIN],
+  },
+  {
+    id: 'all-users',
+    title: 'All Users',
+    icon: UserCog,
+    url: '/admin/users/',
+    group: 'Administration',
+    isActive: false,
+    role: [Roles.SUPER_ADMIN],
+  },
   // {
   //   id: 'profile',
   //   title: 'My Profile',

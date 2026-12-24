@@ -78,6 +78,21 @@ export class NotificationService implements INotificationService {
   }
 
   /**
+   * Everyone who runs the rental fleet: the admins plus every FLEET_OWNER account. Fleet
+   * events go here instead of adminIds() so an agency owner hears about their own cars
+   * without being copied on the rest of the back office.
+   */
+  private async fleetIds(): Promise<string[]> {
+    const [admins, owners] = await Promise.all([
+      this.adminIds(),
+      this.unitOfWork.User.findAll({ role: Role.FLEET_OWNER, showAllRecords: true }),
+    ]);
+
+    const ownerIds = (owners.data ?? []).map((owner) => owner.userId).filter((userId): userId is string => !!userId);
+    return [...new Set([...admins, ...ownerIds])];
+  }
+
+  /**
    * One admin address, for email notifications when ADMIN_NOTIFY_EMAIL is unset. Separate from
    * adminIds() because that returns ids for in-app rows and this needs a mailbox.
    */
@@ -339,13 +354,13 @@ export class NotificationService implements INotificationService {
   /**
    * The office hears that a one-way car is driving home empty.
    *
-   * Admins only: there is no customer left on this trip, and the fleet driver has no
+   * The office and the fleet owners: there is no customer left on this trip, and the fleet driver has no
    * account to be notified in. The alert carries the drop location because that is what
    * decides whether there is a return customer worth calling.
    */
   async notifyFleetReturningEmpty(notice: FleetReturningEmptyNotice): Promise<void> {
     try {
-      const admins = await this.adminIds();
+      const admins = await this.fleetIds();
       if (admins.length === 0) return;
 
       const rows: CreateNotificationModel[] = admins.map((recipientId) => ({

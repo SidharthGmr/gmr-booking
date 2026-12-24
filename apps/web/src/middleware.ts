@@ -19,12 +19,12 @@ export default withAuth(function middleware(req) {
   // Role-based page restrictions. Exact matches only - a substring check would let any
   // future role that contains another one (SUPER_ADMIN contains ADMIN) inherit its pages.
   const accessControlMap: Record<string, Roles[]> = {
-    '/admin/': [Roles.ADMIN, Roles.SUPER_ADMIN, Roles.EDITOR],
+    '/admin/': [Roles.ADMIN, Roles.SUPER_ADMIN, Roles.EDITOR, Roles.FLEET_OWNER],
     // Narrower than /admin/ above, and checked as well as it because the loop below tests
     // every matching prefix. The company's own cars and its money are not an editor's
     // business, which is what the API already answers - this just stops an editor landing
     // on a page that would 403 on every call.
-    '/admin/fleet': [Roles.ADMIN, Roles.SUPER_ADMIN],
+    '/admin/fleet': [Roles.ADMIN, Roles.SUPER_ADMIN, Roles.FLEET_OWNER],
     // The whole website-content area belongs to the super admin alone. The sidebar hides
     // the links and the API refuses the writes, but a typed URL must not render either.
     '/admin/pages': [Roles.SUPER_ADMIN],

@@ -10,7 +10,7 @@ import { validate } from "../middleware/validate";
 import { createUserByAdminSchema, forgotPasswordSchema, googleLoginSchema, loginSchema, refreshTokenSchema, resetPasswordSchema, signupSchema, verifyOtpSchema, verifyOtpByIdSchema, sendOtpSchema, verifyEmailTokenSchema } from "../schemas/userSchema";
 import { authLimiter, refreshLimiter } from "../middleware/rateLimiter.middleware";
 import authorization from "../middleware/authorization.middleware";
-import { ChangePasswordValidator, RegisterCustomerValidator, RegisterDriverValidator, Roles } from '@cms/types';
+import { ChangePasswordValidator, RegisterCustomerValidator, RegisterDriverValidator, RegisterFleetOwnerValidator, Roles } from '@cms/types';
 const accountRouter = Router();
 
 const accountController = container.get<AccountController>(
@@ -252,6 +252,10 @@ accountRouter.post("/register/customer", authLimiter, validate(RegisterCustomerV
  *         description: Email, phone or licence already registered
  */
 accountRouter.post("/register/driver", authLimiter, validate(RegisterDriverValidator), asyncHandler(accountController.registerDriver));
+
+// Fleet-owner (travel agency) sign-up. Same body as a customer; the endpoint decides the
+// role, and the account stays inactive until an administrator approves it.
+accountRouter.post("/register/fleet-owner", authLimiter, validate(RegisterFleetOwnerValidator), asyncHandler(accountController.registerFleetOwner));
 
 /**
  * @swagger
