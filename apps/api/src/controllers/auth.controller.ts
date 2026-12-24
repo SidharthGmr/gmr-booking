@@ -142,7 +142,7 @@ export class AccountController {
    * by an admin, exactly as with form sign-up.
    */
   googleLogin = async (req: Request, res: Response): Promise<Response<CustomResponse<LoginResponseDto>>> => {
-    const { idToken, role } = req.body as { idToken: string; role?: 'customer' | 'driver' };
+    const { idToken, role, allowCreate } = req.body as { idToken: string; role?: 'customer' | 'driver'; allowCreate?: boolean };
 
     if (!env.GOOGLE_CLIENT_ID) {
       throw new CustomError('Google sign-in is not configured on this server', 503);
@@ -168,6 +168,19 @@ export class AccountController {
     }
 
     let loggedInUser = await this.unitOfService.User.getByEmail(payload.email);
+
+    // An email we have never seen, on a flow that only asked to sign in. Creating
+    // the account is what the person must authorize first, so refuse and say why
+    // instead of writing a row they never agreed to. `errorCode` is what the web
+    // app matches on; the message is for a human if it ever surfaces raw.
+    if (!loggedInUser && !allowCreate) {
+      return res.status(404).json({
+        success: false,
+        errorCode: 'GOOGLE_ACCOUNT_NOT_FOUND',
+        message: 'No account exists for that Google address yet.',
+        data: null,
+      });
+    }
 
     // Unknown email: this is a "Sign up with Google" — provision a self-service
     // account on the spot (driver when the sign-up page's driver tab asked for it,

@@ -24,6 +24,19 @@ export const authOptions: NextAuthOptions = {
     GoogleProvider({
       clientId: googleClientId,
       clientSecret: googleClientSecret,
+      authorization: {
+        params: {
+          // Always show the account chooser. Without this, a browser holding one
+          // signed-in Google account that has authorized this app before is bounced
+          // straight back with no screen at all - one click and they are in, which
+          // reads as "an account appeared without asking me". The chooser is the
+          // moment the person picks, and thereby approves, the identity this site
+          // is about to use. Google adds its consent screen on top only the first
+          // time a given account authorizes the app; that is Google's rule, not
+          // something this parameter changes.
+          prompt: 'select_account',
+        },
+      },
     }),
     CredentialsProvider({
       name: 'Credentials',
@@ -112,10 +125,15 @@ export const authOptions: NextAuthOptions = {
       // this short-lived cookie before redirecting (see GoogleSignInButton).
       // The API accepts only customer/driver, so a forged cookie cannot escalate.
       let signupRole: string | undefined;
+      let allowCreate = false;
       try {
         const { cookies } = await import('next/headers');
         const roleCookie = cookies().get('g-signup-role')?.value;
         if (roleCookie === 'driver' || roleCookie === 'customer') signupRole = roleCookie;
+        // Set by GoogleSignInButton. Only the sign-up page sends true: everywhere
+        // else an unknown email is refused (GOOGLE_ACCOUNT_NOT_FOUND below) and the
+        // person is sent to the sign-up page to authorize the creation themselves.
+        allowCreate = cookies().get('g-allow-create')?.value === '1';
       } catch {
         // Outside a request scope (e.g. tests): fall through to the customer default.
       }
@@ -123,7 +141,7 @@ export const authOptions: NextAuthOptions = {
       try {
         const response = await axios.post(
           `${config.apiBaseUrl}/auth/google`,
-          { idToken: account.id_token, ...(signupRole && { role: signupRole }) },
+          { idToken: account.id_token, allowCreate, ...(signupRole && { role: signupRole }) },
           { headers: { 'content-type': 'application/json', clientId: config.clientId } }
         );
 
@@ -133,6 +151,14 @@ export const authOptions: NextAuthOptions = {
         Object.assign(user, data.user, { token: data.token, refreshToken: data.refreshToken });
         return true;
       } catch (error) {
+        // No account for that Google address, and this flow was not allowed to make
+        // one. Nothing was written. The sign-up page is where they authorize it: its
+        // Google button re-runs the OAuth round-trip with allowCreate set, and Google
+        // skips the consent screen the second time, so the detour costs one redirect.
+        // No email or name travels in this URL, deliberately.
+        if (axios.isAxiosError(error) && error.response?.data?.errorCode === 'GOOGLE_ACCOUNT_NOT_FOUND') {
+          return '/sign-up?google=new';
+        }
         const message =
           axios.isAxiosError(error) && error.response
             ? error.response.data?.message || 'Google sign-in failed'

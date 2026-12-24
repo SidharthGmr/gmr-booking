@@ -3,18 +3,20 @@ import { Button } from '@/components/ui/button';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 import { toast } from '@/components/ui/use-toast';
 import { useRegisterCustomer, useRegisterDriver } from '@/hooks/service-hooks/useAccountService';
+import { useRoleRedirect } from '@/hooks/use-role-base-redirection';
 import { cn } from '@/lib/utils';
 import { zodResolver } from '@/lib/zod-resolver';
 import { container } from '@/config/ioc';
 import { TYPES } from '@/config/types';
 import IUnitOfService from '@/services/interfaces/IUnitOfService';
-import { RegisterDriverModel, registerCustomerFields, registerDriverFields } from '@cms/types';
+import { RegisterDriverModel, UserDto, registerCustomerFields, registerDriverFields } from '@cms/types';
 import { AUTH_CONTROL, AUTH_FIELD, AUTH_FIELD_INVALID, AUTH_FLOAT_LABEL, AuthCard, AuthDivider } from './auth-ui';
 import GoogleSignInButton from './google-signin-button';
 import { ArrowRight, CarTaxiFront, Check, Eye, EyeOff, Lock, Mail, Phone, UserRound } from 'lucide-react';
+import { useSession } from 'next-auth/react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useForm } from 'react-hook-form';
 
 type Kind = 'customer' | 'driver';
@@ -41,8 +43,48 @@ export default function SignUpModule() {
   const unitOfService = container.get<IUnitOfService>(TYPES.IUnitOfService);
   const searchParams = useSearchParams();
   const [kind, setKind] = useState<Kind>(searchParams.get('role') === 'driver' ? 'driver' : 'customer');
+  // Sent back here by a Google sign-in that found no account (see the NextAuth
+  // signIn callback). Nothing has been written: this page is the authorization.
+  const fromGoogle = searchParams.get('google') === 'new';
   const [showPassword, setShowPassword] = useState(false);
   const [done, setDone] = useState(false);
+
+  const { data: session, status } = useSession();
+  const { redirectToRoleBasedDashboard } = useRoleRedirect();
+
+  /*
+   * Hand the session's access token to HttpService before leaving the page.
+   *
+   * Declared ahead of the redirect because effects fire in declaration order, and the
+   * dashboard starts fetching the moment it mounts: without the token already in place
+   * those first calls 401 and only recover on HttpService's own retry.
+   */
+  useEffect(() => {
+    if (status === 'authenticated' && session?.user && typeof window !== 'undefined') {
+      const user = session.user as UserDto;
+      localStorage.setItem('at', user.token || '');
+      localStorage.setItem('fullName', user.name || '');
+      localStorage.setItem('profilePicture', user.profileImageUrl || '');
+    }
+  }, [status, session]);
+
+  /*
+   * Signed in already, so there is nothing here to sign up for.
+   *
+   * This is the tail of the Google flow: signIn('google') returns to the page it started
+   * from, which is this one, and the API provisions the account and issues its tokens in
+   * that same round-trip. Without this the form would sit there as though nothing had
+   * happened, to someone who by then has both an account and a session.
+   *
+   * The credentials form below is untouched - it deliberately creates no session and shows
+   * the "Account created" card instead, because that route still wants a verified email.
+   */
+  useEffect(() => {
+    if (status === 'authenticated' && session?.user?.role) {
+      redirectToRoleBasedDashboard([session.user.role]);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [status, session]);
 
   const registerCustomer = useRegisterCustomer();
   const registerDriver = useRegisterDriver();
@@ -95,6 +137,15 @@ export default function SignUpModule() {
   return (
     <>
      
+
+      {fromGoogle && (
+        <div className="mt-6 rounded-xl border border-brand-500/40 bg-brand-400/10 px-4 py-3 text-sm" role="status">
+          <p className="font-semibold">No account for that Google address yet.</p>
+          <p className="mt-1 text-xs text-muted-foreground">
+            Nothing was created. Pick rider or driver, then press the Google button below to create your account.
+          </p>
+        </div>
+      )}
 
       {/* The role picker: the chosen card goes full black with the yellow icon tile - the same
           selected language the rest of the product uses - so the state reads at a glance.
@@ -281,7 +332,7 @@ export default function SignUpModule() {
       <AuthDivider label="or" />
       {/* The chosen tab decides which account a brand-new Google email becomes;
           licence details are added afterwards from the driver portal. */}
-      <GoogleSignInButton label="Sign up with Google" signupRole={kind} />
+      <GoogleSignInButton label="Sign up with Google" signupRole={kind} allowCreate />
 
       {/* <AuthDivider label="Already with us" />
 

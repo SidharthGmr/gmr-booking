@@ -30,6 +30,11 @@ export const googleLoginSchema = z.object({
     // public sign-up roles are accepted: an admin role in this enum would turn the
     // Google button into an administrator factory.
     role: z.enum(["customer", "driver"]).optional(),
+    // Whether this sign-in may create an account for an email we have never seen.
+    // Absent or false means "sign me in": an unknown email is refused instead of
+    // quietly provisioned, so the browser can ask the person first. Only the
+    // sign-up flow sends true, after they have chosen rider or driver.
+    allowCreate: z.boolean().optional(),
   }),
 });
 

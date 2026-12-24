@@ -45,6 +45,16 @@ type GoogleSignInButtonProps = {
    * an account, and the API refuses anything but these two roles.
    */
   signupRole?: 'customer' | 'driver';
+  /**
+   * Whether this press may create an account for a Google address with no account.
+   *
+   * Travels as a cookie, like the role does. False everywhere someone is signing
+   * in: the API refuses the unknown email instead of quietly provisioning it, and
+   * the person lands on the sign-up page to authorize the creation themselves.
+   * Only the sign-up page passes true, where picking rider or driver and pressing
+   * a button that says "Sign up" is that authorization.
+   */
+  allowCreate?: boolean;
   className?: string;
 };
 
@@ -54,7 +64,7 @@ type GoogleSignInButtonProps = {
  * Roboto (with the stack Google itself falls back on), the untouched
  * multicolor G, and quiet hover/focus/active state layers.
  */
-export default function GoogleSignInButton({ label = 'Sign in with Google', callbackUrl, signupRole = 'customer', className }: GoogleSignInButtonProps) {
+export default function GoogleSignInButton({ label = 'Sign in with Google', callbackUrl, signupRole = 'customer', allowCreate = false, className }: GoogleSignInButtonProps) {
   // The OAuth redirect takes a beat; lock the button so a double click can't
   // start two flows. A failed sign-in navigates back here, which resets it.
   const [redirecting, setRedirecting] = useState(false);
@@ -64,6 +74,7 @@ export default function GoogleSignInButton({ label = 'Sign in with Google', call
     // Always written (never only on the driver tab), so a stale value from an
     // abandoned driver sign-up can't leak into a later customer click.
     document.cookie = `g-signup-role=${signupRole}; path=/; max-age=300; samesite=lax`;
+    document.cookie = `g-allow-create=${allowCreate ? '1' : '0'}; path=/; max-age=300; samesite=lax`;
     void signIn('google', callbackUrl ? { callbackUrl } : undefined);
   };
 
